@@ -16,7 +16,7 @@ Nojan and Noah both run this. Either of you can push to any branch, merge, start
 
 This is for people with write access. No access? In step 3, replace the first line with `gh repo fork ioiapp/ioi-app --clone`. The rest is the same.
 
-**1. Accept the invite.** Click the link in GitHub's email, or open [the invitations page](https://github.com/ioiapp/ioi-app/invitations).
+**1. Accept the invite.** Click the link in GitHub's email, or open [the organization invite](https://github.com/orgs/ioiapp/invitation). If `git push` later says permission denied or 403, you can read the repo but not write to it. Ask an owner of `ioiapp` for the Write role.
 
 **2. Sign in from Terminal.** You need Git and the [GitHub CLI](https://cli.github.com) (`brew install gh`, or the installer on that page). Typing `git --version` on a new Mac offers to install Git.
 

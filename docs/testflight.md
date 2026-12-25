@@ -103,7 +103,7 @@ The repository is public and other people can write to it, so do the first two p
 4. Tick **Restrict updates**, **Restrict deletions** and **Block force pushes**.
 5. Press **Create**.
 
-Now only you can change `main`. Everyone else works on their own branch and opens a pull request, and you merge it. When you do, GitHub may ask you to confirm you're bypassing the rule.
+Now only people with the Admin role can change `main`. Everyone else works on their own branch and opens a pull request, and an admin merges it. If Noah should keep pushing to `main` as [the helping out page](../CONTRIBUTING.md#who-can-do-what) says, give them the Admin role too. When you do, GitHub may ask you to confirm you're bypassing the rule.
 
 ### Make the protected environment
 
