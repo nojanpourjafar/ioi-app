@@ -16,6 +16,9 @@ settings:
     # Working title and bundle identifier: change them here and nowhere else.
     APP_DISPLAY_NAME: Said Hello
     BUNDLE_ID: com.example.ioi
+    # The Supabase project's URL and publishable key, never a secret key. Empty runs the demo.
+    SERVER_URL: ""
+    SERVER_KEY: ""
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -50,6 +53,8 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
+        ServerURL: $(SERVER_URL)
+        ServerKey: $(SERVER_KEY)
         CFBundleURLTypes:
           - CFBundleURLName: $(BUNDLE_ID)
             CFBundleURLSchemes: [saidhello]
@@ -72,6 +77,9 @@ targets:
       - package: IOICore
         product: IOIPrivate
       - package: IOIBackend
+        product: IOIBackend
+      - package: IOIBackend
+        product: IOISupabase
 
   IOIWatch:
     type: application

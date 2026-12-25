@@ -56,7 +56,7 @@ GitHub Actions runs the phone, watch, package and database tests on every push t
 
 ## Known limits
 
-- There's no live server yet. The Supabase client and database are written, but the app still starts on the demo one.
+- There's no live server yet. Set `SERVER_URL` and `SERVER_KEY` in `project.yml` to a Supabase project with the migrations in `supabase` applied, and sign up creates real accounts. Leave them empty and the app runs on demo data.
 - The heart rate prompt ("did you just catch an IOI?") is only in the `Development` build. It hasn't been tuned on a real wrist.
 - The app has only run in simulators so far, not on a real iPhone or Apple Watch.
 - The policies in `store` are drafts and haven't been reviewed by a lawyer.

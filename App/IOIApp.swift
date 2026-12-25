@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct MainApp: App {
-    @State private var model: AppModel?
+    @State private var model = liveServer.map { AppModel.live(backend: $0) }
 
     var body: some Scene {
         WindowGroup {
@@ -14,8 +14,7 @@ struct MainApp: App {
                 }
             }
             .tint(.ink)
-            // shortcut: the demo world is built asynchronously, so a notification tapped to launch
-            // the app is missed; with a real backend build the model synchronously in init.
+            // The demo world is built asynchronously, so a notification that launches the demo is missed.
             .task { if model == nil { model = await makeModel() } }
         }
     }
