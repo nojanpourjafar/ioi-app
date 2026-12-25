@@ -28,7 +28,7 @@ Signing out does not erase what is on your iPhone.
 You can log with Siri, Shortcuts or the Action button, even while your iPhone is locked. So can anyone holding it. The app answers without saying any names or counts. Apple handles what you say to Siri under its own privacy policy.
 
 ## Who sees what
-- Accepted friends see your name, counts and score, including entries you have not posted. Counts are by day, so friends can tell which days have entries and approaches.
+- Accepted friends see your name, counts and score, including entries you have not posted. Counts are by day, so friends can tell which days have entries and approaches. This includes days from before you became friends.
 - A friend who checks your counts often can work out roughly when you logged or approached, even if you never post.
 - When you post a day, friends see each posted entry: its time, time zone, when you logged it and whether you approached. To take one back, delete it. A friend's phone may show it until it next updates.
 - The friend you react to sees your reaction. Friends you both have can receive it too.
