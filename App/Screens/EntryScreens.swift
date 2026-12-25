@@ -282,7 +282,9 @@ private struct DetailScreen: View {
             let editable = model.canEdit(entry)
             let contact = model.contact(id)
             Page {
-                Button("Back", action: close).buttonStyle(.app(.quiet, compact: true))
+                // A short word is centred in its 44 pt, so it is held to the margin.
+                Button(action: close) { Text("Back").frame(minWidth: 44, alignment: .leading) }
+                    .buttonStyle(.app(.quiet, compact: true))
                 Text(entry.mark.clock).font(.number).lineLimit(1).minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.leading, -2)
@@ -328,7 +330,8 @@ private struct DetailScreen: View {
         Line {
             TwoLines(title: title, detail: detail)
             if let action {
-                Button(verb, action: action)
+                // "Add" and "Change" end on the same edge.
+                Button(action: action) { Text(verb).frame(minWidth: 44, alignment: .trailing) }
                     .buttonStyle(.app(.quiet, compact: true))
                     .accessibilityLabel(title == "Approached" ? "Change approach answer" : "\(verb) \(title.lowercased())")
             }
