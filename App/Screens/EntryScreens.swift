@@ -6,7 +6,8 @@ import UIKit
 
 /// Everything that covers the tabs.
 enum Route: Identifiable {
-    case log(LogResult)
+    /// `at` is the picked time of a backdated add, kept for a retry.
+    case log(LogResult, at: Int? = nil)
     case backdate
     case followUp(IOIID, Step)
     case detail(IOIID)
@@ -35,24 +36,27 @@ struct RouteScreen: View {
 
     var body: some View {
         switch route {
-        case .log(.logged(let entry)):
+        case .log(.logged(let entry), nil):
             LoggedScreen(id: entry.id, close: close) { route = .followUp(entry.id, $0) }
-        case .log(let result):
-            LogRefusedScreen(result: result, close: close) { route = .log($0) }
+        case .log(let result, let at):
+            LogRefusedScreen(result: result, at: at, close: close) { show($0, at: at) }
         case .backdate:
-            BackdateScreen(close: close) { result in
-                if case .logged(let entry) = result {
-                    route = .followUp(entry.id, .approached)
-                } else {
-                    route = .log(result)
-                }
-            }
+            BackdateScreen(close: close) { show($0, at: $1) }
         case .followUp(let id, let step):
             FollowUpScreen(id: id, start: step, close: close)
         case .detail(let id):
             DetailScreen(id: id, close: close) { route = .followUp(id, $0) }
         case .recap(let day):
             RecapCover(day: day, close: close)
+        }
+    }
+
+    private func show(_ result: LogResult, at: Int?) {
+        // "Just now" and undo are only for a live log.
+        if at != nil, case .logged(let entry) = result {
+            route = .followUp(entry.id, .approached)
+        } else {
+            route = .log(result, at: at)
         }
     }
 }
@@ -112,6 +116,7 @@ private struct LoggedScreen: View {
 private struct LogRefusedScreen: View {
     @Environment(AppModel.self) private var model
     let result: LogResult
+    let at: Int?
     let close: () -> Void
     let retried: (LogResult) -> Void
 
@@ -121,7 +126,7 @@ private struct LogRefusedScreen: View {
             Muted(detail)
         } footer: {
             if result == .unavailable {
-                Button("Try again") { retried(model.log()) }.buttonStyle(.app())
+                Button("Try again") { retried(model.log(at: at)) }.buttonStyle(.app())
                 Button("Discard", action: close).buttonStyle(.app(.quiet))
             } else {
                 Button("OK", action: close).buttonStyle(.app(.secondary))
@@ -149,7 +154,7 @@ private struct LogRefusedScreen: View {
 private struct BackdateScreen: View {
     @Environment(AppModel.self) private var model
     let close: () -> Void
-    let added: (LogResult) -> Void
+    let added: (LogResult, Int) -> Void
     @State private var time = Date.distantPast
     @State private var error: String?
 
@@ -176,7 +181,7 @@ private struct BackdateScreen: View {
                 if result == .outOfRange {
                     error = "Pick a time in the last 48 hours."
                 } else {
-                    added(result)
+                    added(result, picked)
                 }
             }
             .buttonStyle(.app())
