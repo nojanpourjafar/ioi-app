@@ -51,6 +51,7 @@ struct InviteScreen: View {
                 .padding(.top, 8)
             } else if error == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
+                    .accessibilityLabel("Making your code")
             }
             ErrorText(text: error)
             if retry {
@@ -93,6 +94,9 @@ struct InviteScreen: View {
                 .submitLabel(.send)
                 .onSubmit(redeem)
                 .field(failed: error != nil)
+                // The complaint was about the old text.
+                .onChange(of: text) { error = nil }
+                .disabled(sent)
                 .accessibilityLabel("Friend's invite code")
                 .accessibilityIdentifier("codeField")
                 .onTapGesture { typing = true }
@@ -106,7 +110,7 @@ struct InviteScreen: View {
             if sent { Muted("Request sent. You're friends once they accept.") }
         } footer: {
             if !sent {
-                Button("Add friend", action: redeem)
+                Button(busy ? "Sending…" : "Add friend", action: redeem)
                     .buttonStyle(.app())
                     .disabled(text.isEmpty || busy)
             }
