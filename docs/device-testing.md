@@ -239,7 +239,7 @@ Also needs a real server. Call the phones A and B, each signed in with its own e
 | 2 | **Phone off.** Switch the iPhone off, log twice (30 s apart), switch it on, unlock, open both apps (sign in again on demo data). | Both entries, original times, no duplicates. |
 | 3 | **Undo, phone near.** Log, tap Undo within 10 seconds. | No entry left on either device. The Watch count goes back. A notification may still be there. |
 | 4 | **Undo, phone away.** As test 1, but tap Undo before reconnecting. | The entry never stays on the phone. |
-| 5 | **Camera refused.** Turn camera access off in Settings and finish another entry. | "Camera is off" and a way into Settings. |
+| 5 | **Camera refused.** Turn camera access off in Settings, then finish another entry and answer **Yes, I did**. | "Camera is off" and a way into Settings. |
 | 6 | **Notification tap.** Tap "Finish your entry?". | The app opens that entry's next question. |
 | 7 | **App closed** (real server only). Swipe the iPhone app away, log on the Watch, then use Siri or the Action button on the locked phone. | All arrive, once each. |
 
