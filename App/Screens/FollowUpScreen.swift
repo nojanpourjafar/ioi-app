@@ -321,12 +321,14 @@ private struct ContactStep: View {
             model.setContact(entry.id, kind, "")
             return next()
         }
+        let before = error
         switch model.setContact(entry.id, kind, text) {
         case .saved: next()
         case .invalid:
             error = kind == .instagram ? "That isn't an Instagram handle. Use letters, numbers, dots or underscores." : "That isn't a phone number. Enter 7 to 15 digits, with + for a country code."
         case .unavailable: error = "Couldn't save it. Try again."
         }
+        if let error { sayAgain(error, if: before) }
     }
 }
 

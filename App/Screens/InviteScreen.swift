@@ -139,10 +139,13 @@ struct InviteScreen: View {
         guard !text.isEmpty && !busy && !sent else { return }
         // A whole pasted message is fine. Anything else is caught here, before it counts as a wrong try.
         guard let code = inviteCode(text) else {
-            error = "A code is 10 letters and numbers. Check it and try again."
+            let message = "A code is 10 letters and numbers. Check it and try again."
+            sayAgain(message, if: error)
+            error = message
             return
         }
         busy = true
+        error = nil
         Task {
             do {
                 try await model.redeemInvite(code: code)

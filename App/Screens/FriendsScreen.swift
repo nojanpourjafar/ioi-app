@@ -258,6 +258,8 @@ final class ReactionTaps {
         let before = latest[key]?.task
         count += 1
         let id = count
+        // Cleared so that a second failure is shown and spoken again.
+        failed = false
         let task = Task {
             await before?.value
             var worked = true
@@ -424,6 +426,7 @@ struct SafetySheet: View {
     private func button(_ title: String, work: @escaping @MainActor () async throws -> Void) -> some View {
         Button(title) {
             busy = true
+            error = nil
             Task {
                 do {
                     try await work()

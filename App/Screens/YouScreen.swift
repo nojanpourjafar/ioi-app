@@ -66,6 +66,7 @@ struct YouScreen: View {
                     button("Sign out", arrow: false) { signingOut = true }
                         .confirmationDialog("Sign out?", isPresented: $signingOut, titleVisibility: .visible) {
                             Button("Yes, sign out") {
+                                error = nil
                                 Task {
                                     do { try await model.signOut() } catch {
                                         self.error = "Couldn't sign out. Try again."
@@ -281,6 +282,7 @@ private struct BlockedScreen: View {
                     Line {
                         Text(person.name).frame(maxWidth: .infinity, alignment: .leading)
                         Button("Unblock") {
+                            error = nil
                             Task {
                                 do { try await model.unblock(person.id) } catch {
                                     self.error = "That didn't go through. Try again."
@@ -316,6 +318,7 @@ struct DeleteAccountScreen: View {
         } footer: {
             Button(busy ? "Deleting…" : "Delete everything") {
                 busy = true
+                error = nil
                 Task {
                     do {
                         try await model.deleteAccount()

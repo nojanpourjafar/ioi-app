@@ -203,13 +203,18 @@ private struct BirthDateStep: View {
         }
         .accessibilityLabel(value.map { "\(title), \($0)" } ?? title)
         .accessibilityIdentifier("birth\(title)")
+        // The complaint was about the old date.
+        .onChange(of: selection.wrappedValue) { error = nil }
     }
 
     private func check() {
+        let before = error
         let calendar = Calendar(identifier: .gregorian)
         let parts = DateComponents(calendar: calendar, year: year, month: month, day: day)
         guard parts.isValidDate else {
-            error = "That date doesn't exist. Check the day and month."
+            let message = "That date doesn't exist. Check the day and month."
+            sayAgain(message, if: before)
+            error = message
             return
         }
         let text = String(format: "%04d-%02d-%02d", year, month, day)
@@ -217,7 +222,9 @@ private struct BirthDateStep: View {
         if model.checkBirthDate(text) {
             next(text)
         } else if !model.isUnderAge {
-            error = "That date is in the future. Check the year."
+            let message = "That date is in the future. Check the year."
+            sayAgain(message, if: before)
+            error = message
         }
     }
 }
@@ -319,6 +326,7 @@ private struct EmailStep: View {
     private func send() {
         guard !busy && email.contains("@") else { return }
         busy = true
+        error = nil
         // QuickType adds a space, and the code is checked against what is kept here.
         email = email.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
@@ -388,6 +396,7 @@ private struct CodeStep: View {
             Button(resending ? "Sending…" : "Send a new code") {
                 resending = true
                 resent = nil
+                error = nil
                 Task {
                     do {
                         try await model.sendCode(email: email, creating: creating)
@@ -416,6 +425,7 @@ private struct CodeStep: View {
 
     private func verify() {
         busy = true
+        error = nil
         let sent = code
         Task {
             do {
@@ -494,6 +504,7 @@ private struct NameStep: View {
 
     private func finish(_ band: AgeBand?) {
         busy = true
+        error = nil
         Task {
             do {
                 try await model.createProfile(name: trimmed, birthDate: birthDate, systemBand: band)

@@ -175,6 +175,11 @@ struct ErrorText: View {
     }
 }
 
+/// For a check that answers at once: the same complaint twice changes nothing, so `ErrorText` stays quiet.
+func sayAgain(_ message: String, if shown: String?) {
+    if shown == message { AccessibilityNotification.Announcement(message).post() }
+}
+
 /// Text tabs with an underline, used for This week / All time and Instagram / Number.
 struct Segments<Value: Hashable>: View {
     @Environment(\.dynamicTypeSize) var textSize
