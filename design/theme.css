@@ -1,0 +1,70 @@
+/* Design tokens. R1 = Latent (reference table in STYLE.md); own = original choice */
+/* own: condensed sans, not R1's serif */
+@font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Light.ttf);font-weight:300}
+@font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Bold.ttf);font-weight:700}
+:root{
+  --base:#0D1012;      /* R1 near-black, turned cool */
+  --surface:#171C1F;   /* R1 one step up, no shadow */
+  --line:#5E686E;      /* own: 3:1 UI edge */
+  --muted:#9BA6AB;     /* R1 secondary text */
+  --ink:#ECF1F0;       /* R1 off-white, turned cool */
+  --accent:#FF7A45;    /* own: flare orange, the only accent */
+  --danger:#FF9C9C;    /* status only */
+  --r:12px; --r-s:4px; /* own: iOS touch surfaces / photos */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s6:24px;--s8:32px;--s12:48px;--s16:64px;
+  --t-cap:13px;--t-body:17px;--t-title:28px;--t-head:44px;--t-num:96px;--t-hero:160px; /* R1 huge-numeral contrast */
+  --ui:-apple-system,"SF Pro Text",system-ui,sans-serif; /* own: Dynamic Type for free */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050607;color:var(--ink);font:400 var(--t-body)/1.45 var(--ui);padding:var(--s8);-webkit-font-smoothing:antialiased}
+.sheet{display:flex;flex-wrap:wrap;gap:var(--s12) var(--s8);align-items:flex-start}
+figure figcaption{font-size:var(--t-cap);color:var(--muted);margin-bottom:var(--s3);max-width:393px}
+.phone{width:393px;height:852px;background:var(--base);border:1px solid #2A3033;border-radius:48px;overflow:hidden;position:relative;display:flex;flex-direction:column;padding:var(--s16) var(--s6) var(--s8)}
+.phone::before{content:"9:41";position:absolute;top:var(--s4);left:var(--s8);font-weight:700;font-size:var(--t-body)}
+.watch{width:198px;height:242px;background:#000;border:8px solid #22262A;border-radius:48px;box-sizing:content-box;overflow:hidden;position:relative;display:flex;flex-direction:column;padding:0;font-size:var(--t-body)}
+.watch>div{flex:1;display:flex;flex-direction:column;padding:var(--s3) var(--s3) var(--s3);min-height:0}
+h1,h2,.d{font-family:Display,var(--ui);font-weight:700;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+h1{font-size:var(--t-head)}
+h2{font-size:var(--t-title);letter-spacing:0}
+.num{font-family:Display;font-weight:700;font-size:var(--t-num);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.thin{font-weight:300}
+.mute{color:var(--muted)} .acc{color:var(--accent)} .err{color:var(--danger)}
+.cap{font-size:var(--t-cap);line-height:1.45}
+.grow{flex:1;min-height:0}
+.row{display:flex;align-items:center;gap:var(--s3)}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:var(--s2)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:var(--r);background:var(--ink);color:var(--base);font-weight:700;border:0;width:100%;font-size:var(--t-body);font-family:var(--ui)}
+.btn.go{background:var(--accent)}
+.btn.line2{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.text{background:none;color:var(--muted);min-height:44px;font-weight:400}
+.btn.sm{min-height:44px;width:auto;padding:0 var(--s4)}
+.stack{display:flex;flex-direction:column;gap:var(--s3)}
+.list>*{display:flex;align-items:center;gap:var(--s3);min-height:56px;border-bottom:1px solid #232A2E;padding:var(--s2) 0}
+.list>*>.end{margin-left:auto;text-align:right}
+.box{background:var(--surface);border-radius:var(--r);padding:var(--s4)}
+.field{border:1px solid var(--line);border-radius:var(--r);min-height:56px;display:flex;align-items:center;padding:0 var(--s4);gap:var(--s2)}
+.tabs{display:flex;justify-content:space-around;border-top:1px solid #232A2E;margin:var(--s4) calc(-1*var(--s6)) calc(-1*var(--s8));padding:var(--s3) 0 var(--s6);font-size:var(--t-cap);color:var(--muted)}
+.tabs b{color:var(--ink)}
+.seg{display:flex;gap:var(--s6);border-bottom:1px solid #232A2E}
+.seg>*{padding:var(--s3) 0;color:var(--muted)} .seg>b{color:var(--ink);border-bottom:2px solid var(--ink)}
+.selfie{background:#2A3236;border-radius:var(--r-s);position:relative;overflow:hidden;flex:none}
+/* stands in for the user's own selfie */
+.selfie::before,.selfie::after{content:"";position:absolute;left:50%;transform:translateX(-50%);background:#46535A;border-radius:50%}
+.selfie::before{width:34%;aspect-ratio:1;top:22%}
+.selfie::after{width:72%;height:60%;top:66%}
+.switch{width:51px;height:31px;border-radius:16px;background:var(--line);position:relative;flex:none;margin-left:auto}
+.switch::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:var(--ink);top:2px;left:2px}
+.switch.on{background:var(--accent)} .switch.on::after{left:22px}
+/* day line: the signature mark. ring = IOI, filled = approached, tick = heart-rate catch, dashed = added late */
+.day{position:relative;height:48px;flex:none}
+.day::before{content:"";position:absolute;left:0;right:0;top:23px;height:2px;background:var(--line)}
+.day i,.mk{position:absolute;top:16px;width:16px;height:16px;margin-left:-8px;border-radius:50%;border:3px solid var(--ink);background:var(--base)}
+.day i.a,.mk.a{background:var(--accent);border-color:var(--accent)}
+.day i.h::after{content:"";position:absolute;left:4px;top:-13px;width:2px;height:8px;background:var(--ink)}
+.day i.a.h::after{left:4px}
+.day i.l,.mk.l{border-style:dotted}
+.day span{position:absolute;bottom:-8px;font-size:var(--t-cap);color:var(--muted);font-style:normal}
+.mk{position:static;margin:0;display:inline-block;flex:none}
+.scrim{position:absolute;inset:0;background:#000A}
+.sheetup{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:var(--r) var(--r) 0 0;padding:var(--s6) var(--s6) var(--s8)}
