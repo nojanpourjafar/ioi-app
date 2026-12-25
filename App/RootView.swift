@@ -94,6 +94,8 @@ private struct MainTabs: View {
 
     /// A tapped "Finish your entry?" notification.
     private func open() {
+        // Replacing a cover would lose what is half typed in it. Finish on Today still leads there.
+        if route != nil { return model.openEntry = nil }
         guard let id = model.openEntry, let entry = model.entries.first(where: { $0.id == id }) else { return }
         model.openEntry = nil
         route = model.step(entry).map { .followUp(id, $0) } ?? .detail(id)
