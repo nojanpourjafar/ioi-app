@@ -4,7 +4,7 @@ import SwiftUI
 enum RecapTheme {
     static let base = Color(red: 13 / 255, green: 16 / 255, blue: 18 / 255)
     static let ink = Color(red: 236 / 255, green: 241 / 255, blue: 240 / 255)
-    static let muted = Color(red: 155 / 255, green: 166 / 255, blue: 171 / 255)
+    static let muted = Color(red: 173 / 255, green: 184 / 255, blue: 189 / 255)
     static let line = Color(red: 94 / 255, green: 104 / 255, blue: 110 / 255)
     static let accent = Color(red: 255 / 255, green: 122 / 255, blue: 69 / 255)
     static let displayFont = "SofiaSansExtraCondensed-Bold"

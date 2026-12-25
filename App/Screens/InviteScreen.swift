@@ -4,7 +4,7 @@ import IOIWire
 import SwiftUI
 
 /// The custom scheme an invite link uses; registered in project.yml.
-let inviteScheme = "eyesmet"
+let inviteScheme = "ioi"
 
 struct InviteScreen: View {
     @Environment(AppModel.self) var model
@@ -35,15 +35,19 @@ struct InviteScreen: View {
             Heading("Invite a friend")
             Muted("For friends in your age group: 14 to 17, or 18 and over.")
             if let code {
-                Text(split(code))
-                    .font(.number)
-                    .tracking(4)
-                    .minimumScaleFactor(0.5)
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .padding(.vertical, 48)
-                    .accessibilityLabel("Your invite code: \(code.map(String.init).joined(separator: " "))")
-                    .accessibilityIdentifier("inviteCode")
-                Muted("Works once. Expires in 7 days.", font: .footnote)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(split(code))
+                        .font(.number)
+                        .tracking(4)
+                        .minimumScaleFactor(0.5)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .accessibilityLabel("Your invite code: \(code.map(String.init).joined(separator: " "))")
+                        .accessibilityIdentifier("inviteCode")
+                    Muted("Works once. Expires in 7 days.", font: .footnote)
+                }
+                .padding(.top, 32)
+            } else if error == nil {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
             }
             ErrorText(text: error)
         } footer: {
@@ -124,6 +128,7 @@ struct RequestsScreen: View {
             Heading("Friend requests")
             Muted("Friends see your name, counts and posted recaps. Never contacts or selfies.")
             ErrorText(text: error)
+            if model.requests.isEmpty { Text("No requests left.").padding(.top, 12) }
             ForEach(model.requests, id: \.id.raw) { request in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

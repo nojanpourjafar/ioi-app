@@ -8,6 +8,7 @@ import UIKit
 /// One question per screen. Skip writes nothing, so reopening an entry can't erase an answer by skipping.
 struct FollowUpScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.dynamicTypeSize) var textSize
     let id: IOIID
     let close: () -> Void
     @State var step: Step?
@@ -59,12 +60,31 @@ struct FollowUpScreen: View {
         Progress(entry: entry, count: count, close: close)
     }
 
+    /// The moment being asked about at the top, the question beside its answers.
+    @ViewBuilder private func moment(_ entry: Entry, _ count: Int) -> some View {
+        // At accessibility sizes the question and answers need the whole screen.
+        if textSize.isAccessibilitySize {
+            progress(entry, count)
+        } else {
+            Progress(entry: entry, count: count, close: close, timed: false)
+            EntryMoment(entry: entry)
+        }
+    }
+
+    private func question(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Heading(title)
+            Muted(detail)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 12)
+    }
+
     private func approached(_ entry: Entry) -> some View {
         Page {
-            progress(entry, 1)
-            Heading("Did you approach?")
-            Muted("An approach is worth 3 points, however it goes.")
+            moment(entry, 1)
         } footer: {
+            question("Did you approach?", "An approach is worth 3 points, however it goes.")
             Button("Yes, I did") {
                 model.answer(id, approached: .yes)
                 step = .gotContact
@@ -83,10 +103,9 @@ struct FollowUpScreen: View {
 
     private func gotContact(_ entry: Entry) -> some View {
         Page {
-            progress(entry, 2)
-            Heading("Did you get their contact?")
-            Muted("A no is a normal answer. Leave it there.")
+            moment(entry, 2)
         } footer: {
+            question("Did you get their contact?", "A no is a normal answer. Leave it there.")
             Button("Yes") {
                 model.answer(id, gotContact: .yes)
                 step = .contact
@@ -114,11 +133,15 @@ struct Progress: View {
     let entry: Entry
     let count: Int
     let close: () -> Void
+    /// False where the screen already shows the time large.
+    var timed = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Muted(entry.mark.clock + (entry.source == .phone ? "" : " · from your watch"), font: .footnote)
+                if timed {
+                    Muted(entry.mark.clock + (entry.source == .phone ? "" : " · from your watch"), font: .footnote)
+                }
                 Spacer()
                 Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
             }
@@ -131,6 +154,26 @@ struct Progress: View {
             .accessibilityLabel("Step \(count) of 4")
         }
         .padding(.bottom, 20)
+    }
+}
+
+/// The time of the entry, and where it sits on its day.
+private struct EntryMoment: View {
+    @Environment(AppModel.self) private var model
+    let entry: Entry
+
+    var body: some View {
+        let day = model.day(of: entry)
+        let name = dayName(day, today: model.today)
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(entry.mark.clock).figure(.number).padding(.leading, -2)
+                Muted(name + (entry.source == .phone ? "" : " · from your watch"))
+            }
+            .accessibilityElement(children: .combine)
+            DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark), axis: true, label: name)
+                .padding(.top, 16)
+        }
     }
 }
 
@@ -159,13 +202,19 @@ private struct DoneStep: View {
         Page(centred: true) {
             HStack(spacing: 16) {
                 DayMarkShape(approached: filled, late: isLate(entry), size: 32)
-                Text("+\(max(count, 1))").figure(.number)
-                    .contentTransition(.numericText(value: Double(count)))
+                HStack(alignment: .lastTextBaseline, spacing: 8) {
+                    Text("+\(max(count, 1))").figure(.number)
+                        .contentTransition(.numericText(value: Double(count)))
+                    Text(total == 1 ? "point" : "points").font(.title)
+                }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel(counted(total, "point"))
             Heading("On your line", font: .title)
             Muted(entry.approached == .yes ? "1 IOI, 1 approach." : "1 IOI.")
+            if model.sync.saveFailed {
+                Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
+            }
             DayLine(marks: marks, axis: true, label: dayName(day, today: model.today))
                 .padding(.vertical, 16)
         } footer: {

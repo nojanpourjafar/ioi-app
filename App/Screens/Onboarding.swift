@@ -54,6 +54,7 @@ struct Onboarding: View {
 
     private var intro: some View {
         Page(centred: true) {
+            if model.deletionUnconfirmed { deletionNote }
             VStack(alignment: .leading, spacing: -12) {
                 Text("Your day,").font(.number)
                 Text("played back.").font(.numberQuiet)
@@ -74,13 +75,27 @@ struct Onboarding: View {
         }
     }
 
+    private var deletionNote: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Notice(title: "Your account may still be on our server",
+                   detail: "This iPhone's copy was erased before our server confirmed. To finish deleting, sign in once more and delete it again, or write to us.")
+            HStack(spacing: 16) {
+                Button("Contact") { page = .contact }.buttonStyle(.app(.quiet, compact: true))
+                Button("Dismiss") { model.dismissDeletionNote() }.buttonStyle(.app(.quiet, compact: true))
+            }
+        }
+        .padding(.bottom, 12)
+    }
+
     private func setUp() {
         creating = true
         step = .birth
     }
 
     private var kept: String {
-        if !model.isUnderAgeAccountKept { return "We didn't keep your details." }
+        if !model.isUnderAgeAccountKept {
+            return "We didn't keep what you just entered. If you already have an account, or picked the wrong year, contact us."
+        }
         // Signed out without a deletion: the app can no longer do it.
         return model.account == .signedOut
             ? "Your email may still be on our server. Ask us to delete it."
@@ -92,9 +107,7 @@ struct Onboarding: View {
             Heading("Not yet.")
             Muted("\(appName) is for people 14 and older. \(kept)")
         } footer: {
-            if model.isUnderAgeAccountKept {
-                Button("Contact") { page = .contact }.buttonStyle(.app(.secondary))
-            }
+            Button("Contact") { page = .contact }.buttonStyle(.app(.secondary))
         }
     }
 }
@@ -196,7 +209,7 @@ private struct ConsentStep: View {
         Page {
             Heading("Before you join")
             VStack(spacing: 0) {
-                Line { TwoLines(title: "Friends always see", detail: "Your name, score and counts by day, so which days had approaches") }
+                Line { TwoLines(title: "Friends always see", detail: "Your name, score and counts by day, so which days had approaches. They can work out roughly when you log") }
                 Line { TwoLines(title: "Friends see only if you post", detail: "That day's times") }
                 Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies") }
             }
@@ -237,7 +250,7 @@ private struct ConsentStep: View {
     @ViewBuilder private var links: some View {
         ForEach([LegalPage.privacy, .terms, .rules, .contact]) { page in
             Button { open(page) } label: {
-                Text(page.rawValue).font(.footnote).underline().frame(minHeight: 44).contentShape(Rectangle())
+                Text(page.rawValue).font(.footnote).underline().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -309,7 +322,9 @@ private struct CodeStep: View {
                 Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
             }
             TextField("Code", text: $code)
-                .font(.head)
+                .font(.head.monospacedDigit())
+                // Digits read one by one; the "Code" placeholder stays as a word.
+                .tracking(code.isEmpty ? 0 : 8)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
                 .focused($typing)

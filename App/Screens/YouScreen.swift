@@ -16,8 +16,9 @@ struct YouScreen: View {
         NavigationStack {
             Page {
                 Heading("You")
+                if case .ready(let me) = model.account { Muted(me.name) }
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text("\(model.braveWeeks)").font(.head).monospacedDigit()
+                    Text("\(model.braveWeeks)").font(.title).monospacedDigit()
                     Muted(model.braveWeeks == 1 ? "brave week" : "brave weeks")
                 }
                 .accessibilityElement(children: .combine)
@@ -44,7 +45,7 @@ struct YouScreen: View {
                     button("Community rules") { page = .rules }
                     button("Contact", "How to reach us") { page = .contact }
                     button("Acknowledgements") { page = .licences }
-                    button("Sign out") {
+                    button("Sign out", arrow: false) {
                         Task {
                             do { try await model.signOut() } catch { self.error = "Couldn't sign out. Try again." }
                         }
@@ -76,16 +77,16 @@ struct YouScreen: View {
         .buttonStyle(.plain)
     }
 
-    private func button(_ title: String, _ detail: String = "", colour: Color = .ink,
+    private func button(_ title: String, _ detail: String = "", colour: Color = .ink, arrow: Bool = true,
                         action: @escaping () -> Void) -> some View {
-        Button(action: action) { row(title, detail, colour) }.buttonStyle(.plain)
+        Button(action: action) { row(title, detail, colour, arrow: arrow) }.buttonStyle(.plain)
     }
 
-    private func row(_ title: String, _ detail: String, _ colour: Color) -> some View {
+    private func row(_ title: String, _ detail: String, _ colour: Color, arrow: Bool = true) -> some View {
         Line {
             TwoLines(title: title, detail: detail).foregroundStyle(colour)
             // Stacked rows have no right edge for it.
-            if !textSize.isAccessibilitySize { Text("›").foregroundStyle(Color.muted).accessibilityHidden(true) }
+            if arrow, !textSize.isAccessibilitySize { Text("›").foregroundStyle(Color.muted).accessibilityHidden(true) }
         }
         .contentShape(Rectangle())
     }
@@ -98,7 +99,7 @@ private struct EntriesScreen: View {
     var body: some View {
         Page {
             Heading("Your entries")
-            if model.entries.isEmpty { Muted("Nothing yet. Noticing counts when it happens.") }
+            if model.entries.isEmpty { Text("Nothing yet. Noticing counts when it happens.").padding(.top, 12) }
             // Lazy: a year of logging is thousands of rows.
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(model.entries, id: \.id.raw) { entry in
@@ -136,7 +137,7 @@ private struct ContactsScreen: View {
         let saved = model.entries.compactMap { entry in model.contact(entry.id).map { (entry: entry, contact: $0) } }
         Page {
             Heading("Saved contacts")
-            if saved.isEmpty { Muted("None saved.") }
+            if saved.isEmpty { Text("None saved.").padding(.top, 12) }
             Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
             VStack(spacing: 0) {
                 ForEach(saved, id: \.entry.id.raw) { item in
@@ -157,27 +158,30 @@ private struct ContactsScreen: View {
         } footer: {
             if !saved.isEmpty {
                 Button("Delete all contacts") { deleting = true }.buttonStyle(.app(.secondary))
+                    .confirmationDialog("Delete all saved contacts?", isPresented: $deleting,
+                                        titleVisibility: .visible) {
+                        Button("Delete all", role: .destructive) {
+                            model.deleteAllContacts()
+                        }
+                        Button("Keep them", role: .cancel) {}
+                    }
             }
-        }
-        .confirmationDialog("Delete all saved contacts?", isPresented: $deleting, titleVisibility: .visible) {
-            Button("Delete all", role: .destructive) {
-                model.deleteAllContacts()
-            }
-            Button("Keep them", role: .cancel) {}
         }
     }
 }
 
 private struct SelfiesScreen: View {
     @Environment(AppModel.self) private var model
+    /// The column widens with the date under each picture.
+    @ScaledMetric(relativeTo: .footnote) private var column: CGFloat = 96
 
     var body: some View {
         let taken = model.entries.filter { $0.selfieFile != nil }
         Page {
             Heading("Selfies")
-            if taken.isEmpty { Muted("None yet.") }
+            if taken.isEmpty { Text("None yet.").padding(.top, 12) }
             Muted("Only on this iPhone, only in your own recap. Delete an entry to delete its selfie.", font: .footnote)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in
                     VStack(alignment: .leading, spacing: 4) {
                         SelfieThumbnail(url: model.selfieURL(entry))
@@ -225,7 +229,7 @@ private struct BlockedScreen: View {
     var body: some View {
         Page {
             Heading("Blocked people")
-            if model.blocked.isEmpty { Muted("Nobody is blocked.") }
+            if model.blocked.isEmpty { Text("Nobody is blocked.").padding(.top, 12) }
             ErrorText(text: error)
             VStack(spacing: 0) {
                 ForEach(model.blocked, id: \.id.raw) { person in
@@ -243,14 +247,14 @@ private struct BlockedScreen: View {
                     }
                 }
             }
-            Muted("Unblocking doesn't make you friends again.", font: .footnote)
+            if !model.blocked.isEmpty { Muted("Unblocking doesn't make you friends again.", font: .footnote) }
         } footer: {
         }
         .task { await model.refreshSocial() }
     }
 }
 
-private struct DeleteAccountScreen: View {
+struct DeleteAccountScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var busy = false
@@ -272,7 +276,11 @@ private struct DeleteAccountScreen: View {
                 }
             }
             .buttonStyle(.app(.destructive))
-            Button("Keep my account") { dismiss() }.buttonStyle(.app(.secondary))
+            Button("Keep my account") {
+                model.dismissDeletionNote()
+                dismiss()
+            }
+            .buttonStyle(.app(.secondary))
         }
         .disabled(busy)
     }

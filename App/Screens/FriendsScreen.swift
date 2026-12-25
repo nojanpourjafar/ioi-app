@@ -19,25 +19,32 @@ struct FriendsScreen: View {
     @State var answering = false
     @State var person: Person?
     @State var playing: FriendPlayback?
-    @State var error: String?
-    @State var taps = ReactionTaps()
+    /// Owned by the tabs, so a reaction still being sent is known after leaving and coming back.
+    var taps: ReactionTaps
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var textSize
 
     var body: some View {
         let feed = model.feed
-        let failed = model.sync.offline && model.socialUpdatedAt == nil
-        Page(centred: failed || (feed.isEmpty && model.friends.isEmpty)) {
+        // Until a first load there is nothing to call empty, and "offline" can clear for a moment mid-retry.
+        let loading = model.socialUpdatedAt == nil
+        let failed = loading && model.sync.offline
+        Page(centred: loading || (feed.isEmpty && model.friends.isEmpty)) {
             if failed {
                 Heading("Couldn't load your friends", font: .title)
                 Muted("Check your connection. Your own logs are safe on this iPhone.")
                 Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
+            } else if loading {
+                ProgressView("Loading your friends").tint(.ink).frame(maxWidth: .infinity)
             } else {
                 requestsButton
                 if feed.isEmpty {
+                    // The empty day, waiting.
+                    if model.friends.isEmpty { DayLine(marks: []).padding(.bottom, 12).accessibilityHidden(true) }
                     Heading("Recaps from friends land here", font: .title)
                     Muted("Only people you accept can see yours.")
                 }
-                ErrorText(text: error)
+                ErrorText(text: taps.failed ? "That didn't go through. Try again." : nil)
                 if !feed.isEmpty {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         ForEach(feed, id: \.key) { recap($0) }
@@ -47,7 +54,7 @@ struct FriendsScreen: View {
                 friendList
             }
         } footer: {
-            if !failed && feed.isEmpty {
+            if !loading && feed.isEmpty {
                 Button("Invite a friend") { inviting = true }.buttonStyle(.app())
             }
         }
@@ -85,14 +92,22 @@ struct FriendsScreen: View {
 
     private func recap(_ recap: FriendRecap) -> some View {
         let approaches = recap.entries.filter(\.approached).count
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(recap.owner.name).font(.body.bold())
-                Spacer()
-                Muted(dayName(recap.day, today: model.today), font: .footnote)
+                // At accessibility sizes the date goes under the name, or it breaks mid-word.
+                let layout = textSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                layout {
+                    Text(recap.owner.name).font(.body.bold())
+                    if !textSize.isAccessibilitySize { Spacer() }
+                    Muted(dayName(recap.day, today: model.today), font: .footnote)
+                }
+                if textSize.isAccessibilitySize { Spacer() }
                 MoreButton(name: recap.owner.name) {
                     person = Person(user: recap.owner, entries: recap.entries.map(\.id))
                 }
+                // Told apart from the same person's row in the friend list.
+                .accessibilityIdentifier("recapMore")
             }
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 Text("\(recap.entries.count)").figure(.number).padding(.leading, -4)
@@ -102,6 +117,8 @@ struct FriendsScreen: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            // The tall figure face carries its own space above and below.
+            .padding(.vertical, -8)
             DayLine(marks: recap.entries.map(\.mark), label: recap.owner.name)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
@@ -133,6 +150,8 @@ struct FriendsScreen: View {
                     .phaseAnimator([false, true], trigger: mine) { emoji, big in
                         emoji.scaleEffect(big && mine && !reduceMotion ? 1.3 : 1)
                     } animation: { _ in .snappy(duration: 0.18) }
+                    // Room inside the border when the emoji grows with the text.
+                    .padding(4)
                     .frame(minWidth: 52, minHeight: 44)
                     .background(mine ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.edge, lineWidth: 1) }
@@ -147,7 +166,7 @@ struct FriendsScreen: View {
 
     private func play(_ recap: FriendRecap) -> some View {
         Button("Play") { playing = FriendPlayback(recap: recap) }
-            .buttonStyle(.app(.quiet, compact: true))
+            .buttonStyle(.app(.secondary, compact: true))
             .accessibilityLabel("Play \(recap.owner.name)'s recap")
     }
 
@@ -168,8 +187,6 @@ struct FriendsScreen: View {
     private func react(to recap: FriendRecap, with choice: Reaction?) {
         taps.send(recap.key, choice) {
             try await model.react(owner: recap.owner.id, day: recap.day, with: choice)
-        } done: { worked in
-            error = worked ? nil : "That didn't go through. Try again."
         }
     }
 }
@@ -184,6 +201,8 @@ final class ReactionTaps {
         let task: Task<Void, Never>
     }
 
+    /// Whether the last finished call failed.
+    private(set) var failed = false
     private var latest: [String: Sending] = [:]
     private var count = 0
 
@@ -193,7 +212,7 @@ final class ReactionTaps {
 
     @discardableResult
     func send(_ key: String, _ choice: Reaction?, work: @escaping @MainActor () async throws -> Void,
-              done: @escaping @MainActor (Bool) -> Void) -> Task<Void, Never> {
+              done: @escaping @MainActor (Bool) -> Void = { _ in }) -> Task<Void, Never> {
         let before = latest[key]?.task
         count += 1
         let id = count
@@ -203,6 +222,7 @@ final class ReactionTaps {
             do { try await work() } catch { worked = false }
             // A later tap still has its say.
             if latest[key]?.id == id { latest[key] = nil }
+            failed = !worked
             done(worked)
         }
         latest[key] = Sending(id: id, choice: choice, task: task)
@@ -257,6 +277,7 @@ struct SafetySheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 Heading(person.user.name, font: .title)
                 Muted("They aren't told if you report or block them.", font: .footnote)
+                if person.entries.isEmpty { Muted("Reporting them also blocks them.", font: .footnote) }
                 ErrorText(text: error)
                 if reporting {
                     Muted("Why are you reporting?")

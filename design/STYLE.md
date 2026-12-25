@@ -1,7 +1,7 @@
-# Eyes Met: look, flow and copy
+# IOI: look, flow and copy
 
 ## Summary
-- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring touching one orange dot of nearly the same size.
+- Name **IOI**. Icon `icon.svg`: the day line, one ring touching one orange dot of nearly the same size.
 - Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45.
 - Signature: the **day line** (04:00 to 04:00): ring = IOI, filled = approached, dotted = added late. Same mark on Today, recap, feed, watch, icon.
 - Type: Sofia Sans Extra Condensed 300/700 (bundled, OFL, `fonts/`) for figures and headings; SF for text. Sizes 13/17/28/44/96/160.
@@ -19,7 +19,7 @@ A film's time code over your own day. The number and the time are the proof; nob
 | base | #0D1012 | |
 | surface | #171C1F | |
 | ink | #ECF1F0 | 16.7 / 15.1 |
-| muted | #9BA6AB | 7.7 / 6.9 |
+| muted | #ADB8BD | 9.4 / 8.5 |
 | accent | #FF7A45 | 7.4 / 6.6; base text on accent 7.4 |
 | danger (errors and delete only) | #FF9C9C | 9.5 / 8.6 |
 | line (control edges) | #5E686E | 3.4 / 3.0 (UI needs 3) |
@@ -49,11 +49,18 @@ Row dividers #232A2E are decoration only. Watch background is pure black.
 Tabs: Today, Friends, Board, You.
 
 ## Components
-- Button: primary = ink fill; **accent fill only for logging, "Yes, I did" and the recap's approach frames**; secondary = line border; text = muted.
+- Button: primary = ink fill; **accent fill only for logging, "Yes, I did" and the recap's approach frames**; secondary = line border (Play on a feed card too); text = muted, or ink when small and beside other text.
 - Day line: 2 px line, 16 px marks, 3 px stroke. Shape carries meaning, never colour alone. VoiceOver: one element, "Today: 3 IOIs, 1 approach. 12:05, 18:40 approached, 21:14."
 - List rows, not cards; 56 min, hairline between. One surface box only for a notice.
 - Reactions: 4 emoji (👏 🔥 🤝 💪), one per recap. Emoji allowed here only: it is the friend's expression, not an icon. Each has a VoiceOver name (Clap, Fire, Respect, Strong).
 - Selfie placeholder in mockups stands for the user's own photo.
+
+## Screen layout
+- The answers and the main action sit at the bottom, in thumb reach. **Today** always pins Log an IOI (with Add an earlier one under it below accessibility sizes); Play your day sits above the list, and only the newest unfinished row has a bordered Finish. Older ones sit under "Still to finish".
+- **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. At accessibility sizes only the progress header stays above, with the time in it.
+- **Board:** rank in title (28) muted, points in head (44). Segments underline sits on the divider.
+- Screens about the account (a deletion not confirmed, a save that failed) say it in the one notice box, with the way out under it. Nothing that failed to save is called logged.
+- Every day line is at least 44 pt tall, and nothing is called empty before it has loaded.
 
 ## Recap
 Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces motion).
@@ -88,9 +95,9 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 | next beat is IOI | circle shrinks back to the old mark | .25 io |
 | next beat is approach | stays orange, only the words change (no flashing) | |
 | pull-back | to wide, line to y 610, marks settle into their spaced places | .7 io |
-| pull + .4 | numeral 460 at y 66, scale 1.14→1; "Eyes Met" and handle · date at y 32-40 | .7 out |
+| pull + .4 | numeral 460 at y 66, scale 1.14→1; "IOI" and handle · date at y 32-40 | .7 out |
 | pull + .6 | noun 96 at y 450; light or orange circle from the line, radius 0→900 (io .45) if not already orange | .4 out |
-| pull + .8 | "3 IOIs · 9 points" 28 at y 542 ("3 points" with no approaches) | .4 out |
+| pull + .8 | "3 IOIs · 9 points" 28 at y 556 ("3 points" with no approaches) | .4 out |
 
 **Build.** A second line at y 668 (14 pt marks) collects the night. A radial light (420 x 360, ink) sits behind the line, opacity `.05 + .13 x landed/total`.
 **Spaced marks** (bottom line and end card): wide x, then push each at least 20 px after the previous, then pull back inside 369.
@@ -108,7 +115,7 @@ Motion only explains change: the recap, a new mark landing, steps pushing forwar
 | Undo, delete | click / impact light |
 | Reaction | selection |
 | Error | `.failure` / notification error |
-Complication: accessoryCircular = ring in ink; inline = "Eyes Met · 3 today".
+Complication: a shortcut only, with no counts. accessoryCircular = ring in ink; inline = "Log an IOI".
 
 ## Copy
 The listing, store images and site sound like a small startup that doesn't take itself too seriously: down to earth, a bit self-aware, kind. Jokes are about the user's nerves, never the other person. Legal pages and safety text stay plain.

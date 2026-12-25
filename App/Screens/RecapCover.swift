@@ -69,8 +69,19 @@ struct RecapCover: View {
     private func post() {
         Task {
             await model.postDay(day)
-            message = model.sync.pending == 0 ? "Posted to friends" : "Not posted yet. It will post once it can connect."
+            let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
+            message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting)
         }
+    }
+
+    /// What to say after posting. A refused entry has left `waiting`, so both are looked at.
+    static func postedMessage(day: Set<IOIID>, refused: [IOIID], waiting: Set<IOIID>) -> String {
+        let lost = day.intersection(refused)
+        let late = !day.subtracting(lost).isDisjoint(with: waiting)
+        if lost.isEmpty { return late ? "Not posted yet. It will post once it can connect." : "Posted to friends" }
+        if lost == day { return "Couldn't post it. It stays on this iPhone." }
+        return late ? "Some of it couldn't be posted. The rest will post once it can connect."
+            : "Some of it couldn't be posted."
     }
 
     private func share(_ script: RecapScript) {

@@ -16,6 +16,8 @@ enum Route: Identifiable {
 
     var id: String {
         switch self {
+        // Its own id, so "Try again" that works arrives like a new screen.
+        case .log(.logged, _): "logged"
         case .log: "log"
         case .backdate: "backdate"
         case .followUp(let id, _): "followUp\(id.raw)"
@@ -101,7 +103,8 @@ private struct LoggedScreen: View {
                     Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
                     Spacer()
                     if undoLeft > 0 {
-                        Button(timed ? "Undo · \(undoLeft) s" : "Undo") {
+                        // The seconds would break the button in two at accessibility sizes; VoiceOver still has them.
+                        Button(timed && !textSize.isAccessibilitySize ? "Undo · \(undoLeft) s" : "Undo") {
                             model.delete(id)
                             close()
                         }
@@ -117,8 +120,8 @@ private struct LoggedScreen: View {
                     .padding(.leading, -4)
                     .padding(.top, textSize.isAccessibilitySize ? 0 : 32)
                     .padding(.bottom, -24)
-                Heading("IOI logged, just now", font: .title)
-                Muted("+1 point")
+                Heading(model.sync.saveFailed ? "Not saved yet" : "IOI logged, just now", font: .title)
+                if !model.sync.saveFailed { Muted("+1 point") }
                 if model.sync.saveFailed {
                     Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
                 }
@@ -150,10 +153,11 @@ private struct LoggedScreen: View {
             .task {
                 // Once the cover is up.
                 do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
-                guard !model.sync.saveFailed else { return }
                 withAnimation(reduceMotion ? nil : .quick) { landed = true }
             }
-            .sensoryFeedback(.impact(weight: .medium), trigger: landed)
+            .sensoryFeedback(trigger: landed) { [failed = model.sync.saveFailed] _, _ in
+                failed ? .error : .impact(weight: .medium)
+            }
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }
@@ -218,7 +222,7 @@ private struct BackdateScreen: View {
                 // Day before month and a 24-hour clock, like the rest of the app.
                 .environment(\.locale, Locale(identifier: "en_GB"))
                 .tint(.ink)
-                .field(failed: error != nil)
+                .frame(minHeight: 56)
                 .padding(.top, 12)
             ErrorText(text: error)
             DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark)
@@ -272,15 +276,15 @@ private struct DetailScreen: View {
                 SelfieImage(url: model.selfieURL(entry))
             } footer: {
                 Button("Delete entry") { deleting = true }.buttonStyle(.app(.secondary))
-            }
-            .confirmationDialog("Delete this entry?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) {
-                    close()
-                    model.delete(id)
-                }
-                Button("Keep it", role: .cancel) {}
-            } message: {
-                Text("Its contact and selfie go too, and your score updates.")
+                    .confirmationDialog("Delete this entry?", isPresented: $deleting, titleVisibility: .visible) {
+                        Button("Delete", role: .destructive) {
+                            close()
+                            model.delete(id)
+                        }
+                        Button("Keep it", role: .cancel) {}
+                    } message: {
+                        Text("Its contact and selfie go too, and your score updates.")
+                    }
             }
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)

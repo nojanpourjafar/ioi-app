@@ -14,6 +14,10 @@ final class ReactionTapsTests: XCTestCase {
         await task.value
         XCTAssertNil(taps.shown("sam-1", saved: nil))
         XCTAssertEqual(worked, false)
+        // Kept for a screen that was left and opened again.
+        XCTAssertTrue(taps.failed)
+        await taps.send("sam-1", .clap) {}.value
+        XCTAssertFalse(taps.failed)
     }
 
     func testCallsRunInTapOrderAndTheLastTapShows() async {

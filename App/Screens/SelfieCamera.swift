@@ -15,6 +15,9 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     func start() async -> State {
         #if targetEnvironment(simulator)
         // The simulator has no camera. `-camera denied` shows the denied screen.
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "camera") == "unavailable" { return .unavailable }
+        #endif
         return UserDefaults.standard.string(forKey: "camera") == "denied" ? .denied : .ready
         #else
         guard await AVCaptureDevice.requestAccess(for: .video) else { return .denied }

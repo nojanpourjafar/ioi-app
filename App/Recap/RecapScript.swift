@@ -232,8 +232,8 @@ struct RecapScript: Sendable {
 
             if t >= pull + 0.4 && lit { // end card
                 let p = ease(t - (pull + 0.4), 0.7)
-                text("Eyes Met", 32, 28, p)
-                // 250 leaves room for "Eyes Met" on the left.
+                text("IOI", 32, 28, p)
+                // 250 leaves room for "IOI" on the left.
                 caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true, maxWidth: 250)
                 text(String(a > 0 ? a : n), 66, 460, p) {
                     // The figure has a wider side bearing than the words under it.
@@ -245,7 +245,7 @@ struct RecapScript: Sendable {
                 let noun = a > 0 ? (a == 1 ? "approach" : "approaches") : (n == 1 ? "IOI" : "IOIs")
                 text(noun, 450, 96, ease(t - (pull + 0.6), 0.4))
                 text((a > 0 ? Self.many(n, "IOI") + " · " : "") + Self.many(n + 3 * a, "point"),
-                     542, 28, ease(t - (pull + 0.8), 0.4))
+                     556, 28, ease(t - (pull + 0.8), 0.4))
             }
             if t < Self.intro { // opening
                 let o = 1 - ease(t - 1.25, 0.35)
@@ -265,7 +265,8 @@ struct RecapScript: Sendable {
                     if !(nearness > 0 && hx > 0 && hx < Self.width) { continue }
                     items.append(.rect(RecapRect(x: hx, y: y + 10, width: 2, height: 8,
                                                  ink: ink, opacity: nearness * 0.5)))
-                    if hour % 3 == 0 {
+                    // No label under the big mark, which would cut it in half.
+                    if hour % 3 == 0 && !(cur != nil && abs(hx - 196) < 60) {
                         caption(Self.two((hour + 4) % 24), hx - 7, y + 22, nearness * 0.75, ink)
                     }
                 }

@@ -3,29 +3,37 @@ import SwiftUI
 
 struct BoardScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.dynamicTypeSize) var textSize
     @State var allTime = false
     @State var inviting = false
 
     var body: some View {
         let rows = allTime ? model.allTime : model.week
-        let alone = model.friends.isEmpty
+        // Friends that never loaded are unknown, not none.
+        let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
         Page {
             Heading("Leaderboard")
             if model.sync.offline { Muted(offline, font: .footnote) }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
             if !alone, let leader = rows.first, leader.points > 0 {
-                Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare)
-                    .contentTransition(.numericText(value: Double(leader.points)))
-                    .padding(.leading, -12).padding(.top, 16).padding(.bottom, -24)
-                    .accessibilityHidden(true)
+                // At accessibility sizes the figure would push every row off the first screen.
+                if !textSize.isAccessibilitySize {
+                    Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare)
+                        .contentTransition(.numericText(value: Double(leader.points)))
+                        .padding(.leading, -12).padding(.top, 16).padding(.bottom, -24)
+                        .accessibilityHidden(true)
+                }
                 Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
             }
             VStack(spacing: 0) {
                 ForEach(rows, id: \.user.id.raw) { row($0) }
             }
+            // Without the leader's figure the list would sit right under the tabs.
+            .padding(.top, alone ? 16 : 0)
             Muted(alone ? "Add a friend to compare weeks."
                   : "1 point per IOI, 3 per approach." + (allTime ? "" : " Resets Monday."),
                   font: alone ? .body : .footnote)
+                .padding(.top, alone ? 12 : 0)
         } footer: {
             if alone { Button("Invite a friend") { inviting = true }.buttonStyle(.app()) }
         }
@@ -44,22 +52,61 @@ struct BoardScreen: View {
     }
 
     private func row(_ row: LeaderboardRow) -> some View {
-        Line {
-            Text(row.rank.map(String.init) ?? "")
-                .font(.headQuiet)
-                .contentTransition(.numericText(value: Double(row.rank ?? 0)))
-                .frame(minWidth: 32, alignment: .leading)
-            TwoLines(title: row.isMe ? "You" : row.user.name,
-                     detail: "\(counted(row.iois, "IOI")) · \(counted(row.approaches, "approach", "approaches"))", bold: true)
-            Text("\(row.points)")
-                .font(.head)
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(row.points)))
-                .foregroundStyle(row.points == 0 ? Color.muted : Color.ink)
-                .accessibilityLabel(counted(row.points, "point"))
+        Group {
+            if textSize.isAccessibilitySize {
+                stacked(row)
+            } else {
+                Line {
+                    rank(row).frame(minWidth: 32, alignment: .leading)
+                    TwoLines(title: name(row), detail: detail(row), bold: true)
+                    points(row)
+                }
+            }
         }
-        .background((row.isMe ? Color.surface : Color.clear).padding(.horizontal, -24))
+        // Inset and then bled, so my highlight reaches the screen edges with the figures inside it.
+        .padding(.horizontal, 24)
+        .background(row.isMe ? Color.surface : Color.clear)
+        .padding(.horizontal, -24)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(row.isMe ? "myRow" : "row")
+    }
+
+    /// One person in three lines instead of four, so more than one fits a screen.
+    private func stacked(_ row: LeaderboardRow) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                rank(row)
+                Text(name(row)).bold()
+                Spacer()
+                points(row)
+            }
+            Muted(detail(row), font: .footnote)
+            Rectangle().fill(Color.divider).frame(height: 1)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func name(_ row: LeaderboardRow) -> String { row.isMe ? "You" : row.user.name }
+
+    private func detail(_ row: LeaderboardRow) -> String {
+        "\(counted(row.iois, "IOI")) · \(counted(row.approaches, "approach", "approaches"))"
+    }
+
+    private func rank(_ row: LeaderboardRow) -> some View {
+        // 28 pt: the audit flags the 44 pt face here as not scaling.
+        Text(row.rank.map(String.init) ?? "")
+            .font(.title)
+            .monospacedDigit()
+            .foregroundStyle(Color.muted)
+            .contentTransition(.numericText(value: Double(row.rank ?? 0)))
+    }
+
+    private func points(_ row: LeaderboardRow) -> some View {
+        Text("\(row.points)")
+            .font(.head)
+            .monospacedDigit()
+            .contentTransition(.numericText(value: Double(row.points)))
+            .foregroundStyle(row.points == 0 ? Color.muted : Color.ink)
+            .accessibilityLabel(counted(row.points, "point"))
     }
 }

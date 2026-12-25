@@ -7,12 +7,16 @@ struct TodayScreen: View {
     @Environment(AppModel.self) var model
     @Environment(\.dynamicTypeSize) var textSize
     let open: (Route) -> Void
+    // Not private: that would make the memberwise init private too.
+    @State var deleting = false
 
     var body: some View {
         let today = model.todayEntries
         // Unfinished entries from before 04:00 stay reachable here.
         let earlier = model.entries.filter { model.day(of: $0) != model.today && model.step($0) != nil }
-        // At accessibility sizes a pinned button would cover too much of the screen.
+        // One bordered Finish; a column of them reads as a wall.
+        let next = (today + earlier).first { model.step($0) != nil }?.id
+        // Only Log stays pinned at accessibility sizes; more would cover too much of the screen.
         let pinned = !textSize.isAccessibilitySize
         Page {
             header
@@ -24,31 +28,35 @@ struct TodayScreen: View {
                 .motion(today.map(\.mark), .quick.delay(0.2))
             notices
             reactions(today)
+            playButton(today)
             if today.isEmpty {
                 Muted("Nothing yet. Noticing counts when it happens.")
             }
-            VStack(spacing: 0) {
-                ForEach(today + earlier, id: \.id.raw) { row($0) }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
+                // The count above is today's only.
+                if !earlier.isEmpty { Muted("Still to finish", font: .footnote).padding(.top, 16) }
+                ForEach(earlier, id: \.id.raw) { row($0, prominent: $0.id == next) }
             }
         } footer: {
-            playButton(today)
-            if !pinned { logButton }
-            Button("Add an earlier one") { open(.backdate) }
-                .buttonStyle(.app(.quiet))
+            if !pinned { addEarlier }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if pinned {
+            VStack(spacing: 12) {
                 logButton
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                    .background(Color.base)
+                if pinned { addEarlier }
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 4)
+            .padding(.bottom, 8)
+            .background(Color.base)
         }
         .refreshable { await model.refresh() }
+        .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
     }
 
     private var header: some View {
-        HStack {
+        HStack(alignment: .firstTextBaseline) {
             Heading(appName, font: .title).accessibilityIdentifier("title")
             Spacer()
             Muted(shortDate(model.today), font: .footnote)
@@ -73,6 +81,11 @@ struct TodayScreen: View {
     }
 
     @ViewBuilder private var notices: some View {
+        if model.deletionUnfinished {
+            Notice(title: "Your account wasn't deleted", detail: "Delete it now to finish, or keep it.")
+            Button("Delete account") { deleting = true }.buttonStyle(.app(.secondary))
+            Button("Keep my account") { model.dismissDeletionNote() }.buttonStyle(.app(.quiet))
+        }
         if model.sync.saveFailed {
             Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
         }
@@ -81,7 +94,7 @@ struct TodayScreen: View {
         }
     }
 
-    private func row(_ entry: Entry) -> some View {
+    private func row(_ entry: Entry, prominent: Bool) -> some View {
         Line {
             Button { open(.detail(entry.id)) } label: {
                 HStack(spacing: 12) {
@@ -91,7 +104,8 @@ struct TodayScreen: View {
                             Text(entry.mark.clock).font(.title).monospacedDigit()
                             Text(entry.approached == .yes ? "Approached" : "IOI")
                         }
-                        Muted(detail(entry), font: .footnote)
+                        // An empty text would still take a line and push the time off centre.
+                        if !detail(entry).isEmpty { Muted(detail(entry), font: .footnote) }
                     }
                     Spacer(minLength: 0)
                 }
@@ -101,7 +115,7 @@ struct TodayScreen: View {
             .accessibilityIdentifier("entry")
             if let step = model.step(entry) {
                 Button("Finish") { open(.followUp(entry.id, step)) }
-                    .buttonStyle(.app(.secondary, compact: true))
+                    .buttonStyle(.app(prominent ? .secondary : .quiet, compact: true))
                     .accessibilityLabel("Finish entry from \(entry.mark.clock)")
             }
         }
@@ -137,6 +151,11 @@ struct TodayScreen: View {
     /// After 04:00 an empty day still offers last night's recap.
     private func recapDay(_ today: [Entry]) -> Int { today.isEmpty ? model.today - 1 : model.today }
 
+    private var addEarlier: some View {
+        Button("Add an earlier one") { open(.backdate) }
+            .buttonStyle(.app(.quiet))
+    }
+
     private var logButton: some View {
         Button("Log an IOI") { open(.log(model.log())) }
             .buttonStyle(.app(.flare))
@@ -155,4 +174,4 @@ struct TodayScreen: View {
     }
 }
 
-let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Eyes Met"
+let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "IOI"

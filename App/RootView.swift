@@ -5,17 +5,22 @@ struct RootView: View {
     @Environment(AppModel.self) var model
     @Environment(\.scenePhase) var scenePhase
     @State var started = false
+    /// An opened invite link, kept here so one that arrives signed out is offered after sign-in. Memory only.
+    @State private var invite: Invite?
 
     var body: some View {
         Group {
             if case .ready = model.account {
                 // Ready as soon as the saved profile is read, while the network is still being asked.
-                MainTabs()
+                MainTabs(invite: $invite)
             } else if !started && model.account == .loading && !model.isUnderAge {
                 Color.base.ignoresSafeArea()
             } else {
                 Onboarding()
             }
+        }
+        .onOpenURL { url in
+            if url.scheme == inviteScheme, url.host() == "invite" { invite = Invite(id: url.lastPathComponent) }
         }
         .task {
             await model.start()
@@ -27,17 +32,18 @@ struct RootView: View {
     }
 }
 
+private struct Invite: Identifiable {
+    let id: String
+}
+
 private struct MainTabs: View {
     private enum Tab: String, CaseIterable { case today = "Today", friends = "Friends", board = "Board", you = "You" }
 
     @Environment(AppModel.self) private var model
     @State private var tab = Tab.today
     @State private var route: Route?
-    @State private var invite: Invite?
-
-    private struct Invite: Identifiable {
-        let id: String
-    }
+    @Binding var invite: Invite?
+    @State private var taps = ReactionTaps()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,7 +52,7 @@ private struct MainTabs: View {
                 Group {
                     switch tab {
                     case .today: TodayScreen { route = $0 }
-                    case .friends: FriendsScreen()
+                    case .friends: FriendsScreen(taps: taps)
                     case .board: BoardScreen()
                     case .you: YouScreen { route = $0 }
                     }
@@ -62,9 +68,6 @@ private struct MainTabs: View {
             RouteScreen(route: current) { route = nil }
         }
         .sheet(item: $invite) { InviteScreen(received: $0.id) }
-        .onOpenURL { url in
-            if url.scheme == inviteScheme, url.host() == "invite" { invite = Invite(id: url.lastPathComponent) }
-        }
         .onChange(of: model.openEntry, initial: true) { open() }
     }
 

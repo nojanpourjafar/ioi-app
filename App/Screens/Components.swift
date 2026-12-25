@@ -27,6 +27,8 @@ struct Page<Content: View, Footer: View>: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .foregroundStyle(Color.ink)
+        // Scrolled content goes under the base colour, not under the clock.
+        .overlay(alignment: .top) { Color.clear.frame(height: 0).background(Color.base) }
         .background(Color.base.ignoresSafeArea())
     }
 }
@@ -166,15 +168,16 @@ struct Segments<Value: Hashable>: View {
     private var tabs: some View {
         ForEach(options, id: \.0) { value, title in
             Button { selection = value } label: {
-                VStack(spacing: 8) {
-                    Text(title)
-                        .font(value == selection ? .body.bold() : .body)
-                        .foregroundStyle(value == selection ? Color.ink : Color.muted)
-                    Rectangle().fill(value == selection ? Color.ink : Color.clear).frame(height: 2)
-                }
-                .fixedSize()
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                // No `.fixedSize()`: the audit reads it as text that doesn't scale.
+                Text(title)
+                    .font(value == selection ? .body.bold() : .body)
+                    .foregroundStyle(value == selection ? Color.ink : Color.muted)
+                    .padding(.vertical, 12)
+                    .overlay(alignment: .bottom) {
+                        Rectangle().fill(value == selection ? Color.ink : Color.clear).frame(height: 2)
+                    }
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(value == selection ? .isSelected : [])

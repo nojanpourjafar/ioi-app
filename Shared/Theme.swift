@@ -10,7 +10,7 @@ extension Color {
     static let base = Color(token: 0x0D1012)
     static let surface = Color(token: 0x171C1F)
     static let ink = Color(token: 0xECF1F0)
-    static let muted = Color(token: 0x9BA6AB)
+    static let muted = Color(token: 0xADB8BD)
     static let flare = Color(token: 0xFF7A45)
     static let danger = Color(token: 0xFF9C9C)
     static let edge = Color(token: 0x5E686E)
@@ -77,7 +77,8 @@ struct AppButton: ButtonStyle {
         }
         let text: Color = switch kind {
         case .secondary: .ink
-        case .quiet: .muted
+        // A small button beside text must not look like a caption.
+        case .quiet: compact ? .ink : .muted
         default: .base
         }
         let outlined = !isEnabled || kind == .secondary
@@ -120,6 +121,13 @@ struct DayMark: Equatable {
     var fraction: CGFloat { CGFloat((time + 20 * 3600) % 86400) / 86400 }
 }
 
+extension [DayMark] {
+    /// Marks are told apart by their second, so of two at the same one the later in the list is drawn.
+    var onePerTime: [DayMark] {
+        Dictionary(map { ($0.time, $0) }, uniquingKeysWith: { _, new in new }).values.sorted { $0.time < $1.time }
+    }
+}
+
 /// Ring = IOI, filled = approached, dotted = added late.
 struct DayMarkShape: View {
     let approached: Bool
@@ -151,7 +159,7 @@ struct DayLine: View {
                     .frame(height: 2)
                     .position(x: geometry.size.width / 2, y: middle)
                 // By time, so a mark that is added or removed is the only one that moves.
-                ForEach(marks, id: \.time) { mark in
+                ForEach(marks.onePerTime, id: \.time) { mark in
                     let x = 8 + mark.fraction * (geometry.size.width - 16)
                     DayMarkShape(approached: mark.approached, late: mark.late)
                         .position(x: x, y: middle)
@@ -173,6 +181,8 @@ struct DayLine: View {
                 .foregroundStyle(Color.muted)
             }
         }
+        // The audit wants 44 pt of anything VoiceOver can land on.
+        .frame(minHeight: 44)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }

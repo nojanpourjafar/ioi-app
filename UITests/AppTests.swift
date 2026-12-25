@@ -23,15 +23,31 @@ final class AppTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    private func containing(_ part: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    /// The "•••" on a friend's recap, not the one in the friend list.
+    private func more(_ name: String) -> XCUIElement {
+        app.buttons.matching(identifier: "recapMore")
+            .matching(NSPredicate(format: "label == %@", "Report or block \(name)")).firstMatch
+    }
+
     private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons[label].firstMatch
+        tap(app.buttons[label].firstMatch, file: file, line: line)
+    }
+
+    private func tap(_ button: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         // A lazy list builds a row only once it is scrolled near.
         if !button.waitForExistence(timeout: 5) {
             for _ in 0..<8 where !button.exists { app.swipeUp() }
         }
         see(button, file: file, line: line)
         // Large text and long lists push buttons below the fold.
-        for _ in 0..<30 where !button.isHittable { app.swipeUp() }
+        for _ in 0..<30 where !button.isHittable {
+            // A long list can leave it above the screen as well as below.
+            if button.frame.midY < app.frame.midY { app.swipeDown() } else { app.swipeUp() }
+        }
         button.tap()
     }
 
@@ -193,7 +209,7 @@ final class AppTests: XCTestCase {
 
     func testOnboarding() {
         launch("signedOut")
-        see(app.buttons["Set up Eyes Met"])
+        see(app.buttons["Set up IOI"])
         shot("onboarding-intro")
         tap("I have an account")
         type("new@example.com", into: "emailField")
@@ -241,8 +257,13 @@ final class AppTests: XCTestCase {
     }
 
     func testUnderFourteenIsStopped() {
-        launch("signedOut")
-        tap("Set up Eyes Met")
+        launch("signedOut", ["-demoFault", "inviteLink"])
+        see(app.buttons["Set up IOI"])
+        // The link arrives after 2 s. Signed out, nothing opens and nothing claims to have worked.
+        XCTAssertFalse(text("Enter their code").waitForExistence(timeout: 5))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
+        shot("invite-link-signed-out")
+        tap("Set up IOI")
         enterBirthDate(year: "2020")
         see(text("Not yet."))
         XCTAssertFalse(app.buttons["Continue"].exists)
@@ -297,7 +318,7 @@ final class AppTests: XCTestCase {
         see(app.buttons["Play Sam's recap"].firstMatch)
         shot("feed")
         tap("Fire")
-        tap("Report or block Sam")
+        tap(more("Sam"))
         see(app.buttons["Block Sam"])
         shot("safety-sheet")
         tap("Cancel")
@@ -308,7 +329,10 @@ final class AppTests: XCTestCase {
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a friend's recap can't be posted")
         shot("friend-recap")
         tap("Close")
-        tap("Report or block Sam")
+        // Back at the top, so no row is left above the screen.
+        tap("Board")
+        tap("Friends")
+        tap(more("Sam"))
         tap("Report this recap")
         see(app.buttons["Harassment or bullying"])
         shot("report-reasons")
@@ -386,7 +410,7 @@ final class AppTests: XCTestCase {
         gone(app.buttons["Delete everything"])
         open("Delete account")
         tap("Delete everything")
-        see(app.buttons["Set up Eyes Met"])
+        see(app.buttons["Set up IOI"])
     }
 
     func testDeniedCamera() {
@@ -400,7 +424,7 @@ final class AppTests: XCTestCase {
         tap("Done")
         tap("You")
         open("Sign out")
-        see(app.buttons["Set up Eyes Met"])
+        see(app.buttons["Set up IOI"])
     }
 
     func testDayFull() {
@@ -415,6 +439,137 @@ final class AppTests: XCTestCase {
         tap("OK")
         app.swipeUp()
         shot("today-full-end")
+    }
+
+    // MARK: - When things go wrong
+
+    func testOffline() {
+        launch("friends", ["-demoFault", "offline,noExport"])
+        see(starting("You're offline"))
+        see(containing("upload when you're back online"))
+        shot("offline-today")
+        tap("Log an IOI")
+        see(text("IOI logged, just now"))
+        tap("Close")
+        see(containing("Waiting to upload"))
+        shot("offline-entry-waiting")
+
+        tap("Play your day")
+        see(starting("Recap:"))
+        app.tap()
+        tap("Post to friends")
+        see(app.alerts["Not posted yet. It will post once it can connect."])
+        XCTAssertFalse(app.alerts["Posted to friends"].exists)
+        shot("offline-post")
+        tap("OK")
+        tap("Share")
+        see(app.alerts["Couldn't make the file. Try again."])
+        shot("recap-export-failed")
+        tap("OK")
+        tap("Close")
+
+        tap("Friends")
+        see(app.buttons["Play Sam's recap"].firstMatch)
+        tap("Fire")
+        see(text("That didn't go through. Try again."))
+        XCTAssertFalse(app.buttons["Fire"].firstMatch.isSelected, "a refused reaction must not look sent")
+        shot("offline-reaction")
+        tap("Invite")
+        see(text("Couldn't make a code. Check your connection."))
+        XCTAssertFalse(app.staticTexts["inviteCode"].exists)
+        shot("offline-invite")
+        tap("Enter a friend's code")
+        type("ABCDEFGHJK", into: "codeField")
+        tap("Add friend")
+        see(text("Couldn't reach IOI. Try again."))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
+        shot("offline-add-friend")
+        tap("Cancel")
+
+        tap("Board")
+        see(text("Last updated 21:14. You're offline."))
+        shot("offline-board")
+    }
+
+    func testFriendsNeverLoaded() {
+        launch("friends", ["-demoFault", "friendsNeverLoaded"])
+        see(starting("You're offline"))
+        tap("Friends")
+        see(text("Couldn't load your friends"))
+        see(text("Check your connection. Your own logs are safe on this iPhone."))
+        XCTAssertFalse(text("Recaps from friends land here").exists)
+        shot("friends-failed")
+        tap("Try again")
+        see(text("Couldn't load your friends"))
+        tap("Board")
+        see(text("You're offline."))
+        shot("board-never-loaded")
+        tap("You")
+        see(text("Only on your devices"))
+    }
+
+    func testStorageFull() {
+        launch("friends", ["-demoFault", "diskFull"])
+        tap("Log an IOI")
+        see(containing("Free some space on this iPhone"))
+        shot("full-logged")
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("Yes")
+        type("sam.example\n", into: "contactField")
+        tap("Save on this iPhone")
+        see(text("Couldn't save it. Try again."))
+        shot("full-contact")
+        tap("Skip")
+        see(text("Selfie for the recap?"))
+        tap("Take selfie")
+        see(text("That selfie didn't save. Try again."))
+        shot("full-selfie")
+        tap("Skip")
+        see(text("On your line"))
+        shot("full-done")
+        tap("Done")
+        see(containing("Free some space on this iPhone"))
+        shot("full-today")
+    }
+
+    func testRefusedUploadWithoutCamera() {
+        launch("friends", ["-demoFault", "refused", "-camera", "unavailable"])
+        tap("Log an IOI")
+        tap("Not this time")
+        see(text("Camera isn't available"))
+        see(text("The front camera isn't available. Your IOI is saved either way."))
+        XCTAssertFalse(app.buttons["Open Settings"].exists)
+        shot("camera-unavailable")
+        tap("Finish without one")
+        see(text("On your line"))
+        tap("Done")
+        see(containing("Couldn't upload. It stays on this iPhone"))
+        shot("upload-refused")
+    }
+
+    func testInviteLink() {
+        launch("fresh", ["-demoFault", "inviteLink"])
+        see(text("Enter their code"))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists, "a link alone sends nothing")
+        shot("invite-link")
+        tap("Add friend")
+        see(text("Request sent. You're friends once they accept."))
+        shot("invite-link-sent")
+        tap("Done")
+        see(app.buttons["Log an IOI"])
+    }
+
+    func testUnderFourteenWithSignInIsStopped() {
+        launch("signedOut", ["-demoFault", "underAgeKept"])
+        see(text("Not yet."))
+        see(containing("We'll keep trying to delete it."))
+        XCTAssertFalse(containing("We didn't keep your details").exists)
+        XCTAssertFalse(app.buttons["Log an IOI"].exists)
+        shot("under-14-kept")
+        tap("Contact")
+        tap("Close")
+        see(text("Not yet."))
     }
 
     // MARK: - Accessibility
@@ -448,10 +603,10 @@ final class AppTests: XCTestCase {
 
     /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,
     /// and the tab bar, which shows the large content viewer instead.
-    private func audit() throws {
+    private func audit(_ screen: String) throws {
         try app.performAccessibilityAudit { issue in
             // The failure itself doesn't say which element it is about.
-            print("error: audit: \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")
+            print("error: audit on \(screen): \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
             return element.frame.height >= 60
                 || ["Today", "Friends", "Board", "You", "Leaderboard", "Did you approach?"].contains(element.label)
@@ -463,14 +618,18 @@ final class AppTests: XCTestCase {
         // List every issue, not only the first.
         continueAfterFailure = true
         see(app.buttons["Log an IOI"])
-        try audit()
-        for tab in ["Friends", "Board", "You"] {
+        try audit("Today")
+        // Wait for each tab's own content, so the audit never reads the cross-fade from the one before.
+        let landmarks = [("Friends", app.buttons["Play Sam's recap"]), ("Board", app.buttons["This week"]),
+                         ("You", text("Only on your devices"))]
+        for (tab, landmark) in landmarks {
             tap(tab)
-            try audit()
+            see(landmark.firstMatch)
+            try audit(tab)
         }
         tap("Today")
         tap("Log an IOI")
         see(text("IOI logged, just now"))
-        try audit()
+        try audit("Logged")
     }
 }
