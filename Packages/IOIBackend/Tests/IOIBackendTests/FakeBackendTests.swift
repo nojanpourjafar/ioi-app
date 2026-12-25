@@ -326,6 +326,27 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(poke, .rejected)
     }
 
+    func testAWeekCanBeTickedWhileItIsThatWeekSomewhere() async throws {
+        // Day 20808 is Monday 2026-12-21. UTC+14 reaches its 04:00 at 14:00 the day before,
+        // UTC-12 the next Monday's at 16:00, each with 10 minutes of clock skew.
+        for (at, open) in [(20808 * 86400 - 36601, false), (20808 * 86400 - 36600, true),
+                           (20815 * 86400 + 58199, true), (20815 * 86400 + 58200, false)] {
+            let server = FakeServer(now: { at })
+            let a = FakeBackend(server: server), b = FakeBackend(server: server)
+            var ids: [UserID] = []
+            for (backend, name) in [(a, "Ana"), (b, "Ben")] {
+                try await backend.sendCode(email: "\(name)@example.com", creating: true)
+                ids.append(try await backend.verify(email: "\(name)@example.com", code: FakeServer.code))
+                _ = try await backend.createProfile(name: name, birthDate: "2000-01-01", systemBand: nil)
+            }
+            try await b.redeemInvite(code: a.createInvite())
+            try await a.answerRequest(from: ids[1], accept: true)
+            var ticked = true
+            do { try await a.tickCard(with: ids[1], week: 20808, card: 0) } catch { ticked = false }
+            XCTAssertEqual(ticked, open, "at \(at)")
+        }
+    }
+
     func testReactionsChangeAndClear() async throws {
         let world = World()
         let (a, aID) = try await world.user("Ana")

@@ -26,6 +26,22 @@ public struct RecapReaction: Equatable, Sendable {
     }
 }
 
+/// One person's tick of the card they share with a friend, for one week.
+public struct CardTick: Equatable, Codable, Sendable {
+    /// The other person in the pair, seen from the signed-in user.
+    public let friend: UserID
+    /// The day number of the Monday.
+    public let week: Int
+    public let from: UserID
+    public let card: Int
+    public init(friend: UserID, week: Int, from: UserID, card: Int) {
+        self.friend = friend
+        self.week = week
+        self.from = from
+        self.card = card
+    }
+}
+
 extension Profile {
     /// The one order for lists of people. The database's collation differs from Swift's,
     /// and its functions promise no order at all.
@@ -72,6 +88,11 @@ public protocol Backend: Sendable {
     /// `nil` removes the reaction.
     func react(owner: UserID, day: Int, with reaction: Reaction?) async throws
     func reactions(fromDay: Int) async throws -> [RecapReaction]
+
+    /// Mine, and a friend's only for a pair and week I have ticked too.
+    func cardTicks(week: Int) async throws -> [CardTick]
+    /// `nil` takes my tick back. Only the current week can be ticked.
+    func tickCard(with friend: UserID, week: Int, card: Int?) async throws
 
     func block(_ user: UserID) async throws
     func unblock(_ user: UserID) async throws

@@ -34,6 +34,12 @@ public actor FakeServer {
         let from: UserID
     }
 
+    private struct TickKey: Hashable {
+        let pair: Set<UserID>
+        let week: Int
+        let from: UserID
+    }
+
     private let now: @Sendable () -> Int
     private var lastUser = 0
     private var accounts: [String: UserID] = [:]  // by email
@@ -48,6 +54,7 @@ public actor FakeServer {
     private var invites: [String: Invite] = [:]  // a used invite is removed
     private var failedRedeems: [UserID: [Int]] = [:]
     private var reactionRows: [ReactionKey: Reaction] = [:]
+    private var cardRows: [TickKey: Int] = [:]
     /// What the founder would read. Reports outlive blocks and account deletion.
     public private(set) var reports: [Report] = []
 
@@ -82,6 +89,7 @@ public actor FakeServer {
         people[me] = nil
         rows = rows.filter { $0.value.owner != me }
         friendships = friendships.filter { !$0.key.contains(me) }
+        cardRows = cardRows.filter { !$0.key.pair.contains(me) }
         pending = pending.filter { $0.from != me && $0.to != me }
         blocks = blocks.filter { $0.key.from != me && $0.key.to != me }
         invites = invites.filter { $0.value.owner != me }
@@ -310,7 +318,13 @@ public actor FakeServer {
 
     func removeFriend(_ me: UserID, _ user: UserID) throws {
         try check(me)
-        if canRead(me, user) { friendships[[me, user]] = nil }
+        if canRead(me, user) { unlink(me, user) }
+    }
+
+    /// The ticks go with the friendship, as the database's cascade does.
+    private func unlink(_ a: UserID, _ b: UserID) {
+        friendships[[a, b]] = nil
+        cardRows = cardRows.filter { $0.key.pair != [a, b] }
     }
 
     // MARK: Feed, stats, reactions
@@ -379,6 +393,40 @@ public actor FakeServer {
             .sorted { ($0.day, $0.owner.raw, $0.from.raw) < ($1.day, $1.owner.raw, $1.from.raw) }
     }
 
+    // MARK: Weekly card
+
+    private func sharesCard(_ me: UserID, _ friend: UserID) -> Bool {
+        friend != me && canRead(me, friend) && !hasReported(me, person: friend)
+    }
+
+    /// Open while it is that week somewhere from UTC-12 to UTC+14, with 10 minutes of clock skew.
+    private func isOpen(week: Int) -> Bool {
+        [-58_200, 36_600].contains { Self.floorDay(now() + $0 + 3 * 86400) / 7 * 7 - 3 == week }
+    }
+
+    func cardTicks(_ me: UserID, week: Int) throws -> [CardTick] {
+        try check(me)
+        return cardRows.compactMap { key, card -> CardTick? in
+            guard key.week == week, key.pair.contains(me), let friend = key.pair.first(where: { $0 != me }),
+                  sharesCard(me, friend),
+                  key.from == me || cardRows[TickKey(pair: key.pair, week: week, from: me)] != nil
+            else { return nil }
+            return CardTick(friend: friend, week: week, from: key.from, card: card)
+        }
+        .sorted { ($0.friend.raw, $0.from.raw) < ($1.friend.raw, $1.from.raw) }
+    }
+
+    func tickCard(_ me: UserID, with friend: UserID, week: Int, card: Int?) throws {
+        try check(me)
+        let key = TickKey(pair: [me, friend], week: week, from: me)
+        guard let card else {
+            if sharesCard(me, friend) { cardRows[key] = nil }
+            return
+        }
+        guard sharesCard(me, friend), isOpen(week: week), (0...999).contains(card) else { throw BackendError.rejected }
+        if cardRows[key] == nil { cardRows[key] = card }
+    }
+
     // MARK: Safety
 
     func block(_ me: UserID, _ user: UserID) throws {
@@ -389,7 +437,7 @@ public actor FakeServer {
         if blocks[Link(from: me, to: user)] == nil {
             blocks[Link(from: me, to: user)] = canRead(me, user) || asked ? person.name : "Someone"
         }
-        friendships[[me, user]] = nil
+        unlink(me, user)
         pending.remove(Link(from: me, to: user))
         pending.remove(Link(from: user, to: me))
     }

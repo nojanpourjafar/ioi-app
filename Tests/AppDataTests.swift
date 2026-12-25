@@ -209,6 +209,46 @@ final class AppDataTests: XCTestCase {
         XCTAssertTrue(model.week.isEmpty)
     }
 
+    func testACardTickShowsOnlyOnceTheServerHasIt() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let sam = UserID(raw: "sam")
+        phone.backend.friendList = [Profile(id: sam, name: "Sam")]
+        await model.refreshSocial()
+        let card = try XCTUnwrap(model.card(with: sam))
+        XCTAssertEqual(card.week, 20808)
+        XCTAssertFalse(card.mine || card.both)
+
+        phone.backend.offline = true
+        do {
+            try await model.tickCard(with: sam, card, done: true)
+            XCTFail("saved without a server")
+        } catch {}
+        XCTAssertEqual(model.card(with: sam)?.mine, false)
+
+        phone.backend.offline = false
+        try await model.tickCard(with: sam, card, done: true)
+        XCTAssertTrue(phone.backend.sent.contains("tick sam 20808"))
+        // What the server now answers, as when Sam had ticked first.
+        phone.backend.tickList = ["alice", "sam"].map {
+            CardTick(friend: sam, week: 20808, from: UserID(raw: $0), card: card.number)
+        }
+        await model.refreshSocial()
+        XCTAssertEqual(model.card(with: sam)?.both, true)
+        // Kept for showing offline, and gone with the friendship.
+        let again = await phone.launch()
+        XCTAssertEqual(again.card(with: sam)?.both, true)
+        phone.backend.tickList = []
+        phone.backend.offline = false
+        phone.backend.failing = ["cardTicks"]
+        try await again.removeFriend(sam)
+        XCTAssertEqual(again.card(with: sam)?.mine, false)
+        // Next week is a new card.
+        phone.device.time += 7 * 86400
+        XCTAssertNotEqual(again.card(with: sam)?.number, card.number)
+    }
+
     func testAnotherAccountSeesAndUploadsNothing() async throws {
         let phone = Phone()
         let model = await phone.launch()

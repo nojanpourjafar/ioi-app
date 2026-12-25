@@ -223,8 +223,8 @@ from reports where resolved_at is null order by created_at;
 A report is one person's word: anyone can send one, true or not. Look for evidence (the name,
 other reports from unrelated people) before removing anyone.
 
-The first three don't stop them doing it again. The last removes their entries, friendships and
-reactions, and that email address can't sign in again (a different address still can). If a
+The first three don't stop them doing it again. The last removes their entries, friendships,
+reactions and card ticks, and that email address can't sign in again (a different address still can). If a
 child or anyone else may be in danger, contact the police first and keep the data.
 
 3. Close the report, even when you did nothing: `update reports set resolved_at = now() where id = 123;`

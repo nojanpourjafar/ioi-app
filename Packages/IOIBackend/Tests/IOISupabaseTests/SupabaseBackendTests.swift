@@ -130,6 +130,9 @@ final class SupabaseBackendTests: XCTestCase {
         try await backend.react(owner: other, day: 20811, with: .fire)
         try await backend.react(owner: other, day: 20811, with: nil)
         _ = try await backend.reactions(fromDay: 20000)
+        _ = try await backend.cardTicks(week: 20808)
+        try await backend.tickCard(with: other, week: 20808, card: 3)
+        try await backend.tickCard(with: other, week: 20808, card: nil)
         try await backend.block(other)
         try await backend.unblock(other)
         _ = try await backend.blocked()
@@ -148,7 +151,9 @@ final class SupabaseBackendTests: XCTestCase {
             "POST /rest/v1/rpc/requests", "POST /rest/v1/rpc/answer_request",
             "GET /rest/v1/profiles", "DELETE /rest/v1/friendships", "GET /rest/v1/iois",
             "POST /rest/v1/rpc/stats", "POST /rest/v1/reactions", "DELETE /rest/v1/reactions",
-            "GET /rest/v1/reactions", "POST /rest/v1/blocks", "DELETE /rest/v1/blocks",
+            "GET /rest/v1/reactions",
+            "GET /rest/v1/card_ticks", "POST /rest/v1/card_ticks", "DELETE /rest/v1/card_ticks",
+            "POST /rest/v1/blocks", "DELETE /rest/v1/blocks",
             "POST /rest/v1/rpc/blocked_profiles", "POST /rest/v1/reports",
             "POST /functions/v1/delete-account", "POST /auth/v1/logout",
         ])
@@ -159,7 +164,7 @@ final class SupabaseBackendTests: XCTestCase {
             // Rows and function arguments.
             "p_name", "p_birth_date", "p_os_band", "p_code", "p_from", "p_accept", "from_day", "to_day",
             "id", "owner", "occurred_at", "logged_at", "utc_offset", "approached", "posted", "day",
-            "from_user", "kind", "blocked", "target", "ioi_id", "reason",
+            "from_user", "kind", "user_low", "user_high", "week", "card", "blocked", "target", "ioi_id", "reason",
         ]
         for request in recorder.requests {
             let headers = (request.allHTTPHeaderFields ?? [:]).map { "\($0.key): \($0.value)" }.joined()

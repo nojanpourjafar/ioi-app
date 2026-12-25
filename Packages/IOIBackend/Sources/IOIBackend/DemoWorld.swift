@@ -74,6 +74,13 @@ public struct DemoWorld: Sendable {
         try await backends[3].react(owner: ids[0], day: today - 3, with: .respect)
         try await me.react(owner: ids[1], day: today - 1, with: .strong)
 
+        // This week's card: done with Sam, Jordan has done theirs, Riley's is untouched.
+        // The app works out which card a pair has, so the number stored here is not shown.
+        let week = (today + 3) / 7 * 7 - 3
+        try await me.tickCard(with: ids[1], week: week, card: 0)
+        try await backends[1].tickCard(with: ids[0], week: week, card: 0)
+        try await backends[2].tickCard(with: ids[0], week: week, card: 0)
+
         return DemoWorld(server: server, me: me, friends: Array(backends.dropFirst()))
     }
 }

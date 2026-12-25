@@ -130,6 +130,14 @@ public actor FakeBackend: Backend {
         try await server.reactions(me(), fromDay: fromDay)
     }
 
+    public func cardTicks(week: Int) async throws -> [CardTick] {
+        try await server.cardTicks(me(), week: week)
+    }
+
+    public func tickCard(with friend: UserID, week: Int, card: Int?) async throws {
+        try await server.tickCard(me(), with: friend, week: week, card: card)
+    }
+
     public func block(_ user: UserID) async throws {
         try await server.block(me(), user)
     }

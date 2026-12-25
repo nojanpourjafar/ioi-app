@@ -413,6 +413,30 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
     }
 
+    func testWeekCard() {
+        launch("friends")
+        tap("Friends")
+        // Sam and Alex have both done theirs; Jordan has done theirs, which doesn't show.
+        see(app.buttons["Sam, You both did this week's card"])
+        see(app.buttons["Jordan, This week's card"])
+        tap("Jordan, This week's card")
+        see(app.buttons["I did this"])
+        shot("card")
+        tap("I did this")
+        see(text("You both did it."))
+        shot("card-both")
+        tap("Close")
+        see(app.buttons["Jordan, You both did this week's card"])
+        tap("Riley, This week's card")
+        tap("I did this")
+        see(text("You did it. If Riley does too, you'll both see that here."))
+        shot("card-mine")
+        tap("Undo")
+        see(app.buttons["I did this"])
+        tap("Close")
+        shot("card-rows")
+    }
+
     func testLastWeek() {
         launch("lastWeek")
         tap("Friends")
@@ -615,6 +639,14 @@ final class AppTests: XCTestCase {
             app.swipeUp()
             shot("large-\(tab.lowercased())-scrolled")
         }
+        // A new account has no friend, so the card's large text is checked on the seeded one.
+        launch("friends", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        tap("Friends")
+        tap("Riley, This week's card")
+        see(app.buttons["I did this"])
+        shot("large-card")
+        app.swipeUp()
+        shot("large-card-scrolled")
     }
 
     /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,
@@ -648,6 +680,11 @@ final class AppTests: XCTestCase {
             see(landmark.firstMatch)
             try audit(tab)
         }
+        tap("Friends")
+        tap("Riley, This week's card")
+        see(app.buttons["I did this"])
+        try audit("Card")
+        tap("Close")
         tap("Today")
         tap("Log an IOI")
         see(text("IOI logged, just now"))
