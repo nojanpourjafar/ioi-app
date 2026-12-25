@@ -210,6 +210,10 @@ private struct DoneStep: View {
                 .padding(.vertical, 24)
             Heading("On your line", font: .title)
             Muted(entry.approached == .yes ? "This one: 1 IOI, 1 approach." : "This one: 1 IOI.")
+            // Where the recap is, at the moment there is first something to play.
+            if day == model.today && !model.sync.saveFailed {
+                Muted("Tap Play your day on Today to watch it back.", font: .footnote)
+            }
             if model.sync.saveFailed {
                 Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
             }
@@ -349,7 +353,7 @@ private struct SelfieStep: View {
         Page {
             progress
             Heading("Selfie for the recap?")
-            Muted("Just you in the frame. It stays on this iPhone; friends never get it.")
+            Muted("Just you in the frame. It stays on this iPhone. Friends never get it.")
             CameraPreview(session: camera.session)
                 .aspectRatio(6 / 7, contentMode: .fit)
                 .background(Color.surface)
