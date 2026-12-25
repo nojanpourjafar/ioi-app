@@ -34,7 +34,7 @@ struct Onboarding: View {
                         // Someone who already verified their email only lacks a profile.
                         step = model.account == .needsProfile ? .name : .email
                     }
-                    case .email: EmailStep(email: $email, creating: creating) { step = .code }
+                    case .email: EmailStep(email: $email, creating: creating, back: { step = .intro }) { step = .code }
                     case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
                                          setUp: setUp) {
                         // "I have an account" skipped the age and consent screens.
@@ -276,6 +276,7 @@ private struct EmailStep: View {
     @Environment(AppModel.self) private var model
     @Binding var email: String
     let creating: Bool
+    let back: () -> Void
     let next: () -> Void
     @State private var busy = false
     @State private var error: String?
@@ -291,6 +292,8 @@ private struct EmailStep: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($typing)
+                .submitLabel(.send)
+                .onSubmit(send)
                 .field(failed: error != nil)
                 .accessibilityIdentifier("emailField")
                 .onTapGesture { typing = true }
@@ -298,21 +301,26 @@ private struct EmailStep: View {
                 .padding(.top, 12)
             ErrorText(text: error)
         } footer: {
-            Button("Send code") {
-                busy = true
-                Task {
-                    do {
-                        try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces),
-                                                 creating: creating)
-                        next()
-                    } catch {
-                        self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
-                    }
-                    busy = false
-                }
+            Button(busy ? "Sending…" : "Send code", action: send)
+                .buttonStyle(.app())
+                .disabled(busy || !email.contains("@"))
+            // Signing in is the one way here with nothing to lose by leaving, and it was a dead end.
+            if !creating { Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy) }
+        }
+    }
+
+    private func send() {
+        guard !busy && email.contains("@") else { return }
+        busy = true
+        Task {
+            do {
+                try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces), creating: creating)
+                next()
+            } catch {
+                self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
+                typing = true
             }
-            .buttonStyle(.app())
-            .disabled(busy || !email.contains("@"))
+            busy = false
         }
     }
 }
@@ -329,6 +337,9 @@ private struct CodeStep: View {
     @State private var accepted = false
     @State private var busy = false
     @State private var error: String?
+    @State private var resending = false
+    /// Said after "Send a new code", or the tap seems to have done nothing.
+    @State private var resent: String?
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -357,22 +368,31 @@ private struct CodeStep: View {
                 .onTapGesture { typing = true }
                 .onAppear { typing = true }
                 .padding(.top, 12)
+            if let resent { Muted(resent, font: .footnote) }
             ErrorText(text: error)
         } footer: {
-            Button("Verify", action: verify)
+            Button(busy ? "Checking…" : "Verify", action: verify)
                 .buttonStyle(.app())
                 .disabled(busy || code.count < 6)
-            Button("Send a new code") {
+            Button(resending ? "Sending…" : "Send a new code") {
+                resending = true
+                resent = nil
                 Task {
                     do {
                         try await model.sendCode(email: email, creating: creating)
                         error = nil
+                        let note = creating ? "New code sent. Check your spam folder too."
+                            : "If there's an account, a new code is on its way. Check your spam folder too."
+                        resent = note
+                        AccessibilityNotification.Announcement(note).post()
                     } catch {
                         self.error = "Couldn't send a code. Wait a minute, then try again."
                     }
+                    resending = false
                 }
             }
             .buttonStyle(.app(.quiet))
+            .disabled(resending)
             // Not while a code is checked: the answer would sign in the address they just left.
             Button("Change email", action: changeEmail).buttonStyle(.app(.quiet)).disabled(busy)
             if !creating {
@@ -427,13 +447,13 @@ private struct NameStep: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($typing)
-                .field(failed: error != nil)
+                .field(failed: problem != nil)
                 .accessibilityIdentifier("nameField")
                 .onTapGesture { typing = true }
                 .onAppear { typing = true }
                 .padding(.top, 12)
             Muted("Friends see this. So does anyone you send a friend request.", font: .footnote)
-            ErrorText(text: error)
+            ErrorText(text: problem)
         } footer: {
             finishButton
         }
@@ -441,16 +461,20 @@ private struct NameStep: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
 
+    /// A greyed-out button alone doesn't say the name is too long.
+    private var problem: String? { trimmed.count > 24 ? "Keep it to 24 characters or fewer." : error }
+
     @ViewBuilder private var finishButton: some View {
         let disabled = busy || !(1...24).contains(trimmed.count)
+        let title = busy ? "Setting up…" : "Finish setup"
         #if canImport(DeclaredAgeRange)
         if #available(iOS 26.0, *) {
-            AgeRangeButton(disabled: disabled) { finish($0) }
+            AgeRangeButton(title: title, disabled: disabled) { finish($0) }
         } else {
-            Button("Finish setup") { finish(nil) }.buttonStyle(.app()).disabled(disabled)
+            Button(title) { finish(nil) }.buttonStyle(.app()).disabled(disabled)
         }
         #else
-        Button("Finish setup") { finish(nil) }.buttonStyle(.app()).disabled(disabled)
+        Button(title) { finish(nil) }.buttonStyle(.app()).disabled(disabled)
         #endif
     }
 
@@ -478,11 +502,12 @@ private struct NameStep: View {
 @available(iOS 26.0, *)
 private struct AgeRangeButton: View {
     @Environment(\.requestAgeRange) private var requestAgeRange
+    let title: String
     let disabled: Bool
     let finish: (AgeBand?) -> Void
 
     var body: some View {
-        Button("Finish setup") {
+        Button(title) {
             Task {
                 // UI tests run the self-declared path; the system sheet can't be driven.
                 if isDemoRun { return finish(nil) }
