@@ -1,10 +1,12 @@
 import XCTest
 import IOIWire
 import IOICore
+import IOIPrivate
 
 // Seeded SplitMix64: the same cases on every run and platform.
-private struct Random {
+private struct Random: RandomNumberGenerator {
     var state: UInt64
+    mutating func next() -> UInt64 { UInt64(int(0...0xFFFF_FFFF)) << 32 | UInt64(int(0...0xFFFF_FFFF)) }
     mutating func int(_ range: ClosedRange<Int>) -> Int {
         state &+= 0x9E37_79B9_7F4A_7C15
         var z = state
@@ -135,6 +137,72 @@ final class RulesRandomTests: XCTestCase {
                 w -= 1
             }
             XCTAssertEqual(braveWeeks(approachDays: days, today: today), expected, "\(today) \(days)")
+        }
+    }
+
+    /// `private.card_week_open` in the server's migrations: whatever the phone's zone,
+    /// the week it shows a card for can be ticked.
+    func testTheServerOpensThePhonesCardWeek() {
+        let monday = 1_797_811_200 // 2026-12-21 00:00 UTC, day 20808
+        for offset in stride(from: -43_200, through: 50_400, by: 900) {
+            // Both sides of this Monday's 04:00 local, and every 10 minutes of the days around.
+            let turn = monday + 14_400 - offset
+            for now in Array(stride(from: monday - 172_800, through: monday + 172_800, by: 600)) + [turn - 1, turn] {
+                let week = weekStart(ofDay: dayNumber(at: now, utcOffset: offset))
+                let open = [((now - 58_200) / 86_400 + 3) / 7 * 7 - 3, ((now + 36_600) / 86_400 + 3) / 7 * 7 - 3]
+                XCTAssertTrue(open.contains(week), "now \(now) offset \(offset) week \(week)")
+            }
+        }
+    }
+
+    func testAPairSharesACardAndSeesAllOfThemFirst() {
+        var random = Random(state: 6)
+        func user() -> UserID {
+            UserID(raw: String((0..<32).map { _ in "0123456789abcdef".randomElement(using: &random)! }))
+        }
+        for _ in 0..<300 {
+            let a = user(), b = user(), first = weekStart(ofDay: random.int(0...60_000))
+            let cards = (0..<weekCards.count).map { weekCard(a, b, week: first + 7 * $0) }
+            XCTAssertEqual(cards, (0..<weekCards.count).map { weekCard(b, a, week: first + 7 * $0) })
+            XCTAssertEqual(cards.sorted(), Array(weekCards.indices))
+        }
+    }
+
+    func testBooksReadBackWhateverIsTyped() {
+        var random = Random(state: 7)
+        // Separators, escapes, a combining mark, and line breaks that are not LF.
+        let pieces = ["a", "@", " ", "\t", "\n", "\r", "\r\n", "\\", "t", "\u{301}", "\u{2028}", "\0", "é", "👨‍👩‍👧"]
+        func text() -> String { (0..<random.int(0...8)).map { _ in pieces[random.int(0...pieces.count - 1)] }.joined() }
+        for _ in 0..<300 {
+            var book = ContactBook(), awkward = AwkwardnessBook()
+            var contacts: [IOIID: Contact] = [:], answers: [IOIID: Awkwardness] = [:]
+            for _ in 0..<random.int(0...8) {
+                let id = IOIID(raw: text())
+                let contact = Contact(kind: random.int(0...1) == 0 ? .instagram : .number, value: text())
+                let was = random.int(0...5)
+                let answer = Awkwardness(expected: random.int(1...5), was: was == 0 ? nil : was)
+                book.set(contact, for: id)
+                awkward.set(answer, for: id)
+                contacts[id] = contact
+                answers[id] = answer
+            }
+            let readBook = ContactBook(fileContents: book.fileContents)
+            let readAwkward = AwkwardnessBook(fileContents: awkward.fileContents)
+            XCTAssertTrue(readBook != nil && readAwkward != nil, book.fileContents + awkward.fileContents)
+            for (id, contact) in contacts {
+                XCTAssertEqual(readBook?.get(id), contact)
+                XCTAssertEqual(readAwkward?.get(id), answers[id])
+            }
+            // Both means in tenths, halves up.
+            let pairs = answers.values.compactMap { answer in answer.was.map { (answer.expected, $0) } }
+            let means = awkward.averages(of: Array(answers.keys))
+            XCTAssertEqual(means == nil, pairs.count < AwkwardnessBook.enough)
+            if let means {
+                func tenths(_ sum: Int) -> Int { Int((Double(sum * 10) / Double(pairs.count) + 0.5).rounded(.down)) }
+                XCTAssertEqual(means.count, pairs.count)
+                XCTAssertEqual(means.expected, tenths(pairs.reduce(0) { $0 + $1.0 }))
+                XCTAssertEqual(means.was, tenths(pairs.reduce(0) { $0 + $1.1 }))
+            }
         }
     }
 }
