@@ -277,10 +277,14 @@ struct DeleteAccountScreen: View {
             Muted("Your entries, friends and scores are removed from our servers. Safety reports are kept for 12 months. Contacts and selfies on this iPhone are erased too. This can't be undone.")
             ErrorText(text: error)
         } footer: {
-            Button("Delete everything") {
+            Button(busy ? "Deleting…" : "Delete everything") {
                 busy = true
                 Task {
-                    do { try await model.deleteAccount() } catch {
+                    do {
+                        try await model.deleteAccount()
+                        // Opened from "Not yet.", which stays on screen: without this the cover never leaves.
+                        dismiss()
+                    } catch {
                         self.error = "Couldn't delete it yet. Check your connection and try again."
                         busy = false
                     }

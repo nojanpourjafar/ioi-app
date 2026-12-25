@@ -812,7 +812,8 @@ final class AppTests: XCTestCase {
         XCTAssertFalse(app.buttons["Log an IOI"].exists)
         shot("age-held")
         tap("Delete account")
-        see(app.buttons["Delete everything"])
+        tap("Delete everything")
+        see(app.buttons["Set up IOI"])
     }
 
     func testSystemAgeDisagreeingTurnsFriendsOff() {
