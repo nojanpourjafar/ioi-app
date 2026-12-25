@@ -40,6 +40,8 @@ struct RecapCover: View {
                         onShare: file.map { file in { share(file) } },
                         shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
                         onClose: { exporting?.cancel(); close() })
+                // An entry that arrives from the watch while this is open starts it again, with its own tune.
+                .id(script.summary)
                 .overlay {
                     if exporting != nil { preparing }
                 }
