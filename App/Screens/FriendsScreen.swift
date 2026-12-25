@@ -97,9 +97,7 @@ struct FriendsScreen: View {
         .sheet(isPresented: $answering) { RequestsScreen() }
         .sheet(item: $person) { SafetySheet(person: $0) }
         .sheet(item: $sharing) { CardSheet(friend: $0.user) }
-        .fullScreenCover(item: $week) { replay in
-            RecapCover(week: replay) { week = nil }
-        }
+        .weekCover($week)
         .fullScreenCover(item: $playing) { playback in
             FriendRecapCover(playback: playback) { playing = nil }
         }

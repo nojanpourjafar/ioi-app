@@ -30,6 +30,23 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(marks.onePerTime, [mark(100, approached: false), mark(200, approached: true)])
     }
 
+    func testWhichPlayOfferShowsOnWhichDay() {
+        // 20808 is Monday 21 Dec 2026.
+        func offers(today: Bool = false, yesterday: Bool = false, friends: Bool = true,
+                    week: Bool = true) -> [PlayOffer] {
+            (20808..<20815).map {
+                PlayOffer.on($0, loggedToday: today, loggedYesterday: yesterday, hasFriends: friends, hasLastWeek: week)
+            }
+        }
+        let other = [PlayOffer](repeating: .yesterday, count: 4)
+        XCTAssertEqual(offers(today: true), [PlayOffer](repeating: .today, count: 7))
+        XCTAssertEqual(offers(), [.lastWeek, .lastWeek, .lastWeek] + other)
+        XCTAssertEqual(offers(week: false), [PlayOffer](repeating: .yesterday, count: 7))
+        // Monday keeps yesterday only while there is someone to post it to.
+        XCTAssertEqual(offers(yesterday: true), [PlayOffer](repeating: .yesterday, count: 7))
+        XCTAssertEqual(offers(yesterday: true, friends: false), [.lastWeek, .yesterday, .yesterday] + other)
+    }
+
     func testARetryThatWorksIsANewScreen() {
         let entry = Entry(id: one, occurredAt: 0, loggedAt: 0, utcOffset: 0, source: .phone)
         XCTAssertNotEqual(Route.log(.unavailable).id, Route.log(.logged(entry)).id)

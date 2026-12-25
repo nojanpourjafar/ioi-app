@@ -10,6 +10,7 @@ struct TodayScreen: View {
     // Not private: that would make the memberwise init private too.
     @State var deleting = false
     @State var lastLog: ContinuousClock.Instant?
+    @State var week: WeekReplay?
 
     var body: some View {
         // Nothing else says that 04:00 has passed while Today is on screen.
@@ -38,9 +39,11 @@ struct TodayScreen: View {
                 .motion(today.map(\.mark), .quick.delay(0.2))
             notices
             reactions(today)
-            playButton(today)
+            let offer = playOffer(today)
+            playButton(offer, today)
             if today.isEmpty {
-                Muted("Nothing yet. Noticing counts when it happens.")
+                Muted(offer == .lastWeek && day == weekStart(ofDay: day)
+                    ? "Last week is ready to play." : "Nothing yet. Noticing counts when it happens.")
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
@@ -66,6 +69,7 @@ struct TodayScreen: View {
         }
         .refreshable { await model.refresh() }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
+        .weekCover($week)
     }
 
     @ViewBuilder private var walkByButton: some View {
@@ -191,13 +195,25 @@ struct TodayScreen: View {
             }
     }
 
-    @ViewBuilder private func playButton(_ today: [Entry]) -> some View {
+    private func playOffer(_ today: [Entry]) -> PlayOffer {
+        // The feed is only gathered on an empty day, which is when the answer can change.
+        PlayOffer.on(model.today, loggedToday: !today.isEmpty,
+                     loggedYesterday: !model.recap(day: model.today - 1).isEmpty,
+                     hasFriends: !model.hasNobodyToPostTo,
+                     hasLastWeek: today.isEmpty && model.hasLastWeek(feed: model.feed))
+    }
+
+    @ViewBuilder private func playButton(_ offer: PlayOffer, _ today: [Entry]) -> some View {
         let day = recapDay(today)
         // A past day with nothing on it opens as a quiet card, if the week before it had something.
         // Newest first, so this stops just before that week: no clock offset reaches a day further.
         let recent = model.entries.prefix { $0.occurredAt >= (day - 8) * 86400 }
-        if recent.contains(where: { (day - 7...day).contains(model.day(of: $0)) }) {
-            Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(day)) }
+        if offer == .lastWeek {
+            // Built on the tap: it goes through every entry.
+            Button("Play last week") { week = model.lastWeek }
+                .buttonStyle(.app(.secondary))
+        } else if recent.contains(where: { (day - 7...day).contains(model.day(of: $0)) }) {
+            Button(offer == .today ? "Play your day" : "Play yesterday") { open(.recap(day)) }
                 .buttonStyle(.app(.secondary))
         }
     }

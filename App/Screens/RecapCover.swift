@@ -1,4 +1,5 @@
 import Accessibility
+import IOICore
 import IOIWire
 import SwiftUI
 import UIKit
@@ -12,11 +13,39 @@ struct FriendPlayback: Identifiable {
 }
 
 extension AppModel {
+    /// Nobody would see a post: friends have loaded and there are none, or they are off.
+    var hasNobodyToPostTo: Bool { isAgeDisputed || (socialUpdatedAt != nil && friends.isEmpty) }
+
     /// Nil when last week has nothing to show.
     var lastWeek: WeekReplay? {
         guard case .ready(let profile) = account else { return nil }
         return WeekReplay(today: today, name: profile.name, mine: entries.compactMap(\.shared),
                           feed: feed, blocked: Set(blocked.map(\.id)))
+    }
+}
+
+/// What Today's one play button plays.
+enum PlayOffer: Equatable {
+    case today, yesterday, lastWeek
+
+    /// Today's own film comes first. From Monday to Wednesday an empty day offers last week instead,
+    /// unless yesterday has something that film can't give: it isn't part of that week (Tuesday,
+    /// Wednesday), or there are friends to post it to (Monday).
+    static func on(_ today: Int, loggedToday: Bool, loggedYesterday: Bool, hasFriends: Bool,
+                   hasLastWeek: Bool) -> PlayOffer {
+        if loggedToday { return .today }
+        let monday = weekStart(ofDay: today)
+        guard hasLastWeek, today - monday <= 2 else { return .yesterday }
+        return loggedYesterday && (today > monday || hasFriends) ? .yesterday : .lastWeek
+    }
+}
+
+extension View {
+    /// Last week's film, over Today or Friends.
+    func weekCover(_ week: Binding<WeekReplay?>) -> some View {
+        fullScreenCover(item: week) { replay in
+            RecapCover(week: replay) { week.wrappedValue = nil }
+        }
     }
 }
 
