@@ -1,5 +1,5 @@
 -- A deleted entry stays deleted: another device still holding it cannot upload it again.
--- Only the entry's id, its owner and its day are kept, for 12 months or until the account goes.
+-- Only the entry's id, its owner and its day are kept, for a year after that day or until the account goes.
 create table private.deleted_iois (
   owner uuid not null references public.profiles on delete cascade,
   id uuid not null,
