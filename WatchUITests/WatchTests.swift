@@ -53,6 +53,38 @@ final class WatchTests: XCTestCase {
         screenshot("watch-already-logged")
     }
 
+    #if HEART_CATCH
+    /// Starts a session fed a fixed series, which asks at once.
+    private func startSession() {
+        launch("-fakeHeart")
+        tap("Start session")
+        XCTAssertTrue(app.staticTexts["Catch an IOI?"].waitForExistence(timeout: 15))
+    }
+
+    private func expectSession(count: Int) {
+        XCTAssertTrue(app.staticTexts["Heart-rate catch on · \(count) today"].waitForExistence(timeout: 15))
+    }
+
+    func testHeartPromptYes() {
+        startSession()
+        screenshot("watch-heart-prompt")
+        tap("Yes, log it")
+        expect("confirmation", "Logged")
+        screenshot("watch-heart-logged")
+        tap("ok")
+        expectSession(count: 1)
+    }
+
+    func testHeartPromptNo() {
+        startSession()
+        tap("Not now")
+        expectSession(count: 0)
+        screenshot("watch-heart-session")
+        tap("End session")
+        expect("count", "0 today")
+    }
+    #endif
+
     func testUnsyncedEntrySurvivesRelaunch() {
         launch("-offline")
         log.tap()
