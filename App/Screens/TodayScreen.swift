@@ -57,12 +57,12 @@ struct TodayScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // Only Log stays pinned: a second button would hide a row.
             logButton
-            .padding(.horizontal, 24)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-            .background(Color.base)
-            // An edge, so a row cut here reads as scrolled under it.
-            .overlay(alignment: .top) { Rectangle().fill(Color.divider).frame(height: 1) }
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .background(Color.base)
+                // An edge, so a row cut here reads as scrolled under it.
+                .overlay(alignment: .top) { Rectangle().fill(Color.divider).frame(height: 1) }
         }
         .refreshable { await model.refresh() }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
