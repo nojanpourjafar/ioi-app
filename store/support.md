@@ -12,7 +12,7 @@ Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 
 **Invites:** a code works once and expires after 7 days. It only works within your age group (14-17, or 18 and over).
 
-**Watch entry missing on your iPhone?** Open the app on both with the iPhone nearby. It is queued and arrives later.
+**Watch entry missing on your iPhone?** Open the app on both with the iPhone nearby. It's saved on your watch and arrives later.
 
 **Changing an entry:** answers and selfie can be changed for 48 hours.
 

@@ -7,7 +7,7 @@ IOI
 Caught a look? Log it.
 
 ## Promotional text (limit 170)
-Caught a second look? Tap your watch, decide if you're saying hi, and play your day back later. Chickening out is allowed. We've all done it.
+Caught a second look? Tap your watch, own up to whether you said hi, and play your day back later. Not saying hi is allowed. We've all done it.
 
 ## Keywords (limit 100)
 confidence,social,courage,journal,recap,friends,streak,approach,hello,talk,watch,shy,habit
@@ -18,7 +18,7 @@ You know when someone looks at you for a second too long? This app is for that.
 An IOI is an indicator of interest: a glance, a smile, whatever you count. The app is where you keep score of the ones you noticed, and the times you actually walked over.
 
 - One tap on Apple Watch or iPhone logs it. Siri, Shortcuts and the iPhone Action button work too, even while the iPhone is locked.
-- Later, tell it whether you said hi. Walking over is worth 3 points, however it goes. Noticing is worth 1.
+- Later, tell it whether you said hi. Noticing is worth 1 point. Walking over adds 3, however it goes.
 - Play your day back as a short recap, a tiny movie about you. Save it or share it as a video.
 - Stack up brave weeks: weeks where you said hi at least once.
 - Invite friends in your age group, compare scores and react to the days they post.
