@@ -90,6 +90,8 @@ struct InviteScreen: View {
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .focused($typing)
+                .submitLabel(.send)
+                .onSubmit(redeem)
                 .field(failed: error != nil)
                 .accessibilityLabel("Friend's invite code")
                 .accessibilityIdentifier("codeField")
@@ -110,7 +112,11 @@ struct InviteScreen: View {
             }
             Button(sent ? "Done" : "Cancel") { dismiss() }.buttonStyle(.app(sent ? .primary : .quiet))
         }
-        .onAppear { if let received, text.isEmpty { text = received } }
+        .onAppear {
+            if let received, text.isEmpty { text = received }
+            // Nothing to check in an empty field, so the keyboard comes up ready.
+            if text.isEmpty { typing = true }
+        }
     }
 
     private func split(_ code: String) -> String {
@@ -121,6 +127,7 @@ struct InviteScreen: View {
     private var refused: String { "This invite can't be used." }
 
     private func redeem() {
+        guard !text.isEmpty && !busy && !sent else { return }
         // A whole pasted message is fine. Anything else is caught here, before it counts as a wrong try.
         guard let code = inviteCode(text) else {
             error = "A code is 10 letters and numbers. Check it and try again."
@@ -132,6 +139,8 @@ struct InviteScreen: View {
                 try await model.redeemInvite(code: code)
                 sent = true
                 error = nil
+                typing = false
+                AccessibilityNotification.Announcement("Request sent. You're friends once they accept.").post()
             } catch BackendError.rejected {
                 error = refused
             } catch {
