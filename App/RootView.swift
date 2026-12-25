@@ -12,7 +12,7 @@ struct RootView: View {
                 // Ready as soon as the saved profile is read, while the network is still being asked.
                 MainTabs()
             } else if !started && model.account == .loading && !model.isUnderAge && !model.isAgeHeld {
-                Color.base.ignoresSafeArea()
+                Waiting()
             } else {
                 Onboarding()
             }
@@ -31,6 +31,22 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active && started { Task { await model.refresh() } }
+        }
+    }
+}
+
+/// Set up halfway and no saved profile: the server is asked first, which can take until it times out.
+private struct Waiting: View {
+    @State private var slow = false
+
+    var body: some View {
+        ZStack {
+            Color.base.ignoresSafeArea()
+            if slow { ProgressView().accessibilityLabel("Loading your account") }
+        }
+        .task {
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            slow = true
         }
     }
 }
