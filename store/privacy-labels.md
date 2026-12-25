@@ -11,7 +11,7 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Email Address | sign-in codes |
 | Name | display name shown to friends. Also kept in blocks and safety reports |
 | User ID | account id |
-| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag. Invites, friend requests, friends, blocks, reactions, weekly card ticks (week, card, friend), reports, wrong-code times |
+| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag. Invites, friend requests, friends, blocks, reactions, weekly card ticks (week, card, friend), reports, wrong-code times. After a delete, the entry's random ID and day, for up to 13 months |
 | Other Data Types | birth date, and whether the age range from iOS matches it |
 
 **Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, how awkward they expected and found an approach, the recap video and its tune, what the widget shows, location, health or heart rate, address book, photo library, diagnostics.
