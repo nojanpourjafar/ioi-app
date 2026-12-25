@@ -174,6 +174,67 @@ Then check all of these:
 Automated tests only ever run against a local copy of the server, so this is the only check of
 your project and your sender.
 
+## How far the free plan goes
+
+Read this before launch. Sizes are estimates from the table layout, not measurements of a real
+project (the `scale` database test prints bytes per row). Limits from
+[pricing](https://supabase.com/pricing),
+[database size](https://supabase.com/docs/guides/platform/database-size),
+[pausing](https://supabase.com/docs/guides/platform/free-project-pausing) and
+[auth rate limits](https://supabase.com/docs/guides/auth/rate-limits), 25 December 2026.
+
+| Limit | What it means for us | Roughly |
+|---|---|---|
+| Resend: 100 emails a day, 3,000 a month | Runs out first at launch: every sign-up and sign-in is an email | Under 100 new people a day |
+| 5 GB traffic a month | One refresh of the app is about 0.1 MB with 10 friends and a year of days, 0.7 MB with 50 friends and three years (before compression) | 50,000 refreshes a month (a few hundred daily users), or 7,000 for the heaviest |
+| 500 MB database, about 50 MB used when empty | One person logging and reacting once a day adds about 0.13 MB a year | 3,000 people for one year, 1,000 for three |
+| 50,000 monthly users, 500,000 function calls | Not what stops us | |
+
+- **10,000 people with three years of entries needs about 4 GB**, so a paid plan.
+- Check the size now and then: `select pg_size_pretty(pg_database_size(current_database()));`
+  in the SQL editor. Over 500 MB, Supabase can start refusing requests (HTTP 402).
+- One account can add at most 300 entries in 24 hours. The app keeps the rest and sends them later.
+- A quiet week pauses the project, so look in before a demo.
+
+## Backups and losing data
+
+**The free plan has no backups, and deleting a project removes everything for good**
+([Supabase](https://supabase.com/docs/guides/platform/backups)). Give your co-founder their own
+login to the organisation, so one lost account doesn't lose the project.
+
+**If `db push` fails halfway:** each file in `migrations/` is applied completely or not at all.
+Files before the failed one stay applied. Fix the failed file and push again;
+`npx --yes supabase@3.8.0 migration list --linked` shows which are on the server. Never edit a file
+that is already there: add a new one.
+
+**Every week, and before every `db push`** (nobody has tried this on a real project yet: do one
+backup and one restore into a spare project before launch). Once: `brew install libpq`. Get the
+**Session pooler** string from the [Connect](https://supabase.com/dashboard/project/_?showConnect=true)
+button and remove `:[YOUR-PASSWORD]`, so that you are asked for it instead.
+
+```sh
+PG="$(brew --prefix libpq)/bin"
+DB='paste-the-connection-string'
+mkdir -p ~/ioi-backups && cd ~/ioi-backups
+"$PG/pg_dump" "$DB" --data-only -t auth.users -t auth.identities -t 'public.*' -t 'private.*' -f backup.sql &&
+  openssl enc -aes-256-cbc -pbkdf2 -in backup.sql -out "$(date +%F).enc" && rm backup.sql
+```
+
+The file holds email addresses and birth dates. Keep it encrypted, never in this repository, and
+delete copies older than four weeks (they still contain people who have since deleted their account).
+
+**To restore:** do steps 1 to 6 on a new project, set up the report alert again, then:
+
+```sh
+openssl enc -d -aes-256-cbc -pbkdf2 -in 2027-01-31.enc -out backup.sql
+"$PG/psql" "$DB" -v ON_ERROR_STOP=1 --single-transaction -c 'set session_replication_role = replica' \
+  -c 'truncate private.blocked_words, private.report_alert' -f backup.sql && rm backup.sql
+```
+
+`DB` is now the new project's string. A new project has a new address and key, so **the app has to
+be rebuilt and updated on people's phones**, and everyone signs in again. A paused project is
+different: press **Resume project** and nothing is lost.
+
 ## Safety reports
 
 The terms promise that reports are looked at within 24 hours. Once you have done the alert

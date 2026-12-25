@@ -68,7 +68,9 @@ const friendships = (a, b) =>
 test("a password never signs anyone in", async () => {
   const email = `${randomUUID()}@example.test`;
   const password = randomUUID();
-  const signUp = await call("/auth/v1/signup", { body: { email, password } });
+  // oversized profile data rides along: it must not be stored
+  const data = { junk: "x".repeat(100_000) };
+  const signUp = await call("/auth/v1/signup", { body: { email, password, data } });
   assert.equal(signUp.status, 200);
   assert.equal(signUp.data.access_token, undefined, "sign-up gives no session");
   const signIn = () => call("/auth/v1/token?grant_type=password", { body: { email, password } });
@@ -84,6 +86,10 @@ test("a password never signs anyone in", async () => {
   assert.equal(put.status, 200);
   assert.equal((await signIn()).status, 400);
   assert.equal(sql(`select encrypted_password from auth.users where id = '${owner.id}'`), "");
+
+  assert.equal((await call("/auth/v1/user", { token: owner.token, method: "PUT", body: { data } })).status, 200);
+  assert.equal(sql(`select octet_length(raw_user_meta_data::text) <= 2048 from auth.users where id = '${owner.id}'`), "t");
+  assert.equal(sql(`select bool_and(octet_length(identity_data::text) <= 2048) from auth.identities where user_id = '${owner.id}'`), "t");
 });
 
 test("only the account named for App Review can use a password", async () => {
@@ -152,6 +158,13 @@ test("a resend racing a delete never writes new times", async () => {
     ]);
     assert.equal(sql(`select count(*) from iois where owner = '${a.id}' and occurred_at = ${later}`), "0", `round ${round}`);
   }
+});
+
+test("twenty live codes at most, even asked for at once", async () => {
+  const a = await newUser("Pia");
+  const results = await Promise.all(Array.from({ length: 40 }, () => rpc(a, "create_invite")));
+  assert.equal(results.filter((r) => r.status === 200).length, 20);
+  assert.equal(sql(`select count(*) from invites where owner = '${a.id}'`), "20");
 });
 
 test("one code redeemed by two people at once makes one request", async () => {
