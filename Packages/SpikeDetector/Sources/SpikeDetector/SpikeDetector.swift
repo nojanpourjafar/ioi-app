@@ -35,9 +35,10 @@ public struct SpikeDetector: Sendable, CustomStringConvertible, CustomDebugStrin
         public var warmUp: Double = 180
         /// bpm above the baseline, which must also have been gained within `riseWindow`.
         public var riseThreshold: Double = 15
-        public var riseWindow: Double = 60
-        /// How long the reading must stay raised before prompting.
-        public var confirmationDelay: Double = 10
+        public var riseWindow: Double = 90
+        /// How long the reading must stay raised before prompting. Long enough to outlast
+        /// the brief jump from standing up and short sensor artefacts (synthetic traces only).
+        public var confirmationDelay: Double = 25
         public var stationaryRequired: Double = 180
         public var cooldown: Double = 900
         /// A longer silence than this starts warm-up again.

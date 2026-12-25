@@ -32,7 +32,7 @@ private struct Trace {
     var trace = Trace()
     trace.hold(65, for: 400)
     trace.hold(90, for: 300)
-    #expect(trace.prompts == [410])
+    #expect(trace.prompts == [425])
 }
 
 @Test func riseSpreadOverHalfAMinutePrompts() {
@@ -114,7 +114,7 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     trace.time += 120 // resumes at 520
     trace.hold(65, for: 300)
     trace.hold(90, for: 30)
-    #expect(trace.prompts == [830])
+    #expect(trace.prompts == [845])
 }
 
 @Test func riseDuringWarmUpStaysQuiet() {
@@ -127,21 +127,21 @@ func driftStaysQuiet(bpmPerMinute: Double) {
 @Test func repeatsWithinCooldownStayQuietThenANewSpikePrompts() {
     var trace = Trace()
     trace.hold(65, for: 400)
-    trace.hold(90, for: 30)  // prompts at 410
+    trace.hold(90, for: 30)  // prompts at 425
     trace.hold(65, for: 300)
     trace.hold(90, for: 30)  // 730, inside the 900 s cooldown
     trace.hold(65, for: 600)
     trace.hold(90, for: 30)  // 1360, cooldown over
-    #expect(trace.prompts == [410, 1370])
+    #expect(trace.prompts == [425, 1385])
 }
 
 @Test func spikeStartedInCooldownDoesNotPromptWhenCooldownEnds() {
     var trace = Trace()
     trace.hold(65, for: 400)
-    trace.hold(90, for: 30)   // prompts at 410
+    trace.hold(90, for: 30)   // prompts at 425
     trace.hold(65, for: 860)
-    trace.hold(90, for: 120)  // starts at 1290, cooldown ends at 1310
-    #expect(trace.prompts == [410])
+    trace.hold(90, for: 120)  // starts at 1290, cooldown ends at 1325
+    #expect(trace.prompts == [425])
 }
 
 @Test func badReadingsAreIgnored() {
@@ -154,8 +154,8 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     trace.send(65, at: 200)   // out of order
     trace.send(65, at: 400)   // duplicate
     trace.send(65, at: 400.2) // too close
-    trace.send(90, at: 410)
-    #expect(trace.prompts == [410])
+    for time in [410.0, 420, 425] { trace.send(90, at: time) }
+    #expect(trace.prompts == [425])
 }
 
 @Test func repeatedReadingCannotConfirmItself() {
@@ -190,4 +190,67 @@ func driftStaysQuiet(bpmPerMinute: Double) {
         #expect(!"\(value) \(String(reflecting: value)) \(dumped)".contains("137"))
     }
     #expect(!((sample as Any) is any Encodable))
+}
+
+// The traces below are synthetic: no real wrist data exists yet. Seeded, so identical on every platform.
+private struct Seeded {
+    var state: UInt64
+    mutating func uniform(_ low: Double, _ high: Double) -> Double {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return low + (high - low) * Double((z ^ (z >> 31)) % 1_000_000) / 1_000_000
+    }
+}
+
+/// 400 s of rest, then `extra` bpm added over the resting rate, read every 4-6 s with jitter.
+private func synthetic(seed: Int, extra: (_ since: Double, _ random: Seeded) -> Double) -> [Double] {
+    var random = Seeded(state: UInt64(seed))
+    let rest = random.uniform(58, 85)
+    let shape = random
+    var trace = Trace()
+    var time = 0.0
+    while time < 700 {
+        let since = time - 400
+        let bpm = rest + (since < 0 ? 0 : extra(since, shape)) + random.uniform(-2, 2)
+        trace.send(bpm.rounded(), at: time)
+        time += random.uniform(4, 6)
+    }
+    return trace.prompts
+}
+
+@Test func syntheticSuddenRisesAtRestPrompt() {
+    for seed in 0..<200 {
+        let prompts = synthetic(seed: seed) { since, shape in
+            var shape = shape
+            let size = shape.uniform(22, 32), rise = shape.uniform(10, 90)
+            return size * min(1, since / rise)
+        }
+        #expect(prompts.count == 1 && prompts.allSatisfy { $0 > 400 && $0 < 580 }, "seed \(seed): \(prompts)")
+    }
+}
+
+@Test func syntheticStandingUpStaysQuiet() {
+    for seed in 0..<200 {
+        // Peaks after 8-15 s and has settled 25-30 s after standing.
+        let prompts = synthetic(seed: seed) { since, shape in
+            var shape = shape
+            let peak = shape.uniform(18, 30), settled = shape.uniform(5, 10)
+            let top = shape.uniform(8, 15), down = shape.uniform(25, 30)
+            if since < top { return peak * since / top }
+            return max(settled, peak - (peak - settled) * (since - top) / (down - top))
+        }
+        #expect(prompts.isEmpty, "seed \(seed)")
+    }
+}
+
+@Test func syntheticShortArtefactStaysQuiet() {
+    for seed in 0..<200 {
+        let prompts = synthetic(seed: seed) { since, shape in
+            var shape = shape
+            return since < shape.uniform(5, 20) ? shape.uniform(20, 40) : 0
+        }
+        #expect(prompts.isEmpty, "seed \(seed)")
+    }
 }
