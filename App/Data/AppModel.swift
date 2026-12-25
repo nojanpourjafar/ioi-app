@@ -441,7 +441,7 @@ final class AppModel {
             }
         }
         // One that waited on the watch past its 48 hours has nothing left to finish.
-        if isNew && canEdit(entry) && !isAgeHeld { device.notifyNewEntry(entry.id) }
+        if isNew && canEdit(entry) && !isAgeHeld && (me != nil || index.last == nil && index.wipedAt == nil) { device.notifyNewEntry(entry.id) }
         kick()
         return saved
     }
@@ -703,6 +703,8 @@ final class AppModel {
         index = PhoneIndex(underAge: index.underAge, ageHeld: index.ageHeld, systemMinor: index.systemMinor, wipedAt: now,
                            switches: switches + [.init(at: now, from: nobody)], endSession: true, unconfirmed: index.unconfirmed)
         device.showOnWidget(nil)
+        // Also when this finishes a deletion at launch.
+        device.removeAllNotifications()
         saveIndex()
         loadedFolder = nil
     }
@@ -1032,6 +1034,8 @@ final class AppModel {
     private func forgetSession() {
         // Before `signedIn` is saved, so a kill in between is retried.
         eraseIfAbandoned()
+        // A prompt would now open nothing.
+        device.removeAllNotifications()
         index.signedIn = false
         // It was opened by this account, so the next one isn't offered it.
         index.invite = nil

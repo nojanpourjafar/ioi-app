@@ -739,6 +739,22 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(again.isAgeHeld)
     }
 
+    func testNoPromptOutlivesASignOutOrIsMadeWhileSignedOut() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        model.receive(try phone.watchEntry("w1", at: phone.device.time))
+        XCTAssertEqual(phone.device.notified.map(\.raw), ["w1"])
+        try await model.signOut()
+        XCTAssertEqual(phone.device.clearedPrompts, 1)
+        phone.device.time += 100
+        model.receive(try phone.watchEntry("w2", at: phone.device.time))
+        XCTAssertEqual(phone.device.notified.map(\.raw), ["w1"])
+        try await phone.signIn(model)
+        try await model.deleteAccount()
+        XCTAssertTrue(phone.device.clearedPrompts > 1)
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

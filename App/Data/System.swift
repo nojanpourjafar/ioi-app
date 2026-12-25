@@ -132,6 +132,12 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         center.removeDeliveredNotifications(withIdentifiers: [id.raw])
     }
 
+    func removeAllNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+    }
+
     func requestNotifications() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }

@@ -38,6 +38,7 @@ protocol Device: Sendable {
     func notifyNewEntry(_ id: IOIID)
     /// Waiting or already shown.
     func removeNotification(_ id: IOIID)
+    func removeAllNotifications()
     func requestNotifications() async -> Bool
     /// What the Home Screen widget and the control may show; nil clears it.
     func showOnWidget(_ day: WidgetDay?)
@@ -46,4 +47,5 @@ protocol Device: Sendable {
 extension Device {
     /// A stand-in device has no widget.
     func showOnWidget(_ day: WidgetDay?) {}
+    func removeAllNotifications() {}
 }

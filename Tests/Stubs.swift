@@ -220,6 +220,8 @@ final class StubDevice: Device, @unchecked Sendable {
     func showOnWidget(_ day: WidgetDay?) { widget = day }
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
     func removeNotification(_ id: IOIID) { unnotified.append(id) }
+    var clearedPrompts = 0
+    func removeAllNotifications() { clearedPrompts += 1 }
     func requestNotifications() async -> Bool {
         permissionRequests += 1
         return true
