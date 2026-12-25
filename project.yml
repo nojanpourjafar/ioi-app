@@ -26,6 +26,8 @@ settings:
 packages:
   IOICore:
     path: Packages/IOICore
+  IOIBackend:
+    path: Packages/IOIBackend
   SpikeDetector:
     path: Packages/SpikeDetector
 
@@ -46,6 +48,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Dark
+        NSCameraUsageDescription: Takes a selfie for your own recap. It stays on this iPhone.
         UIAppFonts:
           - SofiaSansExtraCondensed-Bold.ttf
           - SofiaSansExtraCondensed-Light.ttf
@@ -61,6 +64,7 @@ targets:
         product: IOICore
       - package: IOICore
         product: IOIPrivate
+      - package: IOIBackend
 
   IOIWatch:
     type: application
