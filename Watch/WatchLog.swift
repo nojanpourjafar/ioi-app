@@ -1,0 +1,119 @@
+// What the watch keeps and decides. Only the pure packages are imported, so it can be run without a device.
+import IOICore
+import IOIWire
+
+/// The phone's view of one day. `lastLoggedAt` is the time of its latest live entry, 0 if none.
+struct PhoneStatus: Codable, Equatable, Sendable {
+    var count, lastLoggedAt, day: Int
+}
+
+struct WatchState: Codable, Equatable, Sendable {
+    /// Entries and undo tombstones the phone has not confirmed.
+    var pending: [Entry] = []
+    /// What was logged on this watch in the last two days.
+    var recent: [Entry] = []
+    var phone: PhoneStatus?
+}
+
+@MainActor
+protocol Transport: AnyObject {
+    var isReady: Bool { get }
+    var isReachable: Bool { get }
+    /// Queued transfers that have not finished yet.
+    var queued: [Entry] { get }
+    func queue(_ entry: Entry)
+    func sendNow(_ entry: Entry)
+}
+
+enum LogResult: Equatable {
+    case saved(Entry), alreadyLogged, dayFull, notSaved
+}
+
+@MainActor
+struct WatchLog {
+    static let undoWindow = 10
+
+    private(set) var state: WatchState
+    private let save: (WatchState) throws -> Void
+    private let transport: any Transport
+
+    init(state: WatchState, transport: any Transport, save: @escaping (WatchState) throws -> Void) {
+        self.state = state
+        self.transport = transport
+        self.save = save
+    }
+
+    func count(day: Int) -> Int {
+        let today = state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
+        guard let phone = state.phone, phone.day == day else { return today.filter { !$0.deleted }.count }
+        // Add what the phone hasn't counted yet, take away undos it hasn't heard of.
+        let unseen = today.filter { !$0.deleted && $0.occurredAt > phone.lastLoggedAt }.count
+        let undoing = today.filter { entry in
+            entry.deleted && entry.occurredAt <= phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
+        }.count
+        return max(0, phone.count + unseen - undoing)
+    }
+
+    /// Saved before this returns `.saved`, so a confirmation is never shown for an entry that could be lost.
+    mutating func log(id: String, at: Int, now: Int, utcOffset: Int, source: Source) -> LogResult {
+        if isTooSoon(at: at, utcOffset: utcOffset) { return .alreadyLogged }
+        if count(day: dayNumber(at: at, utcOffset: utcOffset)) >= 10 { return .dayFull }
+        let entry = Entry(id: IOIID(raw: id), occurredAt: at, loggedAt: now, utcOffset: utcOffset, source: source)
+        var next = state
+        next.recent.removeAll { now - $0.occurredAt > 2 * 86400 }
+        next.recent.append(entry)
+        next.pending.append(entry)
+        guard commit(next) else { return .notSaved }
+        return .saved(entry)
+    }
+
+    /// False if nothing was changed.
+    mutating func undo(_ id: IOIID, now: Int) -> Bool {
+        var next = state
+        guard let index = next.recent.firstIndex(where: { $0.id == id && !$0.deleted }),
+              now - next.recent[index].loggedAt <= Self.undoWindow else { return false }
+        next.recent[index].deleted = true
+        // Sent even if the original looks unsent: it may already be on its way.
+        next.pending.removeAll { $0.id == id }
+        next.pending.append(next.recent[index])
+        return commit(next)
+    }
+
+    /// Sends whatever is unconfirmed. Safe to repeat: the phone merges by id.
+    func flush() {
+        guard transport.isReady else { return }
+        let queued = transport.queued
+        for entry in state.pending {
+            if !queued.contains(where: { $0.id == entry.id && $0.deleted == entry.deleted }) {
+                transport.queue(entry)
+            }
+            if transport.isReachable { transport.sendNow(entry) }
+        }
+    }
+
+    /// A queued transfer succeeded. A finished original must not remove the tombstone that replaced it.
+    mutating func delivered(_ entry: Entry) {
+        state.pending.removeAll { $0.id == entry.id && $0.deleted == entry.deleted }
+        // If this write fails the entry is only sent again after a relaunch.
+        try? save(state)
+    }
+
+    mutating func receive(_ status: PhoneStatus) {
+        state.phone = status
+        try? save(state)
+    }
+
+    private func isTooSoon(at: Int, utcOffset: Int) -> Bool {
+        if canLog(at: at, utcOffset: utcOffset, existing: state.recent) == .tooSoon { return true }
+        guard let last = state.phone?.lastLoggedAt, abs(at - last) < 30 else { return false }
+        // Unless the phone's latest is one that was just undone here.
+        return !state.recent.contains { $0.deleted && $0.occurredAt == last }
+    }
+
+    private mutating func commit(_ next: WatchState) -> Bool {
+        do { try save(next) } catch { return false }
+        state = next
+        flush()
+        return true
+    }
+}
