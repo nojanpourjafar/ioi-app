@@ -1,0 +1,12 @@
+.engineer/
+.engineer-old/
+.env
+.env.*
+.DS_Store
+build/
+DerivedData/
+.build/
+*.xcuserstate
+xcuserdata/
+supabase/.temp/
+supabase/.branches/
