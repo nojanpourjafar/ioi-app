@@ -780,6 +780,18 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.pendingInvite, "ABCDEFGHJK")
     }
 
+    func testTheWatchLearnsTheDaysCountFromARestore() async throws {
+        let phone = Phone()
+        let alice = UserID(raw: "alice")
+        phone.backend.profiles[alice] = Profile(id: alice, name: "alice")
+        let entry = SharedIOI(id: IOIID(raw: "old"), occurredAt: phone.device.time - 60, loggedAt: phone.device.time - 60,
+                              utcOffset: 0, approached: false, posted: false)
+        phone.backend.server[alice] = [entry.id: entry]
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        XCTAssertEqual(phone.device.watch.last?.count, 1)
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

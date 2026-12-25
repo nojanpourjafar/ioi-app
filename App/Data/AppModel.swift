@@ -924,7 +924,11 @@ final class AppModel {
         purge()
         // Without a profile the server would refuse every entry for good.
         guard let user = me, state.profile != nil, await backend.currentUser() == user else { return }
-        if state.needsRestore { await restore(user) }
+        if state.needsRestore {
+            await restore(user)
+            // The watch counts these toward the day's limit too.
+            tellWatch()
+        }
         var tried: [IOIID: Entry] = [:]
         var failed = false
         // Answers are written 20 at a time: a lost one only means sending that entry again.
