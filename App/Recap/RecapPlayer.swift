@@ -50,7 +50,8 @@ struct RecapPlayer: View {
                     .accessibilityElement()
                     .accessibilityLabel(script.summary)
                     .accessibilityValue("\(script.name), \(script.date)")
-                    .accessibilityAddTraits(.isButton)
+                    // The end card has nothing left to skip, so it is not offered as a button.
+                    .accessibilityAddTraits(finished ? [] : .isButton)
                     .accessibilityHint(finished ? "" : "Skips to the end.")
                     .accessibilityAction { skip() }
                 // Laid out from the start so the canvas can be sized around them.
