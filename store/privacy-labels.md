@@ -19,7 +19,25 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 Before submitting: check the hosting and email providers' terms for any logging that changes these answers, and check the privacy report Xcode makes from the archive (includes the Supabase library).
 
 ## Age rating
-Age assurance yes; user-generated content yes; social media yes; contests infrequent; mature or suggestive themes infrequent; messaging, location, advertising, web access, gambling no; then override to 16+. Confirm each against the questions App Store Connect shows.
+
+Answer the App Store Connect questionnaire like this, and check each answer against the question as shown:
+
+| Question | Answer |
+|---|---|
+| Age assurance | Yes |
+| Parental controls | No |
+| User-generated content | Yes |
+| Social media | Yes (friends see and react to posted days) |
+| Messaging and chat | No |
+| Advertising | No |
+| Unrestricted web access | No |
+| Shared location | No |
+| Dating and relationships | No |
+| Contests | Frequent (the leaderboard is always there). A judgement call |
+| Mature or suggestive themes | Infrequent |
+| Gambling and everything else | No / None |
+
+Then override to **16+**. The terms require 14+; Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/).
 
 ## Export compliance
 The app uses only the standard encryption built into iOS (HTTPS).

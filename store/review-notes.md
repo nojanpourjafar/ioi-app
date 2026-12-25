@@ -10,7 +10,13 @@ Privacy of third parties: nothing about the other person is uploaded (no name, p
 
 Ages: 14+. The first screens ask for date of birth; under 14 cannot continue. Users aged 14-17 and 18+ cannot connect with each other. This is enforced by the server.
 
-Social features: friends join only by invite code and must be accepted. Friends see name and counts; entries only when the user posts that day; reactions are four fixed emoji. There is no free text apart from the display name, which is filtered. Every friend, friend request and posted recap has report and block ("•••"). Contact details are in the app under You > Contact. Account deletion: You > Delete account.
+Social features: friends join only by invite code (or a saidhello:// link carrying one) and must be accepted. Friends see name and counts by day, and a leaderboard compares them; entry times only for days the user posts. Reactions are four fixed emoji. There is no free text apart from the display name, which is filtered. Every friend, friend request and posted recap has report and block ("•••"). We read reports within 24 hours and remove content or close accounts. Contact details are in the app under You > Contact. Account deletion: You > Delete account.
+
+Recap: the day plays as a short animation that can be saved or shared as a video. It contains no selfie or contact.
+
+An account is needed because friends and scores are the core of the app and teens and adults must be kept apart.
+
+Age: on iOS 26 and later the app asks for the Declared Age Range; otherwise the date of birth decides.
 
 Apple Watch: one tap logs an entry, which is sent to the paired iPhone.
 

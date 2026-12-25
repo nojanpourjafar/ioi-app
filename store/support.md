@@ -2,7 +2,7 @@
 
 Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 
-**No login code?** Check spam, check the address, then ask for a new code.
+**No sign-in code?** Check spam, check the address, then ask for a new code.
 
 **Report or block someone:** tap ••• next to their name or recap. They are not told.
 

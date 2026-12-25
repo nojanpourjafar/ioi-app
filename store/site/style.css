@@ -1,0 +1,21 @@
+/* Tokens match design/theme.css */
+@font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Light.ttf);font-weight:300;font-display:swap}
+@font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Bold.ttf);font-weight:700;font-display:swap}
+:root{--base:#0D1012;--line:#5E686E;--muted:#9BA6AB;--ink:#ECF1F0;--accent:#FF7A45;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--base);color:var(--ink);font:400 1.0625rem/1.55 -apple-system,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:24px;overflow-wrap:break-word}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,main:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.skip{position:absolute;left:-999rem}
+.skip:focus{position:static;display:inline-block;margin-bottom:12px}
+nav ul{display:flex;flex-wrap:wrap;column-gap:24px;list-style:none;border-bottom:1px solid #232A2E;padding-bottom:12px}
+nav a{display:inline-block;padding:10px 0}
+nav a[aria-current]{color:var(--ink)}
+h1,h2{font-family:Display,system-ui,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:2.75rem;margin:32px 0 16px}
+h2{font-size:1.75rem;margin:32px 0 8px}
+p,ul,ol{margin-bottom:12px}
+main ul,main ol{padding-left:1.4em}
+li{margin-bottom:8px}
+.mute{color:var(--muted)}
+footer{border-top:1px solid #232A2E;margin-top:48px;padding-top:16px;color:var(--muted);font-size:.875rem}

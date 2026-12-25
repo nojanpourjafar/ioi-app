@@ -4,7 +4,7 @@
 Said Hello
 
 ## Subtitle (limit 30)
-Log it. Go say hello.
+Log it. Say hello.
 
 ## Promotional text (limit 170)
 Noticed a little interest? Log it from your wrist, decide whether to say hello, and watch your day play back tonight.

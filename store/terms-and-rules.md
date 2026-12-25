@@ -8,7 +8,7 @@ Effective [DATE]. These are an agreement between you and [COMPANY NAME]. By crea
 1. Log only what happened to you. A sign is your guess, not their consent.
 2. A no, or no reply, ends it. Never follow, pressure or pester.
 3. Never record, photograph, name or describe the other person, including in a selfie or display name.
-4. Don't approach where it isn't safe or welcome, or adults if you are under 18 (or minors if you are an adult).
+4. Don't approach where it isn't safe or welcome. Under 18, don't approach adults. 18 or over, don't approach anyone under 18.
 5. No bullying, sexual content, hate or fake age.
 6. See a problem? Report or block. In danger, call emergency services.
 
