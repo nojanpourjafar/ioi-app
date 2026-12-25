@@ -47,6 +47,22 @@ func plan(start: Double, answered: Double, resumed: Double, end: Double) -> [Cli
     return [Clip(from: start, to: answered + 0.15), Clip(from: resumed + 0.35, to: end)]
 }
 
+/// Shortens each stretch where nothing on screen moves to `still` seconds, from its middle.
+/// `moves` are the times the screen changed, in order.
+func tighten(_ clips: [Clip], moves: [Double], still: Double) -> [Clip] {
+    clips.flatMap { clip -> [Clip] in
+        var made: [Clip] = [], from = clip.from, last = clip.from
+        for move in moves.filter({ $0 > clip.from && $0 < clip.to }) + [clip.to] {
+            if move - last > still {
+                made.append(Clip(from: from, to: last + still / 2))
+                from = move - still / 2
+            }
+            last = move
+        }
+        return made + [Clip(from: from, to: clip.to)]
+    }
+}
+
 func selfCheck() {
     let clips = plan(start: 1, answered: 5, resumed: 9, end: 20)!
     precondition(abs(length(clips) - (4.15 + 10.65)) < 1e-9)
@@ -54,6 +70,9 @@ func selfCheck() {
     precondition(output(0, clips) == 0 && output(3, clips) == 2 && abs(output(7, clips) - 4.15) < 1e-9)
     precondition(abs(output(source(10, clips), clips) - 10) < 1e-9)
     precondition(plan(start: 1, answered: 9, resumed: 5, end: 20) == nil)
+    let tight = tighten([Clip(from: 0, to: 10)], moves: [1, 2, 8], still: 2)
+    precondition(tight.count == 2 && tight[0].to == 3 && tight[1].from == 7 && length(tight) == 6)
+    precondition(length(tighten(clips, moves: [], still: 99)) == length(clips))
     precondition(changed([0, 0, 0, 0], [0, 10, 200, 0]) == 0.25)
 }
 
@@ -123,6 +142,21 @@ final class Recording {
         }
         throw Failure("the screen did not change within \(within) s of \(time) s; are the marks and the recording in step?")
     }
+}
+
+/// When the screen changed, leaving out the countdown on the Undo button and video noise.
+func moves(in recording: Recording, from: Double, to: Double) throws -> [Double] {
+    var times: [Double] = []
+    var last = samples(try recording.frame(at: from))
+    for n in 1...max(1, Int((to - from) * 10)) {
+        let time = from + Double(n) / 10
+        let now = samples(try recording.frame(at: time))
+        if changed(last, now) > 0.002 {
+            times.append(time)
+            last = now
+        }
+    }
+    return times
 }
 
 /// The green channel of every eighth pixel each way.
@@ -339,8 +373,14 @@ func run(_ arguments: [String]) async throws {
     let finder = try await Recording(movie)
     let answered = try finder.change(after: mark("logged") - 0.5)
     let resumed = try finder.change(after: mark("selfie") - 0.5)
-    guard let clips = plan(start: try mark("start"), answered: answered, resumed: resumed, end: try mark("board"))
+    guard let whole = plan(start: try mark("start"), answered: answered, resumed: resumed, end: try mark("board"))
     else { throw Failure("marks out of order: \(marks), press at \(answered), resume at \(resumed)") }
+
+    // A slow machine waits longer between presses, so those waits are cut until it fits with room to spare.
+    let moved = try moves(in: try await Recording(movie), from: whole[0].from, to: whole[whole.count - 1].to)
+    let options = [2.0, 1.6, 1.3, 1.0, 0.8, 0.6].map { tighten(whole, moves: moved, still: $0) }
+    let clips = options.first { length($0) <= 28 } ?? options[options.count - 1]
+    print("cut from \(length(whole)) s to \(length(clips)) s in \(clips.count) pieces")
 
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let video = folder.appendingPathComponent("ioi-preview.mp4")
