@@ -4,6 +4,8 @@ struct Link {
     let id: LinkID
     let maxPacket: Int
     let opened: Date
+    /// When a check last began on this link, or when it opened.
+    var active: Date
     let key: PrivateKey
     var buffer = Data()
     var channel: Channel?
@@ -52,10 +54,18 @@ extension Engine {
 
     mutating func openLink(_ id: LinkID, maxPacket: Int, at now: Date) {
         links.removeAll { $0.id == id }
+        // Far or silent phones must not keep every place. The wait is longer than a central's own pause
+        // after a match.
+        if links.count >= tuning.maxLinks {
+            let quiet = links.filter {
+                $0.round == nil && now.timeIntervalSince($0.active) >= tuning.pressWindow + tuning.roundTimeout
+            }
+            if let idle = quiet.min(by: { $0.active < $1.active }) { drop(idle.id, retryAfter: tuning.reconnectDelay) }
+        }
         guard links.count < tuning.maxLinks, let key = try? privateKey() else {
             return drop(id, retryAfter: tuning.reconnectDelay)
         }
-        links.append(Link(id: id, maxPacket: max(2, maxPacket), opened: now, key: key))
+        links.append(Link(id: id, maxPacket: max(2, maxPacket), opened: now, active: now, key: key))
         if id.isCentral { write(hello(key), on: links.count - 1) }
     }
 
@@ -91,6 +101,7 @@ extension Engine {
                 try send(Wire.Kind.offer, mine.x + Wire.halfHash(mine.half), on: i)
                 links[i].round = Round(started: now, said: mine.said, secret: mine.secret, half: mine.half)
                 links[i].nextRound = now.addingTimeInterval(tuning.beat)
+                links[i].active = now
             } catch { continue }  // cannot happen with our own keys; try again next time
         }
     }
@@ -203,6 +214,7 @@ extension Engine {
             let (said, secret, x, half) = try choose(on: i)
             let z = try Wire.x25519(secret, Data(body.prefix(32)))
             links[i].round = Round(started: now, said: said, z: z, half: half, peerHalfHash: Data(body.suffix(32)))
+            links[i].active = now
             try send(Wire.Kind.answer, x + Wire.halfHash(half), on: i)
 
         case (Wire.Kind.answer, 64) where isCentral:

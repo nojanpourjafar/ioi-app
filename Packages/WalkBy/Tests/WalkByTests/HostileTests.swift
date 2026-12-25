@@ -60,3 +60,18 @@ func aLateConfirmationShowsNothing(after: TimeInterval, shows: Bool) throws {
     #expect(peer.engine.matches.isEmpty != shows)
     #expect(peer.isClosed != shows)
 }
+
+@Test func silentLinksGiveUpTheirPlaceToANewPhone() throws {
+    var phone = try engine(0)
+    var links: [LinkID] = []
+    for n in 0..<5 {
+        var peer = try RawPeer(engineIsCentral: false, engine: phone, tag: Data(repeating: UInt8(n), count: 16))
+        try peer.hello()
+        phone = peer.engine
+        links.append(peer.link)
+    }
+    let sixth = LinkID(id: UUID(), isCentral: false)
+    var early = phone
+    #expect(early.handle(.linkOpened(sixth, maxPacket: 182), at: t0 + 24) == [.close(sixth, retryAfter: 2)])
+    #expect(phone.handle(.linkOpened(sixth, maxPacket: 182), at: t0 + 25) == [.close(links[0], retryAfter: 2)])
+}
