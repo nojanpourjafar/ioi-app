@@ -372,6 +372,45 @@ public struct SupabaseBackend: Backend {
         return found.map { RecapReaction(owner: $0.owner, day: $0.day, from: $0.from_user, kind: $0.kind) }
     }
 
+    // MARK: Weekly card
+
+    private struct TickRow: Decodable {
+        let user_low, user_high, from_user: UserID
+        let week, card: Int
+    }
+
+    public func cardTicks(week: Int) async throws -> [CardTick] {
+        let id = try me()
+        let found: [TickRow] = try await pages {
+            db.from("card_ticks").select("user_low,user_high,from_user,week,card").eq("week", value: week)
+                .order("user_low", ascending: true).order("user_high", ascending: true)
+                .order("from_user", ascending: true)
+        }
+        return found.map {
+            CardTick(friend: $0.user_low.raw == id ? $0.user_high : $0.user_low, week: $0.week,
+                     from: $0.from_user, card: $0.card)
+        }
+        .sorted { ($0.friend.raw, $0.from.raw) < ($1.friend.raw, $1.from.raw) }
+    }
+
+    public func tickCard(with friend: UserID, week: Int, card: Int?) async throws {
+        let id = try me()
+        let low = min(id, friend.raw), high = max(id, friend.raw)
+        try await write {
+            guard let card else {
+                return db.from("card_ticks").delete(returning: .minimal)
+                    .eq("user_low", value: low).eq("user_high", value: high)
+                    .eq("week", value: week).eq("from_user", value: id)
+            }
+            // The server fills in who ticked; a client may not send it. A resend changes nothing.
+            return try db.from("card_ticks").upsert([
+                "user_low": .string(low), "user_high": .string(high),
+                "week": .integer(week), "card": .integer(card),
+            ] as [String: AnyJSON], onConflict: "user_low,user_high,week,from_user", returning: .minimal,
+                                                    ignoreDuplicates: true)
+        }
+    }
+
     // MARK: Safety
 
     public func block(_ user: UserID) async throws {

@@ -7,7 +7,7 @@ Effective [DATE]. [COMPANY NAME], [ADDRESS], runs the IOI app. Contact: [SUPPORT
 ## What we keep on our server
 - Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. We never store a password: you sign in with a code we email you.
 - For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.
-- Your invites, friend requests, friends, blocks, reactions and reports, and when you entered a wrong invite code.
+- Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. A card tick is which week, which card and which friend.
 - With a block: the name the person had when you blocked them. Only you see it. It stays until you unblock them or either of you deletes their account.
 - With a report: who sent it, who it is about, their display name at the time, the entry if one was reported, the reason and the date.
 - Sign-in records and server logs, which can include your IP address and device type.
@@ -33,6 +33,7 @@ You can log with Siri, Shortcuts, the Action button, or the app's Lock Screen, C
 - A friend who checks your counts often can work out roughly when you logged or approached, even if you never post.
 - When you post a day, friends see each posted entry: its time, time zone, when you logged it and whether you approached. To take one back, delete it. A friend's phone may show it until it next updates.
 - The friend you react to sees your reaction. Friends you both have can receive it too.
+- Each week you and each friend have a shared card. If you tick it, your friend sees that only once they have ticked it too. Removing or blocking a friend deletes the ticks you two made.
 - Someone you send a friend request to, by using their invite code, sees your name.
 - We don't tell people that you reported or blocked them, though they may notice you are gone.
 - Nobody sees your birth date or email in the app.
@@ -46,7 +47,7 @@ Supabase hosts our server. [EMAIL PROVIDER] sends sign-in codes and so receives 
 ## Keeping and deleting
 We keep your data until you delete it. Deleting an entry removes it from our server once your iPhone is online.
 
-**You > Delete account** removes your account, entries, friends, blocks and reactions from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.
+**You > Delete account** removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.
 
 Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within [PERIOD].
 

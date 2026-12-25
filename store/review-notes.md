@@ -21,6 +21,7 @@ Features:
 - Recap: the day as a short animation with a tune made in the app (silent switch respected). Save or share as video. No selfie or contact in the file. A past day with nothing shows a quiet card.
 - Friends tab: "Play last week" replays my week, with friends' posted days; the shared video has only my own.
 - Board: weekly and all-time points among accepted friends.
+- Weekly card: tap a friend's name. Both get one small kind thing to do, from a fixed list in the app. Either can tick it, and a friend's tick shows only once both have. Skipping it costs nothing and nobody is told.
 - Brave weeks, under You.
 - Invites: a one-time 10-character code, shared as text with an ioi:// link (or a web page showing the code). The other person must accept.
 

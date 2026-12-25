@@ -186,6 +186,16 @@ final class AppModel {
         }.sorted { ($1.day, $0.owner.name) < ($0.day, $1.owner.name) }
     }
 
+    /// This week's card with a friend, and who is known to have done it.
+    func card(with friend: UserID) -> WeekCard? {
+        guard let me, !isAgeHeld else { return nil }
+        let week = weekStart(ofDay: today)
+        let ticks = (state.social.ticks ?? []).filter { $0.friend == friend && $0.week == week }
+        let mine = ticks.contains { $0.from == me }
+        return WeekCard(week: week, number: weekCard(me, friend, week: week), mine: mine,
+                        both: mine && ticks.contains { $0.from == friend })
+    }
+
     /// Friends' reactions to my recap of that day.
     func reactionsToMe(day: Int) -> [ReceivedReaction] {
         state.social.reactions.filter { $0.owner == me && $0.day == day && $0.from != me }.compactMap { reaction in
@@ -715,16 +725,18 @@ final class AppModel {
             async let allTimeAnswer = try? backend.stats(fromDay: 0, toDay: today + 1)
             async let feedAnswer = try? backend.feed(fromDay: today - 13)
             async let reactionsAnswer = try? backend.reactions(fromDay: today - 13)
+            async let ticksAnswer = try? backend.cardTicks(week: monday)
             async let requestsAnswer = try? backend.requests()
             async let blockedAnswer = try? backend.blocked()
             let (friends, week, allTime) = await (friendsAnswer, weekAnswer, allTimeAnswer)
             let (feed, reactions) = await (feedAnswer, reactionsAnswer)
             let (requests, blocked) = await (requestsAnswer, blockedAnswer)
+            let ticks = await ticksAnswer
             guard me == user, version == socialVersion else { continue }
             if let requests { self.requests = requests }
             if let blocked { self.blocked = blocked }
             let complete = friends != nil && week != nil && allTime != nil && feed != nil && reactions != nil
-                && requests != nil && blocked != nil
+                && requests != nil && blocked != nil && ticks != nil
             offline = !complete
             changeSocial {
                 if let friends { $0.friends = friends }
@@ -733,6 +745,7 @@ final class AppModel {
                     $0.weekStart = monday
                 }
                 if let allTime { $0.allTime = allTime.map(cached) }
+                if let ticks { $0.ticks = ticks }
                 if let feed { $0.feed = feed.map { .init(owner: $0.owner, entry: $0.entry) } }
                 if let reactions {
                     $0.reactions = reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) }
@@ -843,6 +856,23 @@ final class AppModel {
             $0.reactions.removeAll { $0.owner == owner && $0.day == day && $0.from == user }
             if let reaction { $0.reactions.append(.init(owner: owner, day: day, from: user, kind: reaction)) }
         }
+    }
+
+    /// Marked only once the server has it, so nothing shows as done that wasn't saved.
+    func tickCard(with friend: UserID, _ card: WeekCard, done: Bool) async throws {
+        guard let user = me else { throw BackendError.signedOut }
+        guard !isAgeHeld else { throw BackendError.rejected }
+        try await backend.tickCard(with: friend, week: card.week, card: done ? card.number : nil)
+        guard me == user else { return }
+        socialVersion += 1
+        changeSocial {
+            $0.ticks?.removeAll { $0.friend == friend && $0.week == card.week && $0.from == user }
+            if done {
+                $0.ticks = ($0.ticks ?? []) + [CardTick(friend: friend, week: card.week, from: user, card: card.number)]
+            }
+        }
+        // The friend may already have done theirs: the server only says so now.
+        await refreshSocial()
     }
 
     private func hide(_ user: UserID) {

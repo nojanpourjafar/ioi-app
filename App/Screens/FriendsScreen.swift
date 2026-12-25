@@ -19,6 +19,7 @@ struct FriendsScreen: View {
     @State var entering = false
     @State var answering = false
     @State var person: Person?
+    @State var sharing: Person?
     @State var playing: FriendPlayback?
     @State var week: WeekReplay?
     /// Owned by the tabs, so a reaction still being sent is known after leaving and coming back.
@@ -95,6 +96,7 @@ struct FriendsScreen: View {
         .sheet(isPresented: $entering) { InviteScreen(entering: true) }
         .sheet(isPresented: $answering) { RequestsScreen() }
         .sheet(item: $person) { SafetySheet(person: $0) }
+        .sheet(item: $sharing) { CardSheet(friend: $0.user) }
         .fullScreenCover(item: $week) { replay in
             RecapCover(week: replay) { week = nil }
         }
@@ -196,12 +198,27 @@ struct FriendsScreen: View {
             VStack(spacing: 0) {
                 ForEach(model.friends, id: \.id.raw) { friend in
                     Line {
-                        Text(friend.name).frame(maxWidth: .infinity, alignment: .leading)
+                        cardRow(friend)
                         MoreButton(name: friend.name) { person = Person(user: friend) }
                     }
                 }
             }
         }
+    }
+
+    /// The way to the week's card. Only a card both have done changes what it says.
+    private func cardRow(_ friend: Profile) -> some View {
+        let done = model.card(with: friend.id)?.both == true
+        let detail = done ? "You both did this week's card" : "This week's card"
+        return Button { sharing = Person(user: friend) } label: {
+            TwoLines(title: friend.name, detail: detail)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(friend.name), \(detail)")
+        // Voice Control needs a word it can be told.
+        .accessibilityInputLabels([friend.name])
     }
 
     private func react(to recap: FriendRecap, with choice: Reaction?) {
@@ -280,6 +297,64 @@ struct MoreButton: View {
         .accessibilityLabel("Report or block \(name)")
         // Voice Control needs a word it can be told.
         .accessibilityInputLabels(["More", "Report or block \(name)"])
+    }
+}
+
+/// The card two friends share this week. Skipping it takes nothing, and nobody is told.
+struct CardSheet: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.dismiss) var dismiss
+    let friend: Profile
+    @State var busy = false
+    @State var failed = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Muted("This week, you and \(friend.name)", font: .footnote)
+                if let card = model.card(with: friend.id) {
+                    Heading(weekCards[card.number], font: .title)
+                    Muted("Only with people you know. A no is a normal answer. Leave it there.",
+                          font: .footnote)
+                    ErrorText(text: failed ? "That didn't go through. Try again." : nil)
+                    if card.both {
+                        Text("You both did it.")
+                    } else if card.mine {
+                        Text("You did it. If \(friend.name) does too, you'll both see that here.")
+                    } else {
+                        Muted("\(friend.name) has the same card. They only see your tick if they have ticked it too.",
+                              font: .footnote)
+                        Button("I did this") { tick(card, done: true) }.buttonStyle(.app(.secondary))
+                    }
+                    if card.mine {
+                        Button("Undo") { tick(card, done: false) }.buttonStyle(.app(.quiet))
+                    }
+                }
+                Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+        }
+        .foregroundStyle(Color.ink)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color.surface)
+        .disabled(busy)
+        .task { await model.refreshSocial() }
+    }
+
+    private func tick(_ card: WeekCard, done: Bool) {
+        busy = true
+        failed = false
+        Task {
+            do {
+                try await model.tickCard(with: friend.id, card, done: done)
+                // Spoken, or the button just vanishes.
+                AccessibilityNotification.LayoutChanged().post()
+            } catch {
+                failed = true
+            }
+            busy = false
+        }
     }
 }
 

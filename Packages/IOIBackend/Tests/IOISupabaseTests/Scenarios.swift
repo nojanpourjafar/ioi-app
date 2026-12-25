@@ -114,6 +114,22 @@ func aWholeAccountLife(on stage: any Stage) async throws {
         let reactions = try await a.reactions(fromDay: day)
         XCTAssertEqual(reactions, [])
 
+        // The weekly card: one tick is the ticker's own, two are both people's.
+        let week = (nowSeconds() - 14400) / 86400 + 3
+        let monday = week / 7 * 7 - 3
+        try await a.tickCard(with: ben.id, week: monday, card: 3)
+        try await a.tickCard(with: ben.id, week: monday, card: 3)
+        let hidden = try await b.cardTicks(week: monday)
+        XCTAssertEqual(hidden, [])
+        try await b.tickCard(with: idA, week: monday, card: 3)
+        let seenByA = try await a.cardTicks(week: monday), seenByB = try await b.cardTicks(week: monday)
+        XCTAssertEqual(seenByA, [idA, ben.id].sorted { $0.raw < $1.raw }
+            .map { CardTick(friend: ben.id, week: monday, from: $0, card: 3) })
+        XCTAssertEqual(seenByB.count, 2)
+        try await b.tickCard(with: idA, week: monday, card: nil)
+        let afterUndo = try await a.cardTicks(week: monday)
+        XCTAssertEqual(afterUndo.map(\.from), [idA])
+
         // Report one entry, then the person.
         try await b.report(idA, entry: id, reason: .spam)
         let afterEntry = try await b.feed(fromDay: day)
@@ -135,7 +151,13 @@ func aWholeAccountLife(on stage: any Stage) async throws {
         XCTAssertEqual(stillGone, [])
 
         try await befriend(a, b, ben)
+        // The block took the ticks with the friendship.
+        let afterBlock = try await a.cardTicks(week: monday)
+        XCTAssertEqual(afterBlock, [])
+        try await a.tickCard(with: ben.id, week: monday, card: 3)
         try await a.removeFriend(ben.id)
+        let afterRemoval = try await a.cardTicks(week: monday)
+        XCTAssertEqual(afterRemoval, [])
         let removed = try await b.friends()
         XCTAssertEqual(removed, [])
 
@@ -223,6 +245,8 @@ func everyRefusal(on stage: any Stage) async throws {
         ("stats", { _ = try await out.stats(fromDay: 0, toDay: day) }),
         ("react", { try await out.react(owner: nobody, day: day, with: .fire) }),
         ("reactions", { _ = try await out.reactions(fromDay: 0) }),
+        ("cardTicks", { _ = try await out.cardTicks(week: 0) }),
+        ("tickCard", { try await out.tickCard(with: nobody, week: 0, card: 0) }),
         ("block", { try await out.block(nobody) }),
         ("unblock", { try await out.unblock(nobody) }),
         ("blocked", { _ = try await out.blocked() }),
@@ -327,6 +351,15 @@ func everyRefusal(on stage: any Stage) async throws {
     XCTAssertEqual(feed.map(\.entry.id), [posted], "friends of a friend stay unseen")
     let both = try await a.feed(fromDay: day)
     XCTAssertEqual(both.map(\.entry.id), [later])
+
+    // Only this week's card, and only with a friend.
+    let monday = ((now - 14400) / 86400 + 3) / 7 * 7 - 3
+    for week in [monday - 14, monday + 14, monday + 1] {
+        await assertRejected("ticking week \(week)") { try await b.tickCard(with: idA, week: week, card: 0) }
+    }
+    await assertRejected("a card with a friend of a friend") { try await b.tickCard(with: cat.id, week: monday, card: 0) }
+    await assertRejected("a card with myself") { try await b.tickCard(with: bob.id, week: monday, card: 0) }
+    await assertRejected("a card with nobody") { try await b.tickCard(with: nobody, week: monday, card: 0) }
 
     // Another person's entry: not mine to change, delete or report under a third name.
     await assertRejected("writing over another's entry") { try await b.upsert(entry(posted)) }

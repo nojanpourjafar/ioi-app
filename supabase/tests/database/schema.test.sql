@@ -5,7 +5,7 @@ set local search_path = public, extensions;
 select * from no_plan();
 
 -- Only these columns can ever hold data sent by the app.
-select tables_are('public', array['profiles','iois','friendships','friend_requests','invites','blocks','reports','reactions']);
+select tables_are('public', array['profiles','iois','friendships','friend_requests','invites','blocks','reports','reactions','card_ticks']);
 select columns_are('public', 'profiles', array['id','name']);
 select columns_are('public', 'iois', array['id','owner','occurred_at','logged_at','utc_offset','day','approached','posted']);
 select columns_are('public', 'friendships', array['user_low','user_high','band']);
@@ -14,6 +14,7 @@ select columns_are('public', 'invites', array['code','owner','expires_at']);
 select columns_are('public', 'blocks', array['blocker','blocked','name']);
 select columns_are('public', 'reports', array['id','reporter','target','ioi_id','reason','created_at','resolved_at','target_name']);
 select columns_are('public', 'reactions', array['owner','day','from_user','kind']);
+select columns_are('public', 'card_ticks', array['user_low','user_high','week','from_user','card']);
 
 select is_empty($$
   select c.oid::regclass::text from pg_class c join pg_namespace n on n.oid = c.relnamespace

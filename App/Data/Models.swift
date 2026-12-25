@@ -41,6 +41,16 @@ struct FriendRecap: Equatable {
     let mine: Reaction?
 }
 
+struct WeekCard: Equatable {
+    /// The day number of the Monday.
+    let week: Int
+    /// The index in `weekCards`.
+    let number: Int
+    let mine: Bool
+    /// Mine and theirs. Theirs alone is never known.
+    let both: Bool
+}
+
 struct ReceivedReaction: Equatable {
     let from: Profile
     let kind: Reaction
@@ -108,6 +118,8 @@ struct AccountState: Codable {
         var allTime: [FriendStats] = []
         var feed: [Item] = []
         var reactions: [Reacted] = []
+        /// Optional, so a file saved before cards still reads.
+        var ticks: [CardTick]?
         var weekStart = 0
         var updatedAt: Int?
 
@@ -116,6 +128,7 @@ struct AccountState: Codable {
             allTime.removeAll { $0.user.id == user }
             feed.removeAll { $0.owner == user }
             reactions.removeAll { $0.from == user || $0.owner == user }
+            ticks?.removeAll { $0.friend == user }
         }
     }
 

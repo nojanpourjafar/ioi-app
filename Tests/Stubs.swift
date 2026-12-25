@@ -33,6 +33,7 @@ final class StubBackend: Backend {
     /// Reporting one of these fails as if offline.
     var unreachable: Set<IOIID> = []
     var statList: [FriendStats] = []
+    var tickList: [CardTick] = []
     /// Runs while an upload is in flight.
     var duringUpsert: (@MainActor @Sendable () async -> Void)?
 
@@ -136,6 +137,13 @@ final class StubBackend: Backend {
     }
     func react(owner: UserID, day: Int, with reaction: Reaction?) async throws { try call("react \(owner.raw)") }
     func reactions(fromDay: Int) async throws -> [RecapReaction] { try call("reactions"); return reactionList }
+    func cardTicks(week: Int) async throws -> [CardTick] {
+        try call("cardTicks \(week)")
+        return tickList.filter { $0.week == week }
+    }
+    func tickCard(with friend: UserID, week: Int, card: Int?) async throws {
+        try call("tick \(friend.raw) \(week)")
+    }
     func block(_ user: UserID) async throws { try call("block \(user.raw)") }
     func unblock(_ user: UserID) async throws { try call("unblock \(user.raw)") }
     func blocked() async throws -> [Profile] { try call("blocked"); return [] }

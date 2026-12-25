@@ -58,6 +58,16 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(canLog(at: at, utcOffset: -18_000, existing: friday), .dayFull)
     }
 
+    func testAWeeksCardFollowsFromThePairAndTheWeek() {
+        let a = UserID(raw: "00000000-0000-4000-8000-000000000001")
+        let b = UserID(raw: "00000000-0000-4000-8000-000000000002")
+        // Fixed, so a phone, a new version and a reinstall all agree. Day 20808 is Monday 2026-12-21.
+        XCTAssertEqual(weekCard(a, b, week: 20808), 5)
+        XCTAssertEqual(weekCard(b, a, week: 20808), 5)
+        XCTAssertEqual(Set((0..<weekCards.count).map { weekCard(a, b, week: 20808 + 7 * $0) }),
+                       Set(0..<weekCards.count), "every card before any repeats")
+    }
+
     func testWeeksStartOnMonday() {
         XCTAssertEqual(weekStart(ofDay: 20808), 20808)
         XCTAssertEqual(weekStart(ofDay: 20811), 20808)
