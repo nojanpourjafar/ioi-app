@@ -93,14 +93,30 @@ final class AppModel {
         if hidden { return [] }
         let all = state.entries
         // Instant while the list is untouched, so it can't go stale.
-        if sorted.from != all { sorted = (all, all.filter { !$0.deleted }.sorted { $0.occurredAt > $1.occurredAt }) }
+        if sorted.from != all { sorted = (all, Self.newestFirst(all)) }
         return sorted.live
     }
 
     var todayEntries: [Entry] {
-        // Once: it asks for the time zone.
-        let today = today
-        return entries.filter { day(of: $0) == today }
+        // `today` once: it asks for the time zone.
+        Self.entries(entries, on: today)
+    }
+
+    // These run over every entry ever logged. Nonisolated, because a closure written in this
+    // main-actor class checks the actor on each call.
+    private nonisolated static func newestFirst(_ all: [Entry]) -> [Entry] {
+        all.filter { !$0.deleted }.sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    private nonisolated static func entries(_ all: [Entry], on day: Int) -> [Entry] {
+        all.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
+    }
+
+    /// The next one to send: deletions first, so a freed place in the day is free on the server too.
+    private nonisolated static func nextToSend(_ state: AccountState, tried: [IOIID: Entry]) -> Entry? {
+        state.entries
+            .filter { state.dirty.contains($0.id) && tried[$0.id] != $0 }
+            .min { ($0.deleted ? 0 : 1, $0.occurredAt) < ($1.deleted ? 0 : 1, $1.occurredAt) }
     }
 
     func day(of entry: Entry) -> Int { dayNumber(at: entry.occurredAt, utcOffset: entry.utcOffset) }
@@ -819,11 +835,7 @@ final class AppModel {
         var unsaved = 0
         defer { if unsaved > 0 { change { _ in } } }
         while !saveFailed, !switching, me == user, await backend.currentUser() == user {
-            // Deletions first, so a freed place in the day is free on the server too.
-            let next = state.entries
-                .filter { state.dirty.contains($0.id) && tried[$0.id] != $0 }
-                .min { ($0.deleted ? 0 : 1, $0.occurredAt) < ($1.deleted ? 0 : 1, $1.occurredAt) }
-            guard let entry = next, !switching, me == user else { break }
+            guard let entry = Self.nextToSend(state, tried: tried), !switching, me == user else { break }
             tried[entry.id] = entry
             var refused = false
             do {

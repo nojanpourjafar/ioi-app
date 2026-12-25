@@ -84,7 +84,11 @@ final class RecapExportTests: XCTestCase {
     }
 
     private func checkVideo(_ day: [RecapDays.Sample], seconds: Double, card: [Int]) async throws {
-        let url = try await RecapExporter.video(RecapDays.script(day))
+        var reported: [Double] = []
+        let url = try await RecapExporter.video(RecapDays.script(day)) { reported.append($0) }
+        // Far fewer than the 240 or so frames: each one redraws the screen.
+        XCTAssertLessThan(reported.count, 40)
+        XCTAssertEqual(reported.last, 1)
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         XCTAssertEqual(duration.seconds, seconds, accuracy: 0.05)

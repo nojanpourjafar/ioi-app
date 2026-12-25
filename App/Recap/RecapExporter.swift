@@ -21,7 +21,7 @@ enum RecapExporter {
 
     /// Renders and encodes. Cancel the surrounding task to stop; nothing is left behind.
     /// If it throws for any other reason, offer `stillImage` instead.
-    /// `progress` runs from 0 to 1 as frames are written.
+    /// `progress` runs from 0 to 1, twice for each second of film.
     @MainActor
     static func video(_ script: RecapScript, progress: @MainActor (Double) -> Void = { _ in }) async throws -> URL {
         do {
@@ -57,7 +57,10 @@ enum RecapExporter {
                     }
                     if t >= script.settled { still = image }
                     try await movie.append(image, frame: index)
-                    progress(Double(index + 1) / Double(count))
+                    // Each value redraws the screen behind, which reads years of logs: not once a frame.
+                    if (index + 1) % (framesPerSecond / 2) == 0 || index + 1 == count {
+                        progress(Double(index + 1) / Double(count))
+                    }
                     await Task.yield()
                 }
                 try await movie.finish(frames: count)
