@@ -1,0 +1,148 @@
+// Runs against the local stack only: things one database session cannot show
+// (real HTTP upserts, concurrent requests, account deletion through the edge function).
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+
+const { API_URL, ANON_KEY, SERVICE_ROLE_KEY, DB_URL } = process.env;
+assert(API_URL && ANON_KEY && SERVICE_ROLE_KEY && DB_URL, "run `supabase status -o env` first");
+assert(["127.0.0.1", "localhost"].includes(new URL(API_URL).hostname), "local stack only");
+assert(["127.0.0.1", "localhost"].includes(new URL(DB_URL).hostname), "local database only");
+
+const sql = (q) => execFileSync("psql", [DB_URL, "-tAc", q], { encoding: "utf8" }).trim();
+
+async function call(path, { token = ANON_KEY, key = ANON_KEY, method = "POST", body, prefer } = {}) {
+  const res = await fetch(API_URL + path, {
+    method,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(prefer && { Prefer: prefer }),
+    },
+    body: body && JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { status: res.status, data: text ? JSON.parse(text) : null };
+}
+
+async function newUser(name) {
+  const email = `${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const made = await call("/auth/v1/admin/users", {
+    token: SERVICE_ROLE_KEY, key: SERVICE_ROLE_KEY, body: { email, password, email_confirm: true },
+  });
+  assert.equal(made.status, 200);
+  const session = await call("/auth/v1/token?grant_type=password", { body: { email, password } });
+  const user = { id: made.data.id, token: session.data.access_token };
+  const born = `${new Date().getUTCFullYear() - 16}-01-01`;
+  const profile = await rpc(user, "create_profile", { p_name: name, p_birth_date: born });
+  assert.equal(profile.status, 204);
+  return user;
+}
+
+const rpc = (user, fn, body = {}) => call(`/rest/v1/rpc/${fn}`, { token: user.token, body });
+const entry = (over = {}) => {
+  const at = Math.floor(Date.now() / 1000) - 60;
+  return { id: randomUUID(), occurred_at: at, logged_at: at, utc_offset: 0, approached: false, posted: true, ...over };
+};
+const upsert = (user, row) =>
+  call("/rest/v1/iois", { token: user.token, body: row, prefer: "resolution=merge-duplicates" });
+const count = async (user, path) => (await call(path, { token: user.token, method: "GET" })).data.length;
+const invite = async (user) => (await rpc(user, "create_invite")).data;
+const redeem = async (user, code) => (await rpc(user, "redeem_invite", { p_code: code })).data;
+const accept = async (user, from) => (await rpc(user, "answer_request", { p_from: from.id, p_accept: true })).data;
+const block = (user, other) => call("/rest/v1/blocks", { token: user.token, body: { blocked: other.id } });
+const unblock = (user, other) =>
+  call(`/rest/v1/blocks?blocked=eq.${other.id}`, { token: user.token, method: "DELETE" });
+const friendships = (a, b) =>
+  sql(`select count(*) from friendships where user_low in ('${a.id}','${b.id}') and user_high in ('${a.id}','${b.id}')`);
+
+test("upsert resends are safe and cannot take another user's row", async () => {
+  const [a, b] = [await newUser("Ana"), await newUser("Ben")];
+  const row = entry();
+  assert.equal((await upsert(a, row)).status, 201);
+  assert((await upsert(a, { ...row, approached: true })).status < 300);
+  assert.equal((await upsert(b, { ...row, approached: false })).status, 403);
+  assert.equal((await upsert(b, entry({ owner: a.id }))).status, 403);
+  assert.equal(sql(`select count(*), bool_and(approached) from iois where owner = '${a.id}'`), "1|t");
+});
+
+test("ten per day holds under parallel inserts, and resends still work", async () => {
+  const a = await newUser("Cam");
+  const rows = Array.from({ length: 25 }, () => entry());
+  const results = await Promise.all(rows.map((row) => upsert(a, row)));
+  assert.equal(results.filter((r) => r.status === 201).length, 10);
+  const refused = results.filter((r) => r.status !== 201);
+  assert(refused.every((r) => r.status === 422 && r.data.code === "PT422" && r.data.message === "day_full"));
+  assert.equal(sql(`select count(*) from iois where owner = '${a.id}'`), "10");
+
+  const stored = rows.filter((_, i) => results[i].status === 201);
+  const resent = await Promise.all(stored.map((row) => upsert(a, { ...row, approached: true })));
+  assert(resent.every((r) => r.status < 300));
+});
+
+test("one code redeemed by two people at once makes one request", async () => {
+  const [a, b, c] = [await newUser("Dru"), await newUser("Eli"), await newUser("Flo")];
+  const code = await invite(a);
+  const results = await Promise.all([redeem(b, code), redeem(c, code)]);
+  assert.deepEqual(results.sort(), [false, true]);
+});
+
+test("the redeem limit survives between requests", async () => {
+  const [a, b] = [await newUser("Gio"), await newUser("Hal")];
+  const code = await invite(a);
+  const guesses = await Promise.all(Array.from({ length: 20 }, (_, i) => redeem(b, `WRONG${i}`)));
+  assert(guesses.every((ok) => ok === false));
+  assert.equal(sql(`select count(*) from private.redeem_failures where user_id = '${b.id}'`), "10");
+  assert.equal(await redeem(b, code), false);
+});
+
+test("a block racing an accept never leaves a friendship, and unblock restores none", async () => {
+  const [a, b] = [await newUser("Ivy"), await newUser("Jo")];
+  for (let round = 0; round < 8; round++) {
+    assert.equal(await redeem(b, await invite(a)), true);
+    const steps = [() => accept(a, b), () => block(b, a)];
+    if (round % 2) steps.reverse();
+    await Promise.all(steps.map((step) => step()));
+    assert.equal(friendships(a, b), "0", `round ${round}`);
+    await unblock(b, a);
+    assert.equal(friendships(a, b), "0", `round ${round} after unblock`);
+  }
+});
+
+test("account deletion removes everything, keeps reports, and can be retried", async () => {
+  const [a, b] = [await newUser("Kit"), await newUser("Lou")];
+  assert.equal(await redeem(b, await invite(a)), true);
+  assert.equal(await accept(a, b), true);
+  assert.equal((await upsert(a, entry())).status, 201);
+  assert.equal(await count(b, `/rest/v1/iois?owner=eq.${a.id}`), 1);
+  await invite(a);
+  assert.equal((await call("/rest/v1/reports", { token: b.token, body: { target: a.id, reason: "spam" } })).status, 201);
+
+  assert.equal((await call("/functions/v1/delete-account")).status, 401, "the public key is not a user");
+  assert.equal((await call("/functions/v1/delete-account", { token: a.token })).status, 204);
+
+  for (const [table, column] of [
+    ["auth.users", "id"], ["profiles", "id"], ["private.birthdates", "user_id"], ["iois", "owner"],
+    ["friendships", "user_low"], ["friendships", "user_high"], ["invites", "owner"],
+  ]) {
+    assert.equal(sql(`select count(*) from ${table} where ${column} = '${a.id}'`), "0", `${table}.${column}`);
+  }
+  assert.equal(sql(`select count(*) from reports where target = '${a.id}'`), "1");
+  assert.equal(sql(`select count(*) from profiles where id = '${b.id}'`), "1", "the friend is untouched");
+
+  // the old token is still signed and unexpired: it must be useless
+  assert.equal(await count(a, "/rest/v1/profiles"), 0);
+  assert((await upsert(a, entry())).status >= 400);
+  assert((await rpc(a, "create_profile", { p_name: "Kit", p_birth_date: "2000-01-01" })).status >= 400);
+  assert.equal((await call("/functions/v1/delete-account", { token: a.token })).status, 204, "retry");
+});
+
+test("deletion resumes after stopping halfway", async () => {
+  const a = await newUser("Max");
+  sql(`delete from profiles where id = '${a.id}'`); // the profile step ran, the account step did not
+  assert.equal((await call("/functions/v1/delete-account", { token: a.token })).status, 204);
+  assert.equal(sql(`select count(*) from auth.users where id = '${a.id}'`), "0");
+});
