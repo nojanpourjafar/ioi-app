@@ -231,7 +231,7 @@ final class AppTests: XCTestCase {
     // MARK: - Every other screen
 
     func testOnboarding() {
-        launch("signedOut")
+        launch("signedOut", ["-demoFault", "sessionEnds"])
         see(app.buttons["Set up IOI"])
         shot("onboarding-intro")
         tap("I have an account")
@@ -271,6 +271,12 @@ final class AppTests: XCTestCase {
         type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "123456", into: "codeField")
         type("newname", into: "nameField")
         shot("onboarding-name")
+        // The session has ended by now, so the name can't be saved: back to the start, not stuck.
+        tap("Finish setup")
+        tap("I have an account")
+        tap("Send code")
+        type("123456", into: "codeField")
+        type("newname", into: "nameField")
         tap("Finish setup")
         see(app.buttons["Log an IOI"])
         tap("Friends")
@@ -311,7 +317,7 @@ final class AppTests: XCTestCase {
     }
 
     func testEntries() {
-        launch("friends")
+        launch("friends", ["-demoFault", "reminder"])
         see(app.buttons["entry"].firstMatch)
         shot("today-with-entries")
         XCTAssertTrue(app.buttons["Log an IOI"].isHittable, "logging must not need a scroll")
@@ -350,6 +356,16 @@ final class AppTests: XCTestCase {
         shot("requests-declined")
         tap("Close")
         gone(app.buttons["1 friend request"])
+
+        // Another entry's reminder is tapped, 3 s after "Yes", with a handle half typed.
+        tap("Today")
+        tap("Finish entry from 21:14")
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("Yes")
+        type("half", into: "contactField")
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertEqual(app.textFields["contactField"].value as? String, "half")
     }
 
     func testFriendsBoardAndYou() {
@@ -390,8 +406,9 @@ final class AppTests: XCTestCase {
         tap("1 friend request")
         see(app.buttons["Accept"])
         shot("requests")
-        tap("Accept")
+        app.buttons["Accept"].firstMatch.doubleTap()
         gone(app.buttons["Accept"])
+        XCTAssertFalse(app.staticTexts["error"].exists, "a second tap must not look like a failure")
         tap("Close")
         // Casey has posted nothing, so this is the friend list's button and the report is about the person.
         tap("Report or block Casey")
@@ -466,8 +483,11 @@ final class AppTests: XCTestCase {
     func testAnswersNeedNoScrollAfterLogging() {
         for answer in ["Yes, I did", "Not this time"] {
             launch("fresh")
-            tap("Log an IOI")
+            see(app.buttons["Log an IOI"])
+            // The second tap must not cover the new entry with "Already logged".
+            app.buttons["Log an IOI"].doubleTap()
             seeAnswersWithoutScrolling()
+            XCTAssertFalse(text("Already logged").exists)
             shot("logged-answers")
             app.buttons[answer].tap()
             see(text(answer == "Yes, I did" ? "Did you get their contact?" : "Selfie for the recap?"))
@@ -517,7 +537,7 @@ final class AppTests: XCTestCase {
     }
 
     func testWeekCard() {
-        launch("friends")
+        launch("friends", ["-demoFault", "friendGone"])
         tap("Friends")
         // Done with Sam by both. Jordan has done theirs, which doesn't show until mine.
         see(app.buttons["Sam, You both did this week's card"])
@@ -536,7 +556,12 @@ final class AppTests: XCTestCase {
         shot("card-mine")
         tap("Undo")
         see(app.buttons["I did this"])
+        // The friendship ends while the card is open: ticking again finds that out.
+        tap("I did this")
+        see(text("This card isn't available any more."))
+        shot("card-gone")
         tap("Close")
+        gone(app.buttons["Riley, This week's card"])
         shot("card-rows")
     }
 
@@ -699,6 +724,13 @@ final class AppTests: XCTestCase {
         shot("board-never-loaded")
         tap("You")
         see(text("Only on your devices"))
+
+        // Scores still on their way are not an empty board.
+        launch("friends", ["-demoFault", "slowScores"])
+        tap("Board")
+        see(containing("Loading the board"))
+        XCTAssertFalse(text("Add a friend to compare weeks.").exists)
+        XCTAssertFalse(app.descendants(matching: .any)["myRow"].exists)
     }
 
     func testStorageFull() {

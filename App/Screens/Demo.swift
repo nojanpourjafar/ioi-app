@@ -128,7 +128,8 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
 
     // Only the full disk is wrapped: selfies are shown from a `FileDisk` alone.
     let disk: any Disk = demoFaults.contains("diskFull") ? full : files
-    let server: any Backend = demoFaults.contains("profileFails") ? NoProfile(base: backend) : backend
+    let server: any Backend = demoFaults.isDisjoint(with: ["profileFails", "sessionEnds", "slowScores", "friendGone"])
+        ? backend : Flaky(base: backend)
     let model = AppModel(backend: server, disk: disk, coder: coder, device: device)
 
     // The system's age range, asked again after sign-up, says under 14 or disagrees with the birth date.
@@ -148,6 +149,17 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
         await model.systemAnswered(age)
     }
 
+    // Another entry's reminder, tapped 3 s after a contact is said to have been got: mid-typing.
+    if demoFaults.contains("reminder") {
+        Task {
+            while !model.entries.contains(where: { $0.gotContact == .yes }) {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+            try? await Task.sleep(for: .seconds(3))
+            model.openEntry = model.entries.first { $0.gotContact != .yes }?.id
+        }
+    }
+
     // Someone's invite link, tapped once the app is on screen.
     if demoFaults.contains("inviteLink"), friends.count > 1 {
         let code = try await friends[1].createInvite()
@@ -161,9 +173,14 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
     return model
 }
 
-/// Signs in, but the profile never arrives.
-private struct NoProfile: Backend {
+/// The demo backend, with the faults that only a server can have.
+private actor Flaky: Backend {
     let base: FakeBackend
+    /// Each of these two happens once.
+    private var sessionEnded = false
+    private var unticked = false
+
+    init(base: FakeBackend) { self.base = base }
 
     func currentUser() async -> UserID? { await base.currentUser() }
     func sendCode(email: String, creating: Bool) async throws {
@@ -172,10 +189,18 @@ private struct NoProfile: Backend {
     func verify(email: String, code: String) async throws -> UserID { try await base.verify(email: email, code: code) }
     func signOut() async throws { await base.signOut() }
     func deleteAccount() async throws { try await base.deleteAccount() }
-    func myProfile() async throws -> Profile? { throw FakeBackend.Unavailable() }
+    func myProfile() async throws -> Profile? {
+        if demoFaults.contains("profileFails") { throw FakeBackend.Unavailable() }
+        return try await base.myProfile()
+    }
     func myAgeBand() async throws -> AgeBand? { try await base.myAgeBand() }
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
-        try await base.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
+        // The first try finds the session over.
+        if demoFaults.contains("sessionEnds") && !sessionEnded {
+            sessionEnded = true
+            await base.signOut()
+        }
+        return try await base.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
     }
     func reportAgeBand(_ band: AgeBand) async throws -> Bool { try await base.reportAgeBand(band) }
     func upsert(_ entry: SharedIOI) async throws { try await base.upsert(entry) }
@@ -191,7 +216,8 @@ private struct NoProfile: Backend {
     func removeFriend(_ user: UserID) async throws { try await base.removeFriend(user) }
     func feed(fromDay: Int) async throws -> [FeedItem] { try await base.feed(fromDay: fromDay) }
     func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
-        try await base.stats(fromDay: fromDay, toDay: toDay)
+        if demoFaults.contains("slowScores") { try await Task.sleep(for: .seconds(3600)) }
+        return try await base.stats(fromDay: fromDay, toDay: toDay)
     }
     func react(owner: UserID, day: Int, with reaction: Reaction?) async throws {
         try await base.react(owner: owner, day: day, with: reaction)
@@ -205,6 +231,10 @@ private struct NoProfile: Backend {
     }
     func cardTicks(week: Int) async throws -> [CardTick] { try await base.cardTicks(week: week) }
     func tickCard(with friend: UserID, week: Int, card: Int?) async throws {
+        // Once a tick has been taken back, the friendship ends before the next one arrives.
+        if demoFaults.contains("friendGone") {
+            if card == nil { unticked = true } else if unticked { try await base.removeFriend(friend) }
+        }
         try await base.tickCard(with: friend, week: week, card: card)
     }
 }
