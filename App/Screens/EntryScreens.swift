@@ -114,8 +114,6 @@ private struct LoggedScreen: View {
             let tight = textSize.isAccessibilitySize || short
             Page {
                 HStack {
-                    Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
-                    Spacer()
                     if undoLeft > 0 {
                         // The seconds would break the button in two at accessibility sizes; VoiceOver still has them.
                         Button(timed && !textSize.isAccessibilitySize ? "Undo · \(undoLeft) s" : "Undo") {
@@ -126,7 +124,12 @@ private struct LoggedScreen: View {
                         .accessibilityLabel("Undo")
                         .accessibilityValue(timed ? counted(undoLeft, "second") + " left" : "")
                     }
+                    Spacer()
+                    // Where the next steps have it, so it stays put as they come in.
+                    Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
                 }
+                // Undo fades when its time is up.
+                .motion(undoLeft > 0)
                 // Proportional digits: this time never changes, so nothing needs to line up.
                 // Huge already, so large text takes the smaller face and leaves the answers nearer.
                 Text(entry.mark.clock).font(textSize.isAccessibilitySize ? .number : .hero)
