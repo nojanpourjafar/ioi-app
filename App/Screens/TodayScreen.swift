@@ -53,6 +53,8 @@ struct TodayScreen: View {
             .padding(.top, 12)
             .padding(.bottom, 8)
             .background(Color.base)
+            // An edge, so a row cut here reads as scrolled under it.
+            .overlay(alignment: .top) { Rectangle().fill(Color.divider).frame(height: 1) }
         }
         .refreshable { await model.refresh() }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
