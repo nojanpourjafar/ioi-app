@@ -42,6 +42,11 @@ jobs:
         run: |
           xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
           bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
+      - name: Build the heart-rate version
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild build -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "generic/platform=watchOS Simulator" -derivedDataPath build/development
+          plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
       - name: Export screenshots
         if: ${{ !cancelled() }}
         run: |
