@@ -6,7 +6,7 @@ Do not paste this until every line is true in the build you submit (see launch-c
 
 IOI is a private log that helps shy people get braver about saying a kind hello. Users note that someone showed interest (a smile, a glance: an "indicator of interest") and whether they went over. Points reflect only the user's own actions. It has no pick-up techniques or scripts, is not a dating app, and has no matching, discovery, messaging, location or profile of anyone else. Other people are never rated, named or photographed, and nothing about them is uploaded. The rules say a no ends it: never follow, pressure or record anyone.
 
-Ages: 14+. Date of birth is asked first. Under 14 cannot continue. On iOS 26 and later the app also asks for the Declared Age Range. Users 14-17 and 18+ cannot connect. The server enforces this.
+Ages: 14+. Date of birth is asked first. Under 14 cannot continue, and that locks this install: delete and reinstall to try another date. On iOS 26 and later the app also asks for the Declared Age Range. Users 14-17 and 18+ cannot connect. The server enforces this.
 
 Sign in (no inbox needed): 1. Tap "I have an account". 2. Enter [REVIEW EMAIL], tap "Send code". 3. Type [REVIEW CODE] in the code field (longer than 6 digits, expected), tap "Verify". Everyone else signs in with an emailed 6-digit code. Only this account has a password. It has a test friend with a posted day (Friends tab) to try reactions, report and block.
 
