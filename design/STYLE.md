@@ -63,7 +63,7 @@ Tabs: Today, Friends, Board, You.
 - Every day line is at least 44 pt tall, and nothing is called empty before it has loaded.
 
 ## Expected and actual
-- On an entry logged in the last 10 minutes and not yet answered: "Not gone over yet? How awkward do you expect it to be?", 1 to 5. On the entry's own page, so nothing stands between logging and "Did you approach?". No guess is taken later: after the fact it is mostly memory.
+- On an entry logged in the last 10 minutes and not yet answered: "How awkward do you expect it to be?", 1 to 5. On the entry's own page, so nothing stands between logging and "Did you approach?". No guess is taken later: after the fact it is mostly memory.
 - "How awkward was it?" sits on the contact question, only where there is a guess. Neither is a step or makes an entry unfinished.
 - The result is one row on You, under Only on your devices, from 5 approaches with both answers: "Expected 3.8, was 2.4", then "Average awkwardness out of 5, over 5 approaches you guessed first". Shown as it is, better or worse. No advice, points or progress count.
 - Kept on this iPhone, out of backups, erased with the entry or account.

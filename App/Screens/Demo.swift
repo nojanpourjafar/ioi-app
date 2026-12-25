@@ -10,10 +10,14 @@ import UIKit
 // UI tests launch with `-demoState <signedOut|fresh|friends|lastWeek|fullDay|store|guessed>`: fixed clock (Thu 24 Dec 2026,
 // 21:14 UTC), empty storage, no system permission prompts. `lastWeek` is `friends` with all of last week
 // filled in, `store` is the fuller week in the store pictures, `guessed` is
-// `friends` with five approaches guessed beforehand and rated after. Debug builds also take
-// `-demoFault <names, comma separated>` for the states where something goes wrong; see `faulty`.
+// `friends` with five approaches guessed beforehand and rated after. Only Debug builds take these, and
+// `-demoFault <names, comma separated>`, for the states where something goes wrong; see `faulty`.
 
+#if DEBUG
 private let demoState = UserDefaults.standard.string(forKey: "demoState")
+#else
+private let demoState: String? = nil
+#endif
 let isDemoRun = demoState != nil
 #if DEBUG
 private let demoFaults = Set((UserDefaults.standard.string(forKey: "demoFault") ?? "").split(separator: ",").map(String.init))
