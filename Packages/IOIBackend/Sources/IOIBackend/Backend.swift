@@ -1,0 +1,70 @@
+import IOIWire
+
+/// The age group reported by the system, when the user shares it.
+public enum AgeBand: String, Codable, Sendable { case under14, teen, adult }
+
+public struct FeedItem: Equatable, Sendable {
+    public let owner: UserID
+    public let entry: SharedIOI
+    public init(owner: UserID, entry: SharedIOI) {
+        self.owner = owner
+        self.entry = entry
+    }
+}
+
+/// One person's reaction to one day's recap.
+public struct RecapReaction: Equatable, Sendable {
+    public let owner: UserID
+    public let day: Int
+    public let from: UserID
+    public let kind: Reaction
+    public init(owner: UserID, day: Int, from: UserID, kind: Reaction) {
+        self.owner = owner
+        self.day = day
+        self.from = from
+        self.kind = kind
+    }
+}
+
+public enum BackendError: Error, Equatable, Sendable {
+    /// The server refused this for good. Retrying cannot help; any other error can be retried.
+    case rejected
+    case signedOut
+}
+
+/// Everything the app can ask of the server. Days are `dayNumber` values.
+public protocol Backend: Sendable {
+    func currentUser() async -> UserID?
+    func sendCode(email: String) async throws
+    func verify(email: String, code: String) async throws -> UserID
+    func signOut() async throws
+    func deleteAccount() async throws
+
+    func myProfile() async throws -> Profile?
+    /// `birthDate` is `yyyy-MM-dd`, so no time zone can move it.
+    func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile
+
+    func upsert(_ entry: SharedIOI) async throws
+    func delete(_ id: IOIID) async throws
+    func myEntries(fromDay: Int) async throws -> [SharedIOI]
+
+    func createInvite() async throws -> String
+    func redeemInvite(code: String) async throws
+    func requests() async throws -> [Profile]
+    func answerRequest(from user: UserID, accept: Bool) async throws
+    func friends() async throws -> [Profile]
+    func removeFriend(_ user: UserID) async throws
+
+    func feed(fromDay: Int) async throws -> [FeedItem]
+    /// Includes the signed-in user and friends with no entries.
+    func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats]
+    /// `nil` removes the reaction.
+    func react(owner: UserID, day: Int, with reaction: Reaction?) async throws
+    func reactions(fromDay: Int) async throws -> [RecapReaction]
+
+    func block(_ user: UserID) async throws
+    func unblock(_ user: UserID) async throws
+    func blocked() async throws -> [Profile]
+    /// Without an entry, the report is about the person and hides everything of theirs.
+    func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws
+}
