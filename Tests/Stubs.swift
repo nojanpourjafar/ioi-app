@@ -8,6 +8,7 @@ import IOIWire
 @MainActor
 final class StubBackend: Backend {
     var user: UserID?
+    var ageBand: AgeBand? = .adult
     var nextUser = UserID(raw: "alice")
     var profiles: [UserID: Profile] = [:]
     var server: [UserID: [IOIID: SharedIOI]] = [:]
@@ -76,6 +77,11 @@ final class StubBackend: Backend {
         try call("myProfile")
         if revoked { user = nil }
         return profiles[try me()]
+    }
+    func myAgeBand() async throws -> AgeBand? {
+        try call("myAgeBand")
+        _ = try me()
+        return ageBand
     }
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         try call("createProfile \(name) \(birthDate)")

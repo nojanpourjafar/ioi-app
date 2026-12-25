@@ -74,6 +74,10 @@ public actor FakeBackend: Backend {
         }
     }
 
+    public func myAgeBand() async throws -> AgeBand? {
+        try await server.myAgeBand(me())
+    }
+
     public func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         try await server.createProfile(me(), name: name, birthDate: birthDate, systemBand: systemBand)
     }

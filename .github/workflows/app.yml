@@ -116,7 +116,7 @@ jobs:
 
   store-build:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,6 +127,12 @@ jobs:
         run: |
           bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release
           bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
+      - name: Test walk-by, which only the development build has
+        run: |
+          bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
+          SIM=$(tail -n 1 "$GITHUB_ENV" | cut -d= -f2)
+          xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -configuration Development -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOITests/WalkByJoinTests -only-testing:IOIUITests/AppTests/testWalkBy -only-testing:IOIUITests/AppTests/testATeenIsNeverOfferedWalkBy $TIMEOUTS -resultBundlePath results/walkby.xcresult
       - name: Test on an iPhone SE
         run: |
           SIM=$(xcrun simctl create SE "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimRuntime.iOS-26-5)

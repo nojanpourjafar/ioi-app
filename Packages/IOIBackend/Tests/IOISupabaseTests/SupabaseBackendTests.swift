@@ -65,6 +65,7 @@ private final class Recorder: @unchecked Sendable {
             """
         case "/rest/v1/rpc/create_invite": return #""ABCDEFGHJK""#
         case "/rest/v1/rpc/redeem_invite", "/rest/v1/rpc/answer_request": return "true"
+        case "/rest/v1/rpc/my_band": return #""18+""#
         case "/rest/v1/profiles": return #"[{"id":"11111111-1111-4111-8111-111111111111","name":"Ana"}]"#
         default: return request.httpMethod == "GET" || request.url!.path.contains("/rpc/") ? "[]" : "{}"
         }
@@ -116,6 +117,8 @@ final class SupabaseBackendTests: XCTestCase {
         _ = try await backend.verify(email: "ana@example.com", code: "123456")
         _ = try await backend.createProfile(name: "Ana", birthDate: "2000-01-01", systemBand: .adult)
         _ = try await backend.myProfile()
+        let band = try await backend.myAgeBand()
+        XCTAssertEqual(band, .adult)
         try await backend.upsert(XCTUnwrap(local.shared))
         _ = try await backend.myEntries(fromDay: 20000)
         try await backend.delete(entryID)
@@ -143,6 +146,7 @@ final class SupabaseBackendTests: XCTestCase {
         XCTAssertEqual(calls, [
             "POST /auth/v1/otp", "POST /auth/v1/verify",
             "POST /rest/v1/rpc/create_profile", "GET /rest/v1/profiles", "GET /rest/v1/profiles",
+            "POST /rest/v1/rpc/my_band",
             "POST /rest/v1/iois", "GET /rest/v1/iois", "DELETE /rest/v1/iois",
             "POST /rest/v1/rpc/create_invite", "POST /rest/v1/rpc/redeem_invite",
             "POST /rest/v1/rpc/requests", "POST /rest/v1/rpc/answer_request",

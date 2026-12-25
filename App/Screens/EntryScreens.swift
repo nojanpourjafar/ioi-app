@@ -13,6 +13,9 @@ enum Route: Identifiable {
     case followUp(IOIID, Step)
     case detail(IOIID)
     case recap(Int)
+    #if WALK_BY
+    case walkBy
+    #endif
 
     var id: String {
         switch self {
@@ -23,6 +26,9 @@ enum Route: Identifiable {
         case .followUp(let id, _): "followUp\(id.raw)"
         case .detail(let id): "detail\(id.raw)"
         case .recap(let day): "recap\(day)"
+        #if WALK_BY
+        case .walkBy: "walkBy"
+        #endif
         }
     }
 }
@@ -65,6 +71,10 @@ struct RouteScreen: View {
             DetailScreen(id: id, close: close) { route = .followUp(id, $0) }
         case .recap(let day):
             RecapCover(day: day, close: close)
+        #if WALK_BY
+        case .walkBy:
+            WalkByScreen(close: close) { route = .followUp($0, $1) }
+        #endif
         }
     }
 

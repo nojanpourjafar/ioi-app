@@ -123,10 +123,12 @@ struct AccountState: Codable {
     var refused: Set<IOIID> = []
     var needsRestore = false
     var profile: Profile?
+    /// The server has said, at least once, that this account is an adult's.
+    var adult: Bool?
     var social = Social()
     /// The last code a request was sent with: it is used up, so a second try would look refused.
     var sentInvite: String?
 
     /// Not `social`: it is saved on its own.
-    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, sentInvite }
+    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, adult, sentInvite }
 }

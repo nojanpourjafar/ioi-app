@@ -49,6 +49,7 @@ Want it on your real phone and watch? [Here's how with Xcode](docs/device-testin
 ```sh
 xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,name=iPhone 17"
 swift test --package-path Packages/IOICore
+swift test --package-path Packages/WalkBy
 bash scripts/check-privacy.sh
 ```
 
@@ -64,6 +65,7 @@ The first one taps through the app like a person would. It takes a while, go get
 | `Packages/IOICore` | Points, days and streaks |
 | `Packages/IOIBackend` | The fake server, and the real one for later |
 | `Packages/SpikeDetector` | Notices when your heart jumps |
+| `Packages/WalkBy` | The walk-by check between two iPhones |
 | `supabase` | The database and who's allowed to see what |
 | `design` | Mockups and the icon |
 
@@ -71,6 +73,7 @@ The first one taps through the app like a person would. It takes a while, go get
 
 - **There's no server.** Sign up works, but only on fake data. [Here's how to hook up a real one](supabase/README.md).
 - **It's never been on a real wrist.** Simulators only so far.
+- **Walk-by is switched off.** Two people 18 or over walk past each other and each presses; only if both did do both iPhones show the same colour and word. Only the Development build has it. It has never run between two real phones, and any nearby Bluetooth program could find out that you pressed.
 - **The heart rate thing is a guess.** If your heart rate goes up while you're still and stays up for about a minute, a test build asks if you just caught one. We checked it against public heart recordings, not Apple Watches: it asked a couple of times a day about nothing, and missed most stressful moments. It can't tell a crush from coffee or stairs.
 - **No lawyer has read our policies.** We'll get to it before launch.
 

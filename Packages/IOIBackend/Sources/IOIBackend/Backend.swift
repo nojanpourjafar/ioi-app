@@ -52,6 +52,8 @@ public protocol Backend: Sendable {
 
     /// Throws `signedOut` for an account that was deleted elsewhere, so nil always means "not set up yet".
     func myProfile() async throws -> Profile?
+    /// The signed-in user's own age group, by the birth date the server holds. nil without a profile.
+    func myAgeBand() async throws -> AgeBand?
     /// `birthDate` is `yyyy-MM-dd`, so no time zone can move it.
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile
     /// The system's range, asked again later. False when it disagrees with the account's birth date:

@@ -23,6 +23,7 @@ if [ "${1:-}" = "--app" ]; then
     report "$bundle links HealthKit" "$(grep -i 'HealthKit' <<<"$linked" || true)"
     keys=$(plutil -p "$plist")
     report "$bundle has a health or photo-read key" "$(grep -E 'NSHealth|NSPhotoLibraryUsageDescription' <<<"$keys" || true)"
+    report "$bundle asks for Bluetooth, which only walk-by uses" "$(grep 'NSBluetooth' <<<"$keys" || true)"
   done < <(find "$app" -name Info.plist)
   # The phone app and its widget, the embedded watch app and its widget.
   [ "$binaries" -ge 4 ] || { echo "FAIL: expected phone, watch and both widget binaries, found $binaries" >&2; exit 1; }
@@ -62,6 +63,10 @@ for dir in Shared Widget Watch WatchWidget App/Recap App/Intents; do
   if [ -d "$dir" ]; then outside+=("$dir"); fi
 done
 report "IOIPrivate outside the phone app's own screens" "$(search 'IOIPrivate' "${outside[@]}")"
+# Walk-by sends bytes to other phones, so the same holds for it.
+for dir in Packages/WalkBy/Sources App/WalkBy; do
+  [ -d "$dir" ] && report "walk-by refers to IOIPrivate" "$(search 'IOIPrivate' "$dir")"
+done
 
 # 2. No photo-library access (saving from the share sheet, the add-only key, is allowed).
 report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Shared Widget Watch WatchWidget Packages)"
@@ -77,13 +82,16 @@ report "HealthKit code outside #if HEART_CATCH" "$(find App Shared Widget Watch 
   line ~ /^[ \t]*#endif/ { open -= gated[depth]; gated[depth] = 0; depth--; next }
   !open && line ~ /import +HealthKit|(^|[^A-Za-z0-9_])HK[A-Z][a-z]/ { print FILENAME ":" FNR ":" $0 }
 ' /dev/null)"
-# HEART_CATCH may only be switched on under the Development configuration.
-report "HEART_CATCH enabled outside Development" "$(awk '
-  /^[^ #]/ { section = $1 }
-  /^    [A-Za-z]+:/ { config = $1 }
-  { line = $0; sub(/#.*/, "", line) }
-  line ~ /HEART_CATCH/ && !(section == "settings:" && config == "Development:") { print "project.yml:" FNR ":" $0 }
-' project.yml)"
+# HEART_CATCH and WALK_BY may only be switched on under the Development configuration.
+for flag in HEART_CATCH WALK_BY; do
+  report "$flag enabled outside Development" "$(awk -v flag="$flag" '
+    /^[^ #]/ { section = $1 }
+    /^    [A-Za-z]+:/ { config = $1 }
+    { line = $0; sub(/#.*/, "", line) }
+    line ~ flag && !(section == "settings:" && config == "Development:") { print "project.yml:" FNR ":" $0 }
+  ' project.yml)"
+done
+report "Bluetooth text in every build" "$(search 'NSBluetooth' project.yml)"
 report "Development files used outside Development" "$(awk '
   /^ *[A-Za-z]+: *$/ { key = $1 }
   { line = $0; sub(/#.*/, "", line) }

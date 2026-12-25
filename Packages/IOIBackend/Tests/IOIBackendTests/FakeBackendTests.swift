@@ -453,6 +453,17 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(kept.map(\.id.raw), ["old", "soon"])
     }
 
+    func testEachHearsOnlyTheirOwnAgeGroup() async throws {
+        let world = World()
+        let (adult, _) = try await world.user("ana")
+        let (teen, _) = try await world.user("cam", born: "2010-01-01")
+        let (new, _) = try await world.signIn("new@example.com")
+        let bands = [try await adult.myAgeBand(), try await teen.myAgeBand(), try await new.myAgeBand()]
+        XCTAssertEqual(bands, [.adult, .teen, nil])
+        let signedOut = await failure { _ = try await FakeBackend(server: world.server).myAgeBand() }
+        XCTAssertEqual(signedOut, .signedOut)
+    }
+
     func testDeletingAnAccountRemovesEverything() async throws {
         let world = World()
         let (a, aID) = try await world.user("Ana")

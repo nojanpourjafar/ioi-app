@@ -159,6 +159,9 @@ func aWholeAccountLife(on stage: any Stage) async throws {
         let fromAdult = try await a.createInvite(), fromTeen = try await teen.createInvite()
         await assertRejected("a teen redeeming an adult's invite") { try await teen.redeemInvite(code: fromAdult) }
         await assertRejected("an adult redeeming a teen's invite") { try await a.redeemInvite(code: fromTeen) }
+        // Each hears only their own age group.
+        let bands = [try await a.myAgeBand(), try await teen.myAgeBand(), try await child.myAgeBand()]
+        XCTAssertEqual(bands, [.adult, .teen, nil])
         let toAdult = try await a.requests(), toTeen = try await teen.requests()
         XCTAssertEqual(toAdult, [])
         XCTAssertEqual(toTeen, [])
@@ -206,6 +209,7 @@ func everyRefusal(on stage: any Stage) async throws {
         ("deleteAccount", { try await out.deleteAccount() }),
         ("myProfile", { _ = try await out.myProfile() }),
         ("createProfile", { _ = try await out.createProfile(name: "Out", birthDate: "2000-01-01", systemBand: nil) }),
+        ("myAgeBand", { _ = try await out.myAgeBand() }),
         ("upsert", { try await out.upsert(unsent) }),
         ("delete", { try await out.delete(unsent.id) }),
         ("myEntries", { _ = try await out.myEntries(fromDay: 0) }),

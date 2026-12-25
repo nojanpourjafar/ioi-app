@@ -76,6 +76,10 @@ final class AppModel {
         saveIndex()
     }
 
+    /// By the birth date the server holds. False until it has said so once; kept for offline, and with the
+    /// account's own files, so it goes when they do.
+    var isAdult: Bool { !hidden && state.profile != nil && state.adult == true }
+
     var isUnderAge: Bool { index.underAge }
     var isUnderAgeAccountKept: Bool { index.underAgeAccount == true }
 
@@ -504,7 +508,20 @@ final class AppModel {
             offline = true
         }
         await upload()
+        await checkAge()
         await refreshSocial()
+    }
+
+    /// Only walk-by asks. A failed ask keeps the last answer.
+    private func checkAge() async {
+        #if WALK_BY
+        guard let user = me, state.profile != nil else { return }
+        do {
+            let adult = try await backend.myAgeBand() == .adult
+            guard me == user, state.adult != adult else { return }
+            change { $0.adult = adult }
+        } catch {}
+        #endif
     }
 
     /// False refuses sign-up; under 14 is remembered on this phone.
@@ -589,6 +606,7 @@ final class AppModel {
         guard me == user else { return }
         change { $0.profile = profile }
         await upload()
+        await checkAge()
         await refreshSocial()
     }
 
