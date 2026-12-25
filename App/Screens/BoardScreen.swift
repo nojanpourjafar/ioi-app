@@ -13,7 +13,7 @@ struct BoardScreen: View {
         // Friends that never loaded are unknown, not none.
         let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
         Page {
-            Heading("Leaderboard")
+            Heading("Board")
             if model.sync.offline {
                 Muted(offline, font: .footnote)
                 if model.socialUpdatedAt == nil || rows.isEmpty {
