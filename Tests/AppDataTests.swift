@@ -58,6 +58,16 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(later.pendingInvite)
     }
 
+    func testSigningOutDropsAnOpenedInvite() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        model.openInvite("ABCDEFGHJK")
+        try await model.signOut()
+        try await phone.signIn(model, "carol")
+        XCTAssertNil(model.pendingInvite)
+    }
+
     func testAnOldInviteAndAnUnderAgeOneAreNotOffered() async throws {
         let phone = Phone()
         let model = await phone.launch()

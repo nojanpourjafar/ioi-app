@@ -924,6 +924,8 @@ final class AppModel {
         // Before `signedIn` is saved, so a kill in between is retried.
         eraseIfAbandoned()
         index.signedIn = false
+        // It was opened by this account, so the next one isn't offered it.
+        index.invite = nil
         saveIndex()
         forgetContacts()
         profileChecked = false
@@ -1001,7 +1003,7 @@ final class AppModel {
         body(&state.social)
         let path = "\(folder)/social"
         // It can be fetched again; an old copy must not come back, say with someone since blocked.
-        do { try disk.write(path, coder.encode(state.social), .state) } catch { disk.remove(path) }
+        do { try disk.write(path, coder.encode(state.social), .friends) } catch { disk.remove(path) }
     }
 
     private func write(_ state: AccountState, to folder: String) -> Bool {
