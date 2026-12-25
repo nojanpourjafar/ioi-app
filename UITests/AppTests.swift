@@ -271,17 +271,28 @@ final class AppTests: XCTestCase {
         shot("large-recap-end")
     }
 
+    /// Capped on purpose: figures that are already far larger than any other text, and the tab bar,
+    /// which shows the large content viewer instead.
+    private func audit() throws {
+        try app.performAccessibilityAudit { issue in
+            guard issue.auditType == .dynamicType, let element = issue.element else { return false }
+            return element.frame.height >= 60 || ["Today", "Friends", "Board", "You"].contains(element.label)
+        }
+    }
+
     func testAccessibilityAudit() throws {
         launch("friends")
+        // List every issue, not only the first.
+        continueAfterFailure = true
         see(app.buttons["Log an IOI"])
-        try app.performAccessibilityAudit()
+        try audit()
         for tab in ["Friends", "Board", "You"] {
             tap(tab)
-            try app.performAccessibilityAudit()
+            try audit()
         }
         tap("Today")
         tap("Log an IOI")
         see(text("IOI logged, just now"))
-        try app.performAccessibilityAudit()
+        try audit()
     }
 }
