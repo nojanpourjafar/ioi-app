@@ -13,13 +13,15 @@ struct YouScreen: View {
     let open: (Route) -> Void
 
     var body: some View {
+        // Read once: each is a pass over every entry.
+        let weeks = model.braveWeeks
         NavigationStack {
             Page {
                 Heading("You")
                 if case .ready(let me) = model.account { Muted(me.name) }
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text("\(model.braveWeeks)").font(.title).monospacedDigit()
-                    Muted(model.braveWeeks == 1 ? "brave week" : "brave weeks")
+                    Text("\(weeks)").font(.title).monospacedDigit()
+                    Muted(weeks == 1 ? "brave week" : "brave weeks")
                 }
                 .accessibilityElement(children: .combine)
                 Muted("A week with an approach. One empty week is fine, two in a row reset it.", font: .footnote)
@@ -71,7 +73,9 @@ struct YouScreen: View {
     private func tenths(_ value: Int) -> String { "\(value / 10).\(value % 10)" }
 
     private var contactsDetail: String {
-        let count = model.entries.filter { model.contact($0.id) != nil }.count
+        // A loop: a closure here would check the actor on every entry ever logged.
+        var count = 0
+        for entry in model.entries where model.contact(entry.id) != nil { count += 1 }
         return count == 0 ? "None on this iPhone" : "\(count) on this iPhone"
     }
 

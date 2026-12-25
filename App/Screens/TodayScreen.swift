@@ -14,7 +14,10 @@ struct TodayScreen: View {
         let today = model.todayEntries
         // Unfinished entries from before 04:00 stay reachable here.
         let day = model.today
-        let earlier = model.entries.filter { model.day(of: $0) != day && model.step($0) != nil }
+        // Only these can still be open. Newest first, so the older years are never looked at.
+        let oldest = model.device.now() - editWindow
+        let earlier = model.entries.prefix { $0.occurredAt >= oldest }
+            .filter { model.day(of: $0) != day && model.step($0) != nil }
         // One bordered Finish; a column of them reads as a wall.
         let next = (today + earlier).first { model.step($0) != nil }?.id
         // Only Log stays pinned at accessibility sizes; more would cover too much of the screen.
@@ -38,7 +41,9 @@ struct TodayScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
                 // The count above is today's only.
-                if !earlier.isEmpty { Muted("Still to finish", font: .footnote).padding(.top, 16) }
+                if !earlier.isEmpty {
+                    Muted("Still to finish", font: .footnote).padding(.top, 16).accessibilityAddTraits(.isHeader)
+                }
                 ForEach(earlier, id: \.id.raw) { row($0, prominent: $0.id == next) }
             }
         } footer: {
@@ -183,7 +188,9 @@ struct TodayScreen: View {
     @ViewBuilder private func playButton(_ today: [Entry]) -> some View {
         let day = recapDay(today)
         // A past day with nothing on it opens as a quiet card, if the week before it had something.
-        if !model.recap(day: day).isEmpty || model.entries.contains(where: { (day - 7..<day).contains(model.day(of: $0)) }) {
+        // Newest first, so this stops just before that week: no clock offset reaches a day further.
+        let recent = model.entries.prefix { $0.occurredAt >= (day - 8) * 86400 }
+        if recent.contains(where: { (day - 7...day).contains(model.day(of: $0)) }) {
             Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(day)) }
                 .buttonStyle(.app(.secondary))
         }
