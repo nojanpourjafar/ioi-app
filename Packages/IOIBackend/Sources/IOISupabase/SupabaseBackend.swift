@@ -194,11 +194,19 @@ public struct SupabaseBackend: Backend {
 
     public func myEntries(fromDay: Int) async throws -> [SharedIOI] {
         let id = try me()
-        let found: [Row] = try await value {
-            db.from("iois").select(Self.columns).eq("owner", value: id).gte("day", value: fromDay)
-                .order("occurred_at", ascending: true)
+        // The server returns at most 1000 rows at a time.
+        let size = 1000
+        var all: [SharedIOI] = []
+        while true {
+            let start = all.count
+            let found: [Row] = try await value {
+                db.from("iois").select(Self.columns).eq("owner", value: id).gte("day", value: fromDay)
+                    .order("occurred_at", ascending: true).order("id", ascending: true)
+                    .range(from: start, to: start + size - 1)
+            }
+            all += found.map(\.entry)
+            if found.count < size { return all }
         }
-        return found.map(\.entry)
     }
 
     // MARK: Friends
