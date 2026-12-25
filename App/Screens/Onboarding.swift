@@ -335,6 +335,7 @@ private struct CodeStep: View {
                 // The sixth digit, typed or filled from Mail, is enough. Never cut: a paste may have
                 // spaces, and App Review's code is longer.
                 .onChange(of: code) { _, new in
+                    error = nil
                     if new.filter(\.isNumber).count == 6 && !busy { verify() }
                 }
                 .accessibilityIdentifier("codeField")
@@ -366,14 +367,16 @@ private struct CodeStep: View {
 
     private func verify() {
         busy = true
+        let sent = code
         Task {
             do {
-                try await model.verify(email: email, code: code)
+                try await model.verify(email: email, code: sent)
                 // With a profile the app has already moved on.
                 if model.account == .needsProfile { next() }
                 if model.account == .loading { error = "Couldn't load your account. Check your connection, then tap Verify." }
             } catch BackendError.rejected {
-                self.error = "That code didn't match. Check it, or send a new one."
+                // Still typing a longer code: the first six digits failing means nothing.
+                if code == sent { self.error = "That code didn't match. Check it, or send a new one." }
             } catch AccountError.underAge {
                 // The stop screen takes over.
             } catch {
