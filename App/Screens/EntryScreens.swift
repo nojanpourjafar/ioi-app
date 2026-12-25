@@ -91,6 +91,8 @@ private struct LoggedScreen: View {
     @State private var undoLeft = 10
     /// The time settles and the new mark drops onto the line, with the haptic.
     @State private var landed = false
+    /// Too short for the day line and all three answers.
+    @State private var short = false
 
     var body: some View {
         if let entry = model.entries.first(where: { $0.id == id }) {
@@ -98,6 +100,8 @@ private struct LoggedScreen: View {
             let still = reduceMotion || model.sync.saveFailed
             // Ten seconds is too short for VoiceOver or Switch Control: Undo stays until the screen goes.
             let timed = !voiceOver && !switchControl
+            // At accessibility sizes, and on small phones, the answers need the room.
+            let tight = textSize.isAccessibilitySize || short
             Page {
                 HStack {
                     Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
@@ -110,7 +114,7 @@ private struct LoggedScreen: View {
                         }
                         .buttonStyle(.app(.secondary, compact: true))
                         .accessibilityLabel("Undo")
-                        .accessibilityValue(timed ? "\(undoLeft) seconds left" : "")
+                        .accessibilityValue(timed ? counted(undoLeft, "second") + " left" : "")
                     }
                 }
                 // Proportional digits: this time never changes, so nothing needs to line up.
@@ -118,19 +122,18 @@ private struct LoggedScreen: View {
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .scaleEffect(landed || still ? 1 : 1.12, anchor: .leading)
                     .padding(.leading, -4)
-                    .padding(.top, textSize.isAccessibilitySize ? 0 : 32)
+                    .padding(.top, tight ? 0 : 32)
                     .padding(.bottom, -24)
                 Heading(model.sync.saveFailed ? "Not saved yet" : "IOI logged, just now", font: .title)
                 if !model.sync.saveFailed { Muted("+1 point") }
                 if model.sync.saveFailed {
                     Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
                 }
-                // At accessibility sizes the line would push the answers off the screen.
-                if !textSize.isAccessibilitySize {
+                if !tight {
                     DayLine(marks: model.todayEntries.filter { landed || still || $0.id != id }.map(\.mark), axis: true)
                         .padding(.vertical, 12)
                 }
-                Heading("Did you approach?").padding(.top, textSize.isAccessibilitySize ? 0 : 24)
+                Heading("Did you approach?").padding(.top, tight ? 0 : 24)
             } footer: {
                 Button("Yes, I did") {
                     model.answer(id, approached: .yes)
@@ -144,6 +147,7 @@ private struct LoggedScreen: View {
                 .buttonStyle(.app(.secondary))
                 Button("Skip") { follow(.selfie) }.buttonStyle(.app(.secondary))
             }
+            .onGeometryChange(for: Bool.self) { $0.size.height < 760 } action: { short = $0 }
             .task(id: timed) {
                 while timed && undoLeft > 0 {
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -263,7 +267,7 @@ private struct DetailScreen: View {
                 Text(entry.mark.clock).font(.number).lineLimit(1).minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.leading, -2)
-                Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged live")")
+                Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged at the time")")
                     .padding(.bottom, 16)
                 row("Approached", word(entry.approached), "Change", editable ? { follow(.approached) } : nil)
                 if entry.approached == .yes {

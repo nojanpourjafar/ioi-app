@@ -95,9 +95,11 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 | next beat is IOI | circle shrinks back to the old mark | .25 io |
 | next beat is approach | stays orange, only the words change (no flashing) | |
 | pull-back | to wide, line to y 610, marks settle into their spaced places | .7 io |
-| pull + .4 | numeral 460 at y 66, scale 1.14→1; "IOI" and handle · date at y 32-40 | .7 out |
-| pull + .6 | noun 96 at y 450; light or orange circle from the line, radius 0→900 (io .45) if not already orange | .4 out |
-| pull + .8 | "3 IOIs · 9 points" 28 at y 556 ("3 points" with no approaches) | .4 out |
+| pull | the last beat's clock and words fade out | .4 linear |
+| pull + .2 | numeral 460 at y 66, scale 1.14→1; "IOI" and handle · date at y 32-40 | .7 out |
+| pull + .3 | light or orange circle from the line, radius 0→900, if not already orange | .45 io |
+| pull + .4 | noun 96 at y 450 | .4 out |
+| pull + .6 | "3 IOIs · 9 points" 28 at y 556 ("3 points" with no approaches) | .4 out |
 
 **Build.** A second line at y 668 (14 pt marks) collects the night. A radial light (420 x 360, ink) sits behind the line, opacity `.05 + .13 x landed/total`.
 **Spaced marks** (bottom line and end card): wide x, then push each at least 20 px after the previous, then pull back inside 369.
@@ -111,6 +113,7 @@ Motion only explains change: the recap, a new mark landing, steps pushing forwar
 |---|---|
 | Logged (watch / phone) | `.success` / impact medium |
 | "Catch an IOI?" | `WKHapticType.notification`, once |
+| Done screen: the new mark lands (32 pt, one ripple), then the points count up | impact light; approach medium |
 | Recap mark lands | impact light; approach medium (player only) |
 | Undo, delete | click / impact light |
 | Reaction | selection |

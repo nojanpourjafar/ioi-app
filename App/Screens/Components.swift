@@ -83,7 +83,7 @@ struct Notice: View {
 
 /// A list row with a hairline below it. Its parts stack at accessibility text sizes.
 struct Line<Content: View>: View {
-    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.dynamicTypeSize) var textSize
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -94,6 +94,21 @@ struct Line<Content: View>: View {
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .padding(.vertical, 4)
             Rectangle().fill(Color.divider).frame(height: 1)
+        }
+    }
+}
+
+/// "21:14 Approached", one above the other when large text would break the word.
+struct TimeAndWord: View {
+    @Environment(\.dynamicTypeSize) var textSize
+    let entry: Entry
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        layout {
+            Text(entry.mark.clock).font(.title).monospacedDigit()
+            Text(entry.approached == .yes ? "Approached" : "IOI")
         }
     }
 }
@@ -147,20 +162,17 @@ struct ErrorText: View {
 
 /// Text tabs with an underline, used for This week / All time and Instagram / Number.
 struct Segments<Value: Hashable>: View {
+    @Environment(\.dynamicTypeSize) var textSize
     let options: [(Value, String)]
     @Binding var selection: Value
 
     var body: some View {
+        // One layout that changes shape: the audit reads `ViewThatFits` here as text that doesn't scale.
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 24))
         VStack(spacing: 0) {
-            // Stacks when large text no longer fits side by side.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 24) {
-                    tabs
-                    Spacer()
-                }
-                VStack(alignment: .leading, spacing: 8) { tabs }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            layout { tabs }
+                .frame(maxWidth: .infinity, alignment: .leading)
             Rectangle().fill(Color.divider).frame(height: 1)
         }
     }

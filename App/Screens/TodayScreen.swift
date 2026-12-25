@@ -13,7 +13,8 @@ struct TodayScreen: View {
     var body: some View {
         let today = model.todayEntries
         // Unfinished entries from before 04:00 stay reachable here.
-        let earlier = model.entries.filter { model.day(of: $0) != model.today && model.step($0) != nil }
+        let day = model.today
+        let earlier = model.entries.filter { model.day(of: $0) != day && model.step($0) != nil }
         // One bordered Finish; a column of them reads as a wall.
         let next = (today + earlier).first { model.step($0) != nil }?.id
         // Only Log stays pinned at accessibility sizes; more would cover too much of the screen.
@@ -65,7 +66,10 @@ struct TodayScreen: View {
 
     private func count(_ entries: [Entry]) -> some View {
         let approaches = entries.filter { $0.approached == .yes }.count
-        return HStack(alignment: .lastTextBaseline, spacing: 16) {
+        // Beside the figure, "approaches" breaks mid-word at accessibility sizes.
+        let layout = textSize.isAccessibilitySize && approaches > 0
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 16))
+        return layout {
             Text("\(entries.count)")
                 .figure(entries.isEmpty ? .heroQuiet : .hero)
                 .contentTransition(.numericText(value: Double(entries.count)))
@@ -100,10 +104,7 @@ struct TodayScreen: View {
                 HStack(spacing: 12) {
                     DayMarkShape(approached: entry.approached == .yes, late: isLate(entry))
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(entry.mark.clock).font(.title).monospacedDigit()
-                            Text(entry.approached == .yes ? "Approached" : "IOI")
-                        }
+                        TimeAndWord(entry: entry)
                         // An empty text would still take a line and push the time off centre.
                         if !detail(entry).isEmpty { Muted(detail(entry), font: .footnote) }
                     }

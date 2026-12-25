@@ -242,8 +242,8 @@ final class AppTests: XCTestCase {
         tap("Verify")
         see(app.staticTexts["error"])
         shot("onboarding-code-error")
+        // The sixth digit verifies by itself.
         type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "123456", into: "codeField")
-        tap("Verify")
         type("newname", into: "nameField")
         shot("onboarding-name")
         tap("Finish setup")
@@ -475,13 +475,13 @@ final class AppTests: XCTestCase {
         XCTAssertFalse(app.buttons["Fire"].firstMatch.isSelected, "a refused reaction must not look sent")
         shot("offline-reaction")
         tap("Invite")
-        see(text("Couldn't make a code. Check your connection."))
+        see(text("Couldn't make a code. Check your connection, close this and try again."))
         XCTAssertFalse(app.staticTexts["inviteCode"].exists)
         shot("offline-invite")
         tap("Enter a friend's code")
         type("ABCDEFGHJK", into: "codeField")
         tap("Add friend")
-        see(text("Couldn't reach IOI. Try again."))
+        see(text("Couldn't connect. Check your connection and try again."))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
         shot("offline-add-friend")
         tap("Cancel")
@@ -538,7 +538,7 @@ final class AppTests: XCTestCase {
         tap("Log an IOI")
         tap("Not this time")
         see(text("Camera isn't available"))
-        see(text("The front camera isn't available. Your IOI is saved either way."))
+        see(text("The front camera isn't available. Your entry is saved either way."))
         XCTAssertFalse(app.buttons["Open Settings"].exists)
         shot("camera-unavailable")
         tap("Finish without one")
@@ -564,7 +564,7 @@ final class AppTests: XCTestCase {
         launch("signedOut", ["-demoFault", "underAgeKept"])
         see(text("Not yet."))
         see(containing("We'll keep trying to delete it."))
-        XCTAssertFalse(containing("We didn't keep your details").exists)
+        XCTAssertFalse(containing("We didn't keep what you just entered").exists)
         XCTAssertFalse(app.buttons["Log an IOI"].exists)
         shot("under-14-kept")
         tap("Contact")
@@ -604,9 +604,14 @@ final class AppTests: XCTestCase {
     /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,
     /// and the tab bar, which shows the large content viewer instead.
     private func audit(_ screen: String) throws {
+        // A row cut off by the tab bar's edge is measured against the bar, not its own background.
+        let bar = app.buttons["Today"]
+        let edge = bar.exists ? bar.frame.minY : .infinity
         try app.performAccessibilityAudit { issue in
             // The failure itself doesn't say which element it is about.
             print("error: audit on \(screen): \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")
+            if issue.auditType == .contrast, let element = issue.element,
+               element.frame.minY < edge && element.frame.maxY > edge { return true }
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
             return element.frame.height >= 60
                 || ["Today", "Friends", "Board", "You", "Leaderboard", "Did you approach?"].contains(element.label)

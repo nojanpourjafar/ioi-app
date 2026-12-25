@@ -31,7 +31,7 @@ struct BoardScreen: View {
             // Without the leader's figure the list would sit right under the tabs.
             .padding(.top, alone ? 16 : 0)
             Muted(alone ? "Add a friend to compare weeks."
-                  : "1 point per IOI, 3 per approach." + (allTime ? "" : " Resets Monday."),
+                  : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
                   font: alone ? .body : .footnote)
                 .padding(.top, alone ? 12 : 0)
         } footer: {
@@ -71,15 +71,15 @@ struct BoardScreen: View {
         .accessibilityIdentifier(row.isMe ? "myRow" : "row")
     }
 
-    /// One person in three lines instead of four, so more than one fits a screen.
+    /// The name gets its own line, so it never breaks mid-word.
     private func stacked(_ row: LeaderboardRow) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 rank(row)
-                Text(name(row)).bold()
                 Spacer()
                 points(row)
             }
+            Text(name(row)).bold()
             Muted(detail(row), font: .footnote)
             Rectangle().fill(Color.divider).frame(height: 1)
         }
@@ -99,6 +99,7 @@ struct BoardScreen: View {
             .monospacedDigit()
             .foregroundStyle(Color.muted)
             .contentTransition(.numericText(value: Double(row.rank ?? 0)))
+            .accessibilityLabel(row.rank.map { "Rank \($0)" } ?? "")
     }
 
     private func points(_ row: LeaderboardRow) -> some View {

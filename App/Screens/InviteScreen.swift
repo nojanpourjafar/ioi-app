@@ -45,7 +45,8 @@ struct InviteScreen: View {
                         .accessibilityIdentifier("inviteCode")
                     Muted("Works once. Expires in 7 days.", font: .footnote)
                 }
-                .padding(.top, 32)
+                // Little enough that Close is whole on a small phone.
+                .padding(.top, 8)
             } else if error == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
             }
@@ -63,7 +64,7 @@ struct InviteScreen: View {
         .task {
             guard code == nil else { return }
             do { code = try await model.createInvite() } catch {
-                self.error = "Couldn't make a code. Check your connection."
+                self.error = "Couldn't make a code. Check your connection, close this and try again."
             }
         }
     }
@@ -78,6 +79,7 @@ struct InviteScreen: View {
                 .autocorrectionDisabled()
                 .focused($typing)
                 .field(failed: error != nil)
+                .accessibilityLabel("Friend's invite code")
                 .accessibilityIdentifier("codeField")
                 .onTapGesture { typing = true }
                 .padding(.top, 12)
@@ -109,7 +111,7 @@ struct InviteScreen: View {
             } catch BackendError.rejected {
                 error = "This invite can't be used."
             } catch {
-                self.error = "Couldn't reach \(appName). Try again."
+                self.error = "Couldn't connect. Check your connection and try again."
             }
             busy = false
         }

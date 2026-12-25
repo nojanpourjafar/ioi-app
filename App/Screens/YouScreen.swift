@@ -22,7 +22,7 @@ struct YouScreen: View {
                     Muted(model.braveWeeks == 1 ? "brave week" : "brave weeks")
                 }
                 .accessibilityElement(children: .combine)
-                Muted("A week with an approach. One empty week is fine, two in a row start over.", font: .footnote)
+                Muted("A week with an approach. One empty week is fine, two in a row reset it.", font: .footnote)
                 link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
                 VStack(alignment: .leading, spacing: 0) {
                     Heading("Only on your devices", font: .title)
@@ -34,8 +34,8 @@ struct YouScreen: View {
                 .padding(.top, 24)
                 VStack(alignment: .leading, spacing: 0) {
                     Heading("Friends can see", font: .title)
-                    Line { TwoLines(title: "Scores", detail: "Always, to accepted friends") }
-                    Line { TwoLines(title: "Posted recaps", detail: "Only the days you post") }
+                    Line { TwoLines(title: "Name, score and counts", detail: "By day, even if you don't post") }
+                    Line { TwoLines(title: "Posted recaps", detail: "Times, only for days you post") }
                 }
                 .padding(.top, 24)
                 VStack(spacing: 0) {
@@ -108,10 +108,7 @@ private struct EntriesScreen: View {
                             HStack(spacing: 12) {
                                 DayMarkShape(approached: entry.approached == .yes, late: isLate(entry))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text(entry.mark.clock).font(.title).monospacedDigit()
-                                        Text(entry.approached == .yes ? "Approached" : "IOI")
-                                    }
+                                    TimeAndWord(entry: entry)
                                     Muted(dayName(model.day(of: entry), today: model.today)
                                           + (isLate(entry) ? " · added late" : ""), font: .footnote)
                                 }
@@ -139,7 +136,7 @@ private struct ContactsScreen: View {
             Heading("Saved contacts")
             if saved.isEmpty { Text("None saved.").padding(.top, 12) }
             Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(saved, id: \.entry.id.raw) { item in
                     Line {
                         let kind = item.contact.kind == .instagram ? "Instagram" : "Number"
@@ -184,8 +181,10 @@ private struct SelfiesScreen: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in
                     VStack(alignment: .leading, spacing: 4) {
-                        SelfieThumbnail(url: model.selfieURL(entry))
-                        Muted("\(dayName(model.day(of: entry), today: model.today)) \(entry.mark.clock)", font: .footnote)
+                        let when = "\(dayName(model.day(of: entry), today: model.today)) \(entry.mark.clock)"
+                        // Spoken with its picture, so the pictures can be told apart.
+                        SelfieThumbnail(url: model.selfieURL(entry)).accessibilityValue(when)
+                        Muted(when, font: .footnote).accessibilityHidden(true)
                     }
                 }
             }
