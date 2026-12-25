@@ -44,7 +44,7 @@ final class AppTests: XCTestCase {
     }
 
     private func gone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForNonExistence(withTimeout: 30), "still there: \(element)", file: file, line: line)
+        XCTAssertTrue(element.waitForNonExistence(timeout: 30), "still there: \(element)", file: file, line: line)
     }
 
     private func back() {
