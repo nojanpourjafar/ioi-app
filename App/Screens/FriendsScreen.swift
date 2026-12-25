@@ -387,6 +387,7 @@ struct CardSheet: View {
 struct SafetySheet: View {
     @Environment(AppModel.self) var model
     @Environment(\.dismiss) var dismiss
+    @Environment(\.dynamicTypeSize) var textSize
     let person: Person
     @State var reporting = false
     @State var busy = false
@@ -417,7 +418,7 @@ struct SafetySheet: View {
             .padding(24)
         }
         .foregroundStyle(Color.ink)
-        .presentationDetents([.medium, .large])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationBackground(Color.surface)
         .disabled(busy)
         .onChange(of: reporting) { AccessibilityNotification.LayoutChanged().post() }
