@@ -23,7 +23,7 @@ Run the commands from the repository root, with the [Supabase CLI](https://supab
    sender only mails your own organisation's members, two an hour, and free projects cannot
    edit templates while using it.
 4. Under Authentication > Email Templates, set **both** "Confirm sign up" and "Magic link or OTP"
-   to the subject `Your Said Hello sign-in code` and the body of `templates/code.html`. The body must keep
+   to the subject `Your Eyes Met sign-in code` and the body of `templates/code.html`. The body must keep
    `{{ .Token }}`: the app asks for that code and has no link to follow.
 5. Under Authentication, in the email provider and sign-in settings, match `config.toml`:
    "Confirm email" on, code length 6, code expiry 600 seconds, anonymous sign-ins off.
