@@ -355,7 +355,9 @@ private struct AgeRangeButton: View {
     }
 
     private func band() async -> AgeBand? {
-        guard let response = try? await requestAgeRange(ageGates: 14, 18),
+        // The action isn't marked Sendable, but it is only used here.
+        nonisolated(unsafe) let request = requestAgeRange
+        guard let response = try? await request(ageGates: 14, 18),
               case .sharing(let range) = response else { return nil }
         if let lower = range.lowerBound {
             return lower >= 18 ? .adult : lower >= 14 ? .teen : .under14
