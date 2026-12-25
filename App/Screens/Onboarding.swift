@@ -18,6 +18,7 @@ struct Onboarding: View {
     /// False after "I have an account", which must not create one.
     @State var creating = true
     @State var page: LegalPage?
+    @State var deleting = false
 
     var body: some View {
         // One calm cross-fade between steps, forward or back.
@@ -50,6 +51,7 @@ struct Onboarding: View {
         .motion(model.isUnderAge, .easeOut(duration: 0.25))
         .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
         .sheet(item: $page) { LegalScreen(page: $0) }
+        .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
     }
 
     private var intro: some View {
@@ -117,6 +119,10 @@ struct Onboarding: View {
             Muted("\(appName) is for people 14 and older. \(kept)")
         } footer: {
             Button("Contact") { page = .contact }.buttonStyle(.app(.secondary))
+            // Held with an account: the You tab, where this normally is, is out of reach.
+            if !model.isUnderAge, case .ready = model.account {
+                Button("Delete account") { deleting = true }.buttonStyle(.app(.quiet))
+            }
         }
     }
 }

@@ -80,8 +80,7 @@ final class StubBackend: Backend {
     }
     func myAgeBand() async throws -> AgeBand? {
         try call("myAgeBand")
-        _ = try me()
-        return ageBand
+        return disputed.contains(try me()) ? nil : ageBand
     }
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         try call("createProfile \(name) \(birthDate)")
@@ -92,8 +91,11 @@ final class StubBackend: Backend {
     }
     /// What the server makes of a reported age range.
     var ageAgrees = true
+    /// Accounts whose range and birth date disagree.
+    var disputed: Set<UserID> = []
     func reportAgeBand(_ band: AgeBand) async throws -> Bool {
         try call("reportAgeBand \(band.rawValue)")
+        if ageAgrees { disputed.remove(try me()) } else { disputed.insert(try me()) }
         return ageAgrees
     }
     func upsert(_ entry: SharedIOI) async throws {

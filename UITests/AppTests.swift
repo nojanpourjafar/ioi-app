@@ -740,6 +740,8 @@ final class AppTests: XCTestCase {
         see(containing("Your entries are still on this iPhone."))
         XCTAssertFalse(app.buttons["Log an IOI"].exists)
         shot("age-held")
+        tap("Delete account")
+        see(app.buttons["Delete everything"])
     }
 
     func testSystemAgeDisagreeingTurnsFriendsOff() {

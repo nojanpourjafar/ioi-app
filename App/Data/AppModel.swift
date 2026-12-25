@@ -76,9 +76,9 @@ final class AppModel {
         saveIndex()
     }
 
-    /// By the birth date the server holds. False until it has said so once; kept for offline, and with the
+    /// By the birth date the server holds, unless the system said otherwise. False until it has said so once; kept for offline, and with the
     /// account's own files, so it goes when they do.
-    var isAdult: Bool { !hidden && state.profile != nil && state.adult == true }
+    var isAdult: Bool { !hidden && state.profile != nil && state.adult == true && index.systemMinor != true }
 
     var isUnderAge: Bool { index.underAge }
     var isUnderAgeAccountKept: Bool { index.underAgeAccount == true }
@@ -203,7 +203,7 @@ final class AppModel {
     /// Logs now, or at an earlier time.
     @discardableResult
     func log(at: Int? = nil) -> LogResult {
-        guard !hidden, load() else { return .unavailable }
+        guard !hidden, load(), !isAgeHeld else { return .unavailable }
         let now = device.now()
         let when = at ?? now
         guard when <= now, now - when <= editWindow else { return .outOfRange }
@@ -426,7 +426,7 @@ final class AppModel {
             }
         }
         // One that waited on the watch past its 48 hours has nothing left to finish.
-        if isNew && canEdit(entry) { device.notifyNewEntry(entry.id) }
+        if isNew && canEdit(entry) && !isAgeHeld { device.notifyNewEntry(entry.id) }
         kick()
         return saved
     }
@@ -441,7 +441,7 @@ final class AppModel {
     private func tellWidget() {
         // Unread files say nothing either way, so the widget keeps what it has.
         guard indexLoaded else { return }
-        guard index.signedIn else { return device.showOnWidget(nil) }
+        guard index.signedIn, !isAgeHeld else { return device.showOnWidget(nil) }
         guard loadedFolder == folder else { return }
         guard state.profile != nil else { return device.showOnWidget(nil) }
         let now = device.now()
@@ -512,15 +512,19 @@ final class AppModel {
         await refreshSocial()
     }
 
-    /// Only walk-by asks. A failed ask keeps the last answer.
+    /// A failed ask keeps the last answer.
     private func checkAge() async {
-        #if WALK_BY
         guard let user = me, state.profile != nil else { return }
-        do {
-            let adult = try await backend.myAgeBand() == .adult
-            guard me == user, state.adult != adult else { return }
-            change { $0.adult = adult }
-        } catch {}
+        let band: AgeBand?
+        do { band = try await backend.myAgeBand() } catch { return }
+        guard me == user, state.profile != nil else { return }
+        // With a profile, no group means a dispute, perhaps one another phone reported.
+        if (band == nil) != isAgeDisputed {
+            index.ageDisputed = band == nil ? user : nil
+            saveIndex()
+        }
+        #if WALK_BY
+        if state.adult != (band == .adult) { change { $0.adult = band == .adult } }
         #endif
     }
 
@@ -547,7 +551,8 @@ final class AppModel {
         saveIndex()
     }
 
-    /// The system puts this iPhone's person under 14: nothing is shown until it says otherwise. Entries stay.
+    /// The system puts this iPhone's person under 14: nothing is shown, logged here or sent until it says
+    /// otherwise. Entries stay, and the watch's are kept for then.
     var isAgeHeld: Bool { index.ageHeld == true }
     /// The system's range and the birth date disagree, so the server connects the account with nobody.
     var isAgeDisputed: Bool { me != nil && me == index.ageDisputed }
@@ -557,7 +562,14 @@ final class AppModel {
         // An unread index can't be saved, and would be overwritten.
         guard load() else { return }
         index.ageHeld = band == .under14 ? true : nil
+        index.systemMinor = band == .adult ? nil : true
         saveIndex()
+        tellWidget()
+        if isAgeHeld {
+            for entry in entries where canEdit(entry) { device.removeNotification(entry.id) }
+        } else {
+            kick()
+        }
         // Not sent when offline: it is asked and sent again at the next launch.
         guard let user = me, state.profile != nil,
               let agrees = try? await backend.reportAgeBand(band), me == user else { return }
@@ -847,7 +859,7 @@ final class AppModel {
     /// Sends what the server doesn't have. Returns when nothing more can be sent now.
     func upload() async {
         if let uploading { return await uploading.value }
-        if switching { return }
+        if switching || isAgeHeld { return }
         let task = Task {
             await send()
             uploading = nil
@@ -872,7 +884,7 @@ final class AppModel {
         // Answers are written 20 at a time: a lost one only means sending that entry again.
         var unsaved = 0
         defer { if unsaved > 0 { change { _ in } } }
-        while !saveFailed, !switching, me == user, await backend.currentUser() == user {
+        while !saveFailed, !switching, !isAgeHeld, me == user, await backend.currentUser() == user {
             guard let entry = Self.nextToSend(state, tried: tried), !switching, me == user else { break }
             tried[entry.id] = entry
             var refused = false

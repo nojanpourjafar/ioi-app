@@ -55,6 +55,8 @@ struct PhoneIndex: Codable {
     var underAgeAccount: Bool?
     /// The system's latest age range was under 14. Unlike `underAge`, a later answer lifts it.
     var ageHeld: Bool?
+    /// The system's latest age range was not an adult's.
+    var systemMinor: Bool?
     /// The account whose birth date the system's age range disagrees with.
     var ageDisputed: UserID?
     /// When an account was last deleted; older watch entries are dropped.

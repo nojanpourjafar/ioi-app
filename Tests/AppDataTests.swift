@@ -1467,8 +1467,10 @@ final class AppDataTests: XCTestCase {
         try await phone.signIn(model)
         let id = logged(model.log())
         await model.upload()
+        phone.backend.ageAgrees = false
         await model.systemAnswered(.under14)
         XCTAssertTrue(model.isAgeHeld)
+        XCTAssertTrue(model.isAgeDisputed)
         XCTAssertFalse(model.isUnderAge, "not the permanent refusal of a typed birth date")
         XCTAssertTrue(phone.backend.sent.contains("reportAgeBand under14"))
         // Still held after a relaunch with no connection, and nothing is gone.
@@ -1477,12 +1479,50 @@ final class AppDataTests: XCTestCase {
         XCTAssertTrue(again.isAgeHeld)
         XCTAssertEqual(again.entries.map(\.id), [id])
         phone.backend.networkDown = false
+        phone.backend.ageAgrees = true
         await again.systemAnswered(.adult)
         XCTAssertFalse(again.isAgeHeld)
         XCTAssertFalse(again.isAgeDisputed)
         XCTAssertEqual(again.entries.map(\.id), [id])
         XCTAssertEqual(phone.backend.user, UserID(raw: "alice"))
         XCTAssertFalse(phone.backend.sent.contains("deleteAccount"))
+    }
+
+    func testAHeldPhoneLogsAndSendsNothingUntilItIsLifted() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        XCTAssertNotNil(phone.device.widget)
+        await model.systemAnswered(.under14)
+        XCTAssertNil(phone.device.widget, "the widget shows nothing")
+        XCTAssertTrue(phone.device.unnotified.contains(id), "no reminder about an entry they can't open")
+        XCTAssertEqual(model.log(), .unavailable)
+        // One from the watch is kept, but not sent or announced.
+        phone.device.time += 3600
+        let watch = try phone.watchEntry("w1", at: phone.device.time)
+        let before = phone.backend.sent
+        model.receive(watch)
+        await model.upload()
+        XCTAssertEqual(model.entries.count, 2)
+        XCTAssertEqual(phone.backend.sent, before)
+        XCTAssertFalse(phone.device.notified.contains(IOIID(raw: "w1")))
+        await model.systemAnswered(.adult)
+        await model.upload()
+        XCTAssertNotNil(phone.device.widget)
+        XCTAssertEqual(model.sync.pending, 0)
+    }
+
+    func testANewPhoneLearnsOfADisagreementFromTheServer() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        phone.backend.disputed = [UserID(raw: "alice")]
+        try await phone.signIn(model)
+        await model.refresh()
+        XCTAssertTrue(model.isAgeDisputed)
+        phone.backend.disputed = []
+        await model.refresh()
+        XCTAssertFalse(model.isAgeDisputed)
     }
 
     func testAnUnderFourteenAnswerHoldsEvenWhenTheServerCannotBeTold() async throws {

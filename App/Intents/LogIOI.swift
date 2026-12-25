@@ -21,7 +21,7 @@ extension IntentReply {
     @MainActor
     static func log(into model: AppModel) async -> IntentReply {
         await model.resume()
-        guard case .ready = model.account else { return .notSignedIn }
+        guard case .ready = model.account, !model.isAgeHeld else { return .notSignedIn }
         switch model.log() {
         case .logged(let entry):
             guard model.sync.saveFailed else { return .logged }

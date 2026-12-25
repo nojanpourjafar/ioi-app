@@ -24,6 +24,10 @@ insert into private.birthdates (user_id, birth_date) values
 
 select pg_temp.login('1');
 select is(my_band(), '18+', 'an adult');
+select ok(not report_age_band('14-17'), 'the phone says otherwise');
+select is(my_band(), null, 'no group while they disagree');
+select ok(report_age_band('18+'), 'and back');
+select is(my_band(), '18+', 'an adult again');
 select pg_temp.login('2');
 select is(my_band(), '14-17', 'a teen');
 select pg_temp.login('3');
