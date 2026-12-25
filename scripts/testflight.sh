@@ -34,6 +34,12 @@ check_server() { # address, key
     die "SERVER_KEY looks like a placeholder, copy the whole publishable key"
 }
 
+# The company, address and dates in the app's legal pages are filled in by hand before release.
+check_legal() { # Legal.swift
+  [ -f "$1" ] || die "no legal pages at $1"
+  if grep -n '= "\[' "$1" >&2; then die "the legal pages still have placeholders, fill them in before a store build"; fi
+}
+
 archive() {
   local bundle=${BUNDLE_ID:-com.example.ioi}
   need BUILD_NUMBER
@@ -42,6 +48,7 @@ archive() {
   if [ "${STORE:-false}" = true ] || [ -n "${SERVER_URL:-}${SERVER_KEY:-}" ]; then
     check_server "${SERVER_URL:-}" "${SERVER_KEY:-}"
   fi
+  [ "${STORE:-false}" != true ] || check_legal "$here/../App/Screens/Legal.swift"
   if [ "${DRY_RUN:-false}" != true ]; then
     check_team
     [[ $bundle != com.example.* ]] || die "set the BUNDLE_ID variable to your own bundle ID"
@@ -178,8 +185,9 @@ PLIST
 
 case ${1:-} in
   archive) archive ;;
+  legal) check_legal "${2:?path to Legal.swift}" ;;
   sign) sign "${2:?path to the archive}" ;;
   check) check "${2:?path to the archive}" ;;
   upload) upload "${2:?path to the archive}" ;;
-  *) die "usage: testflight.sh archive | sign <archive> | check <archive> | upload <archive>" ;;
+  *) die "usage: testflight.sh archive | legal <Legal.swift> | sign <archive> | check <archive> | upload <archive>" ;;
 esac

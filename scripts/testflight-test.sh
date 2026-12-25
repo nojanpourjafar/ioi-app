@@ -69,6 +69,12 @@ for bad in sb_publishable_ sb_publishable_... sb_publishable_your_key_goes_here_
 done
 refuses "secret key" "$store"' SERVER_URL=$url SERVER_KEY=eyJhbGciOiJIUzI1NiJ9 bash "$script" archive'
 
+# Legal pages still to be filled in never reach the store.
+printf 'let companyName = "[COMPANY NAME]"\n' > "$tmp/Legal.swift"
+refuses "still have placeholders" 'bash "$script" legal "$tmp/Legal.swift"'
+printf 'let companyName = "A Company"\n' > "$tmp/Legal.swift"
+bash "$script" legal "$tmp/Legal.swift" || { echo "refused filled-in legal pages"; exit 1; }
+
 # The built app is checked too: the server it names, and no demo left in it once it names one.
 served() { # address, extra command run inside the app
   rm -rf "$tmp/served.xcarchive"
