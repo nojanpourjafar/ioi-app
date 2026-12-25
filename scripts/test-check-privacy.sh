@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # A minimal clean tree, so the test does not depend on what the repo currently holds.
 base=$tmp/base
-mkdir -p "$base/App" "$base/Watch" "$base/WatchWidget" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
+mkdir -p "$base/App" "$base/Shared" "$base/Watch" "$base/WatchWidget" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
 cp "$root/project.yml" "$base/"
 echo '// swift-tools-version: 6.0' > "$base/Packages/IOIBackend/Package.swift"
 printf '#if HEART_CATCH\nimport HealthKit\n#endif\n// import PhotosUI\n' > "$base/Watch/Gated.swift"

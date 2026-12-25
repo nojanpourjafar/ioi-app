@@ -57,12 +57,12 @@ else
 fi
 
 # 2. No photo-library access (saving from the share sheet, the add-only key, is allowed).
-report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Watch WatchWidget Packages)"
+report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Shared Watch WatchWidget Packages)"
 
 # 3. No HealthKit outside the development configuration.
 # The development build's own keys and entitlement live in Development/, which nothing else may use.
-report "HealthKit key or entitlement" "$(search '[Hh]ealth[Kk]it|NSHealth' project.yml; find App Watch WatchWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -exec grep -HniE 'healthkit|NSHealth' {} + || true)"
-report "HealthKit code outside #if HEART_CATCH" "$(find App Watch WatchWidget Packages -type f -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 awk '
+report "HealthKit key or entitlement" "$(search '[Hh]ealth[Kk]it|NSHealth' project.yml; find App Shared Watch WatchWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -exec grep -HniE 'healthkit|NSHealth' {} + || true)"
+report "HealthKit code outside #if HEART_CATCH" "$(find App Shared Watch WatchWidget Packages -type f -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 awk '
   FNR == 1 { depth = 0; open = 0 }
   { line = $0; sub(/\/\/.*/, "", line) }
   line ~ /^[ \t]*#if/ { depth++; gated[depth] = (line ~ /^[ \t]*#if +HEART_CATCH([ \t]*&&[^|]*)?[ \t]*$/); open += gated[depth]; next }
