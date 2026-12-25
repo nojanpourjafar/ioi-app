@@ -38,16 +38,16 @@ final class WatchTests: XCTestCase {
         add(attachment)
     }
 
+    /// Nothing can be logged until the iPhone has been heard from.
     func testFirstLaunch() {
-        launch("-firstLaunch")
-        XCTAssertTrue(app.staticTexts["Open the iPhone app once to sync."].exists)
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTest", "-firstLaunch"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Open the iPhone app once to sync."].waitForExistence(timeout: 30))
+        XCTAssertFalse(log.exists)
         XCTAssertFalse(app.staticTexts["count"].exists)
         screenshot("watch-first-launch")
-        log.tap()
-        expect("confirmation", "Logged")
-        tap("ok")
-        XCTAssertTrue(log.waitForExistence(timeout: 15))
-        XCTAssertFalse(app.staticTexts["Open the iPhone app once to sync."].exists)
     }
 
     func testHomeLogAndUndo() {
