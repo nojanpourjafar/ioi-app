@@ -296,7 +296,8 @@ private struct DetailScreen: View {
                     .padding(.leading, -2)
                 Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged at the time")")
                     .padding(.bottom, 16)
-                row("Approached", word(entry.approached), "Change", editable ? { follow(.approached) } : nil)
+                row("Approached", word(entry.approached), entry.approached == .unanswered ? "Answer" : "Change",
+                    editable ? { follow(.approached) } : nil)
                 if entry.approached == .yes {
                     let kind = contact.map { "\($0.kind == .instagram ? "Instagram" : "Number"), stays on this iPhone" }
                     row("Contact", kind ?? (entry.gotContact == .no ? "No" : "None saved"), contact == nil ? "Add" : "Edit",
@@ -339,7 +340,7 @@ private struct DetailScreen: View {
                 // "Add" and "Change" end on the same edge.
                 Button(action: action) { Text(verb).frame(minWidth: 44, alignment: .trailing) }
                     .buttonStyle(.app(.quiet, compact: true))
-                    .accessibilityLabel(title == "Approached" ? "Change approach answer" : "\(verb) \(title.lowercased())")
+                    .accessibilityLabel(title == "Approached" ? "\(verb) approach answer" : "\(verb) \(title.lowercased())")
             }
         }
     }
