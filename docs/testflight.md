@@ -8,23 +8,48 @@ You need an iPhone on iOS 18 or later and, for the watch part, watchOS 11 or lat
 
 ## 0. Try the dry run now (free)
 
-On GitHub: **Actions > TestFlight > Run workflow**, leave **Dry run** ticked, press the green button. It builds the whole thing without signing or uploading. Green means the app side is fine. You can do this before paying anyone. It passed on 25 December 2026.
+On GitHub: **Actions > TestFlight** (left sidebar) **> Run workflow**, leave **Dry run** ticked, press the green **Run workflow** button. It builds the whole thing without signing or uploading, in about 7 minutes. It can wait in the queue first if the app tests are running. Green means the app side is fine. You can do this before paying anyone. It passed on 25 December 2026.
+
+You'll collect these as you go. Only the first two are public.
+
+| Value | Looks like | Where you get it | Where it goes (step 5) |
+|---|---|---|---|
+| Bundle ID | `com.yourname.ioi` | you make it up, step 2 | variable `BUNDLE_ID` |
+| Team ID | 10 capitals and digits | [developer.apple.com/account](https://developer.apple.com/account) > **Membership details** | variable `APPLE_TEAM_ID` |
+| Key ID | capitals and digits | step 4, next to the key | secret `ASC_KEY_ID` |
+| Issuer ID | long, with dashes | step 4, top of the keys page | secret `ASC_ISSUER_ID` |
+| The key | a file ending `.p8` | step 4, one download | secret `ASC_KEY` |
 
 ## 1. Pay Apple
 
-The [Apple Developer Program](https://developer.apple.com/programs/enroll/) is 99 USD a year. You need an Apple Account with two-factor on. Easiest is the Apple Developer app on your iPhone, or the website.
+The [Apple Developer Program](https://developer.apple.com/programs/enroll/) is 99 USD a year. You need an Apple Account with two-factor authentication on, with your name, address and phone number up to date.
 
-- Use your **legal name** and **your own card**, or Apple asks for ID and it drags.
-- Apple gives no fixed wait. If there's no confirmation **24 hours** after paying, [contact them](https://developer.apple.com/contact/).
-- **Under 18?** (or under the age of majority where you live) [You can't enrol](https://developer.apple.com/help/account/membership/program-enrollment/). A parent or guardian has to enrol with their own name and card. It's their account: they accept the agreements, and they either do the steps below or sit with you.
+The easy way is the [Apple Developer app](https://developer.apple.com/help/account/membership/enrolling-in-the-app/) on your iPhone:
 
-When it's through, sign in at [App Store Connect](https://appstoreconnect.apple.com) and accept anything it asks you to.
+1. Install or update **Apple Developer** from the App Store. Use the same phone from start to finish.
+2. **Account** tab, sign in, **Enroll Now**, **Continue**.
+3. Type your **legal name** (it becomes the seller name on the App Store) and photograph your ID when asked.
+4. Choose **Individual**, agree to the licence, press **Subscribe**. Bought this way it renews every year until you cancel it in Settings.
+
+You can also [enrol on the web](https://developer.apple.com/programs/enroll/). Either way use **your own card**, or Apple asks for ID and it drags.
+
+- Apple gives no fixed wait. If there's no confirmation **24 hours** after paying, [contact them](https://developer.apple.com/contact/) with your Enrollment ID.
+- **Under 18?** (or under the age of majority where you live) [You can't enrol](https://developer.apple.com/help/account/membership/program-enrollment/). A parent or guardian has to enrol with their own name, ID and card. It's their account: they accept the agreements, and they either do the steps below or sit with you.
+
+When it's through, sign in at [App Store Connect](https://appstoreconnect.apple.com) and accept what it asks. Look in **Business** too: you [can't add an app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/) until the latest agreement there is signed.
 
 ## 2. Pick your bundle ID and register it
 
-A bundle ID is the app's permanent name inside Apple. Use something like `com.yourname.ioi`. You can't change it after the first upload.
+A bundle ID is the app's permanent name inside Apple. Use something like `com.yourname.ioi`: letters, numbers, dots and hyphens only. You can't change it after the first upload.
 
-At [Identifiers](https://developer.apple.com/account/resources/identifiers/list), press **+**, choose **App IDs**, then **App**, and register these three (swap in yours, type **Explicit**, no capabilities ticked):
+You need three. For each one, [Apple's steps](https://developer.apple.com/help/account/identifiers/register-an-app-id/) are:
+
+1. Open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and press **+**.
+2. Choose **App IDs**, **Continue**. Type **App**, **Continue**.
+3. **Description**: anything, say `IOI`, `IOI watch`, `IOI widget`. **Explicit**, and paste the bundle ID. Tick no capabilities.
+4. **Continue**, **Register**.
+
+Swap in yours:
 
 - `com.yourname.ioi`
 - `com.yourname.ioi.watchkitapp`
@@ -34,55 +59,76 @@ While you're there, note your **Team ID** (10 characters, on your [membership pa
 
 ## 3. Create the app in App Store Connect
 
-**Apps > + > New App** ([Apple's steps](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)). Platform **iOS** (the watch app comes with it), your language, the first bundle ID from above, and any SKU, say `ioi`.
+In [App Store Connect](https://appstoreconnect.apple.com): **Apps > + > New App** ([Apple's steps](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)).
 
-For the name, type **IOI**. Store names have to be unique, so if Apple says it's taken, type **IOI: Indicator of Interest**. The name under the icon stays IOI either way.
+| Field | Pick |
+|---|---|
+| Platforms | **iOS** (the watch app comes with it) |
+| Name | `IOI` |
+| Primary language | yours |
+| Bundle ID | your first one, `com.yourname.ioi` |
+| SKU | anything, say `ioi` |
+| User Access | **Full Access** |
+
+Press **Create**. Store names have to be unique, so if Apple says `IOI` is taken, type `IOI: Indicator of Interest`. The name under the icon stays IOI either way. Bundle ID missing from the list? Step 2 isn't finished.
 
 ## 4. Make the key
 
-This is how GitHub proves to Apple it's you.
+This is how GitHub proves to Apple it's you. ([Apple's steps](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/))
 
-1. **Users and Access > Integrations > App Store Connect API**. The first time, press **Request Access** (only the Account Holder can).
-2. **Team Keys > Generate API Key**. Name it `github`. Access: **Admin**.
-3. Download the `.p8` file. **You only get one chance.** Note the **Key ID** next to it and the **Issuer ID** at the top of the page.
+1. **Users and Access > Integrations**. It opens on **App Store Connect API**. The first time, press **Request Access**, tick the box, **Submit** (only the Account Holder can). Apple reviews requests one by one, so come back later if the next step isn't there yet.
+2. **Team Keys > Generate API Key** (or **+** if you already have one). Name it `github`. Access: **Admin**. **Generate**.
+3. Press **Download** to get the `.p8` file. **You only get one chance.** Note the **Key ID** next to it and the **Issuer ID** at the top of the page.
 
-Why Admin: signing happens in Apple's cloud, and lower roles [are widely reported](https://developer.apple.com/forums/thread/698117) to fail with "Cloud signing permission error". Admin can do nearly anything in your account, so treat that file like your password. If it ever leaks, revoke it on the same page.
+Why Admin: signing happens in Apple's cloud with [certificates Apple keeps](https://developer.apple.com/help/account/certificates/cloud-managed-certificates/), and lower roles [are widely reported](https://developer.apple.com/forums/thread/698117) to fail with "Cloud signing permission error". Admin can do nearly anything in your account, so treat that file like your password. If it ever leaks, revoke it on the same page.
 
 ## 5. Set up GitHub
 
-All of this is on the repository's page, under **Settings**. **Never paste the key or its IDs into a chat, an issue or a file in the repository.**
+All of this is on the repository's page, under **Settings**, and you can do the first two parts while you wait for Apple. **Never paste the key or its IDs into a chat, an issue or a file in the repository.**
 
 The repository is public and other people can write to it, so do the first two parts **before** adding secrets.
 
 ### Lock main
 
-**Rules > Rulesets > New branch ruleset.** Name it `main`, enforcement **Active**, add **Repository admin** to the bypass list, target **the default branch**, and tick **Restrict updates**, **Restrict deletions** and **Block force pushes**.
+[**Rules > Rulesets**](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository) **> New ruleset > New branch ruleset**.
 
-Now only you can change `main`. Everyone else works on their own branch and opens a pull request, and you merge it.
+1. Name `main`, **Enforcement status**: **Active**.
+2. **Bypass list > Add bypass**: **Repository admin**.
+3. **Target branches > Add a target > Include default branch**.
+4. Tick **Restrict updates**, **Restrict deletions** and **Block force pushes**.
+5. Press **Create**.
+
+Now only you can change `main`. Everyone else works on their own branch and opens a pull request, and you merge it. When you do, GitHub may ask you to confirm you're bypassing the rule.
 
 ### Make the protected environment
 
-**Environments > New environment**, called exactly `testflight`.
+[**Environments**](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) **> New environment**, called exactly `testflight`, **Configure environment**.
 
-- **Required reviewers**: tick it and add yourself. Leave **Prevent self-review** off, or you can't approve your own run.
-- **Deployment branches and tags**: **Selected branches and tags**, add one rule, branch `main`.
-- Untick **Allow administrators to bypass configured protection rules**.
+- **Required reviewers**: tick it and add yourself. Leave **Prevent self-review** off, or you can't approve your own run. Press **Save protection rules**.
+- **Deployment branches and tags**: **Selected branches and tags**, **Add deployment branch or tag rule**, branch `main`.
+- Untick **Allow administrators to bypass configured protection rules** and save again.
 
 ### Add the three secrets, inside that environment
 
-Under **Environment secrets** on the same page. Not the repository secrets page: those can be read from any branch.
+On the same page, under **Environment secrets**, press **Add secret** three times. Not the repository secrets page: those can be read from any branch.
 
 | Name | What goes in it |
 |---|---|
 | `ASC_KEY_ID` | the Key ID |
 | `ASC_ISSUER_ID` | the Issuer ID |
-| `ASC_KEY` | open the `.p8` file in TextEdit and paste all of it, BEGIN and END lines too |
+| `ASC_KEY` | all of the `.p8` file, BEGIN and END lines too |
 
-Then put the `.p8` somewhere safe (a password manager is good) and delete it from Downloads.
+To copy the file, run this in Terminal with your Key ID in place of `KEYID` (it's in the file's name), then paste into GitHub:
 
-### Add the variables
+```sh
+pbcopy < ~/Downloads/AuthKey_KEYID.p8
+```
 
-**Secrets and variables > Actions > Variables > New repository variable.** These aren't secret.
+Then put the `.p8` somewhere safe (a password manager is good), delete it from Downloads and copy something else so it leaves the clipboard.
+
+### Add the two variables
+
+**Secrets and variables > Actions >** the **Variables** tab **> New repository variable**, then **Add variable**. These aren't secret.
 
 | Name | What goes in it |
 |---|---|
@@ -97,20 +143,21 @@ The one thing left to you: **don't approve a run or merge a change you don't und
 
 ## 6. Press the button
 
-1. **Actions > TestFlight > Run workflow**, branch `main`, **untick Dry run**.
-2. Wait for the build. Then the run says it's waiting for you.
-3. Check the summary (commit, bundle ID, server, build number). Anyone with write access can change the variables, so make sure **Server** is your own project's address. Then **Review deployments > testflight > Approve and deploy**.
+1. **Actions > TestFlight > Run workflow**, branch `main`, **untick Dry run**, **Run workflow**.
+2. Wait for the **build** job, about 7 minutes. Then the run says it's waiting for review.
+3. Open the run and read its summary (commit, bundle ID, server, build number). Anyone with write access can change the variables, so make sure **Server** says "none, demo data" or is your own project's address. Then **Review deployments**, tick **testflight**, [**Approve and deploy**](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments). Do it within **5 days**, because the built app is only kept that long.
 
-Green means Apple has it. Apple then processes it, usually for a few minutes, sometimes much longer. Watch the **TestFlight** tab in App Store Connect and your email. Build numbers go up on their own.
+Green means Apple has it. Apple then processes it and emails you when it's done. Watch the **TestFlight** tab in App Store Connect. Build numbers go up on their own.
 
 ## 7. Install it
 
-1. In App Store Connect: your app > **TestFlight** > **+** next to **Internal Testing**, make a group (leave automatic distribution on), and add yourself. Internal testing doesn't wait for App Review.
-2. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), sign in, open the invite email, tap **View in TestFlight**, then **Install**.
-3. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
-4. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button.
+1. In [App Store Connect](https://appstoreconnect.apple.com): **Apps >** your app **> TestFlight**, then **+** next to **Internal Testing** ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)). Name the group, tick **Enable automatic distribution**, **Create**.
+2. In the group, **Invite Testers**, tick yourself, **Add**. Internal testing doesn't wait for App Review. If the group shows no build once processing is done, add it there with **+** next to Builds.
+3. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), open the invite email, tap **View in TestFlight**, then **Install**.
+4. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
+5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button.
 
-**It's running on fake data.** No server is connected yet, so nothing leaves your phone and friends are made up. Sign up with any made-up email (the app shows you the code), or use `alex@example.com` with `123456` for an account with a week of history. The age check goes by the birthday you type.
+**It's running on fake data.** No server is connected yet, so nothing leaves your phone and friends are made up. Tap **Set up IOI** and make up an email (the app shows you the code), or tap **I have an account** and use `alex@example.com` with `123456` for an account with a week of history. It forgets your sign-in when the app is fully closed. The age check goes by the birthday you type.
 
 When you have a server ([here's how](../supabase/README.md)), add variables `SERVER_URL` and `SERVER_KEY` (the **publishable** key, never the secret one: variables show up in the public log) and run the workflow again.
 
@@ -118,11 +165,11 @@ A build lasts **90 days**. After that, run the workflow again and update in Test
 
 ## 8. Invite Noah
 
-1. **Users and Access > +**, his Apple Account email, role **Marketing** (it can't touch your signing), limited to this app.
-2. He accepts the email.
-3. Back in your internal group, **Invite Testers** and tick him.
+1. **Users and Access**, under **People** press **+** ([Apple's steps](https://developer.apple.com/help/app-store-connect/manage-your-team/add-and-edit-users)). Their name and email, role **Marketing** (it can't touch your signing), **Next**, pick only this app, **Invite**.
+2. They accept the email within **3 days**, or you send it again.
+3. Back in your internal group, **Invite Testers**, tick them, **Add**.
 
-([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).) If Apple won't let you add him that way, use **External Testing** with his email. The first external build waits for Apple's beta review.
+If they don't show up in that list, use **External Testing** instead ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)): **+** next to it to make a group, **Add Builds**, fill in the test information (under sign-in, give `alex@example.com` and `123456` while it's on fake data), **Submit Review**, then **+** next to Testers with their email. The first external build waits for Apple's beta review.
 
 ## Later: Apple's age range (needs the paid account)
 
@@ -146,20 +193,29 @@ If you also build from Xcode with a free Apple Account and signing now fails on 
 
 ## When it goes wrong
 
-Open the red run, then the red step.
+Open the red run, then the red job and its red step. If the build itself failed to compile, the run's summary page lists the errors too.
 
-| It says | Do this |
+| It says or does | Do this |
 |---|---|
-| `APPLE_TEAM_ID is not set`, or asks for your own bundle ID | Add the variables in step 5. |
-| `ASC_KEY is not set` | The secrets aren't in the `testflight` environment, or a name is misspelled. |
+| `APPLE_TEAM_ID is not set`, or `set the BUNDLE_ID variable` | Add the variables in step 5. |
+| `APPLE_TEAM_ID should be 10 capital letters and digits` | Copy it again from the membership page, with no spaces. |
+| `BUNDLE_ID is not a bundle ID` | No spaces, quotes or underscores. Something like `com.yourname.ioi`. |
+| `SERVER_KEY is not the publishable key` | Use the `sb_publishable_...` one. If you pasted a secret key, replace it in Supabase too. |
+| Both jobs are skipped | You ran it from a branch other than `main`. |
+| The upload job is skipped | **Dry run** was still ticked. |
+| It uploaded without asking you, or `ASC_KEY is not set` | The `testflight` environment or its protection is missing, or a secret is misspelled or saved outside it. Redo step 5. |
+| `ASC_ISSUER_ID is not set` | Same place: add that secret. |
+| `ASC_KEY_ID should only be capital letters and digits` | Just the Key ID, not the file name. |
 | `ASC_KEY should be the whole .p8 file` | Paste it again, with the BEGIN and END lines. |
 | `Cloud signing permission error` | The key isn't Admin. Roles can't be edited: revoke it, make a new one, replace all three secrets. |
 | Authentication failed, or 401 | Wrong Key ID or Issuer ID, or the key was revoked. |
-| Something about an agreement or license | Sign in to App Store Connect and the developer website and accept it. |
+| Something about an agreement or license | Sign in to App Store Connect (look in **Business**) and the developer website and accept it. |
 | No suitable application record | Step 3 isn't done, or `BUNDLE_ID` doesn't match it. |
 | No profiles for, or an identifier is not available | Check all three IDs in step 2. An ID someone else owns means picking another. |
+| The upload job can't download `unsigned-archive` | You approved after 5 days. Press **Run workflow** again. |
 | Build version already used | Press **Run workflow** again for a new number. |
 | Branch is not allowed to deploy | Run it from `main`. |
+| The build job fails while compiling | The code on `main` is broken. Fix that first, then run again. |
 | Upload is green but no build appears | Give it an hour and check your email. Apple mails the reason if it rejects one. |
 
 Anything else: copy the lines with `error:` and ask for help. Read them first, and don't include keys or IDs.
