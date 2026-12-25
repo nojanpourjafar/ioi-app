@@ -245,6 +245,8 @@ final class AppTests: XCTestCase {
         tap("Send code")
         tap("Set up a new account")
         see(text("When were you born?"))
+        tap("Back")
+        tap("Set up IOI")
         shot("onboarding-birth")
         enterBirthDate(year: "2010")
         see(text("Before you join"))

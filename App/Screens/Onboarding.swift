@@ -29,7 +29,7 @@ struct Onboarding: View {
                 } else {
                     switch step {
                     case .intro: intro
-                    case .birth: BirthDateStep { birthDate = $0; step = .consent }
+                    case .birth: BirthDateStep(back: { step = .intro }) { birthDate = $0; step = .consent }
                     case .consent: ConsentStep(open: { page = $0 }) {
                         // Someone who already verified their email only lacks a profile.
                         step = model.account == .needsProfile ? .name : .email
@@ -153,6 +153,7 @@ private struct ExampleDay: View {
 
 private struct BirthDateStep: View {
     @Environment(AppModel.self) private var model
+    let back: () -> Void
     let next: (String) -> Void
     @State private var day = 0
     @State private var month = 0
@@ -179,6 +180,8 @@ private struct BirthDateStep: View {
             Button("Continue", action: check)
                 .buttonStyle(.app())
                 .disabled(day == 0 || month == 0 || year == 0)
+            // For someone who already has an account. Once signed in there is nothing to go back to.
+            if model.account == .signedOut { Button("Back", action: back).buttonStyle(.app(.quiet)) }
         }
     }
 
