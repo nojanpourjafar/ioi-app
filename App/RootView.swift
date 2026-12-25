@@ -61,6 +61,8 @@ private struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @State private var tab = Tab.today
     @State private var route: Route?
+    /// Bumped to take You back to its first screen.
+    @State private var youRoot = 0
     @State private var taps = ReactionTaps()
 
     var body: some View {
@@ -72,7 +74,7 @@ private struct MainTabs: View {
                     case .today: TodayScreen { route = $0 }
                     case .friends: FriendsScreen(taps: taps)
                     case .board: BoardScreen()
-                    case .you: YouScreen { route = $0 }
+                    case .you: YouScreen { route = $0 }.id(youRoot)
                     }
                 }
                 .transition(.opacity)
@@ -102,7 +104,10 @@ private struct MainTabs: View {
             Rectangle().fill(Color.divider).frame(height: 1)
             HStack(spacing: 0) {
                 ForEach(Tab.allCases, id: \.self) { item in
-                    Button { tab = item } label: {
+                    Button {
+                        if item == .you && tab == .you { youRoot += 1 }
+                        tab = item
+                    } label: {
                         Text(item.rawValue)
                             .font(item == tab ? .footnote.bold() : .footnote)
                             .foregroundStyle(item == tab ? Color.ink : Color.muted)
