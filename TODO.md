@@ -6,12 +6,7 @@ Shared list. Take a line by putting your name on it and pushing. Done? Delete th
 
 ## Being worked on
 
-- [ ] Asking for the iPhone's age range again after sign-up (Nojan, on `next`)
-- [ ] Walk-by in the Development build, from Noah's `walk-by` branch (Nojan, on `next`)
-- [ ] Stop a changed app from picking walk-by's colour and word (Nojan)
-- [ ] The small weekly dare for two friends, from the `cards` branch (Nojan)
-- [ ] Keep the made-up demo people out of the App Store build (Nojan)
-- [ ] Faster Today and You screens, and more screen tests (Nojan)
+- [ ] Bug hunt and polish across every screen, the Watch, the server and the builds (Nojan, on `next`)
 
 ## Up for grabs
 
