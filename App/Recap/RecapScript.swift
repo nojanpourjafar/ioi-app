@@ -90,13 +90,14 @@ struct RecapScript: Sendable {
     var approaches: Int { beats.filter(\.approached).count }
     /// Set when this plays a week instead of a day. It then has no beats.
     var week: RecapWeek? = nil
+    /// Set for a day with nothing on it. It has no beats either.
+    var quiet: RecapQuiet? = nil
 
     /// Nil when there is nothing to play.
     init?(entries: [RecapEntry], date: String, name: String) {
         if entries.isEmpty { return nil }
         var beats = entries.map { entry in
-            let seconds = (entry.occurredAt + entry.utcOffset - 4 * 3600) % 86400
-            return Beat(id: entry.id, hour: Double((seconds + 86400) % 86400) / 3600,
+            Beat(id: entry.id, hour: Self.hour(of: entry),
                         approached: entry.approached, late: entry.late)
         }.sorted { $0.hour < $1.hour }
         let unit = min(1.8, 8.4 / beats.reduce(0) { $0 + ($1.approached ? 1.5 : 1) })
@@ -140,6 +141,7 @@ struct RecapScript: Sendable {
     /// The one VoiceOver sentence.
     var summary: String {
         if let week { return weekSummary(week) }
+        if quiet != nil { return "Recap: a quiet one." }
         let n = beats.count, a = approaches
         let approached = a > 0 ? Self.many(a, "approach", "approaches") + ", " : ""
         return "Recap: \(Self.many(n, "IOI")), \(approached)\(Self.many(n + 3 * a, "point"))."
@@ -150,6 +152,7 @@ struct RecapScript: Sendable {
     /// - Parameter exporting: the shared file, which never has a place for a selfie.
     func frame(at t: Double, exporting: Bool = false, reduceMotion rm: Bool = false) -> RecapFrame {
         if let week { return weekFrame(week, at: t, reduceMotion: rm) }
+        if let quiet { return quietFrame(quiet, at: t, reduceMotion: rm) }
         let n = beats.count, a = approaches, pull = self.pull
         func ease(_ x: Double, _ d: Double, _ curve: (Double) -> Double = Self.out) -> Double {
             rm ? (x >= 0 ? 1 : 0) : curve(Self.ramp(x, d))
@@ -362,6 +365,12 @@ struct RecapScript: Sendable {
             limit = x[i] - 20
         }
         return x
+    }
+
+    /// Hours since 04:00 local, when a day starts.
+    static func hour(of entry: RecapEntry) -> Double {
+        let seconds = (entry.occurredAt + entry.utcOffset - 4 * 3600) % 86400
+        return Double((seconds + 86400) % 86400) / 3600
     }
 
     static func ramp(_ x: Double, _ d: Double) -> Double { min(1, max(0, x / d)) }

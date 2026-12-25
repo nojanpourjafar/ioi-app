@@ -21,6 +21,7 @@ struct RecapPlayer: View {
     @State private var finished = false
     /// The last mark that landed during playback, for its haptic. Zero is none.
     @State private var landed = 0
+    @State private var sound: RecapSound?
 
     /// - Parameters:
     ///   - selfies: the user's own, by entry. Shown here only, never exported.
@@ -45,13 +46,13 @@ struct RecapPlayer: View {
                 RecapFrameView(state: script.frame(at: t, reduceMotion: reduceMotion), top: 44, foot: foot,
                                selfies: Dictionary(uniqueKeysWithValues: selfies.map { ($0.key.raw, $0.value) }))
                     .contentShape(Rectangle())
-                    .onTapGesture { finished = true }
+                    .onTapGesture { skip() }
                     .accessibilityElement()
                     .accessibilityLabel(script.summary)
                     .accessibilityValue("\(script.name), \(script.date)")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint(finished ? "" : "Skips to the end.")
-                    .accessibilityAction { finished = true }
+                    .accessibilityAction { skip() }
                 // Laid out from the start so the canvas can be sized around them.
                 buttons
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 + 8 }
@@ -68,11 +69,11 @@ struct RecapPlayer: View {
         .statusBarHidden()
         .gesture(DragGesture(minimumDistance: 24).onEnded { drag in
             if drag.translation.height > 80 && drag.translation.height > abs(drag.translation.width) {
-                onClose()
+                close()
             }
         })
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { onClose() }
+        .accessibilityAction(.escape) { close() }
         .sensoryFeedback(trigger: landed) { _, new in
             guard new > 0 else { return nil }
             return .impact(weight: script.beats[new - 1].approached ? .medium : .light)
@@ -80,14 +81,24 @@ struct RecapPlayer: View {
         .onAppear {
             // Reduce Motion and VoiceOver open on the end card. Otherwise the film waits for the
             // cover to finish sliding up, so its first move is seen.
-            if reduceMotion || voiceOver { finished = true } else { play(after: 0.3) }
+            sound = RecapSound(script, reduceMotion: reduceMotion)
+            if reduceMotion || voiceOver {
+                finished = true
+                // Only the closing chord, and nothing over VoiceOver.
+                if !voiceOver { sound?.play(from: script.resolveTime(reduceMotion: reduceMotion)) }
+            } else {
+                play(after: 0.3)
+            }
         }
+        .onDisappear { sound?.stop() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 paused = paused ?? .now
+                sound?.stop()
             } else if let since = paused {
                 start = start?.addingTimeInterval(Date.now.timeIntervalSince(since))
                 paused = nil
+                if !finished, let start { sound?.play(from: Date.now.timeIntervalSince(start)) }
             }
         }
         .task(id: paused == nil ? start : nil) {
@@ -102,9 +113,23 @@ struct RecapPlayer: View {
         finished = false
         paused = nil
         start = Date.now + wait
+        sound?.play(from: -wait)
     }
 
-    /// Only ever shown on the lit end card, so they are drawn in base colour.
+    private func skip() {
+        if finished { return }
+        finished = true
+        sound?.play(from: script.resolveTime(reduceMotion: reduceMotion))
+    }
+
+    private func close() {
+        sound?.stop()
+        onClose()
+    }
+
+    /// On the lit end card they are drawn in base colour; the quiet card is dark, so there in ink.
+    private var colour: Color { script.quiet == nil ? RecapTheme.base : RecapTheme.ink }
+
     private var buttons: some View {
         VStack(spacing: 12) {
             if let onPost {
@@ -123,11 +148,14 @@ struct RecapPlayer: View {
     }
 
     @ViewBuilder private var row: some View {
-        button("Replay", oneLine: true) { play() }
+        // A quiet card is still: there is nothing to replay.
+        if script.quiet == nil {
+            button("Replay", oneLine: true) { play() }
+        }
         if let onShare {
             button(shareTitle, oneLine: true) { onShare() }
         }
-        button("Close", oneLine: true) { onClose() }
+        button("Close", oneLine: true) { close() }
     }
 
     private func button(_ title: String, filled: Bool = false, oneLine: Bool = false,
@@ -139,13 +167,13 @@ struct RecapPlayer: View {
                 .fixedSize(horizontal: oneLine, vertical: false)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .foregroundStyle(filled ? RecapTheme.ink : RecapTheme.base)
+                .foregroundStyle(filled ? RecapTheme.ink : colour)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: RecapTheme.radius)
                     if filled {
                         shape.fill(RecapTheme.base)
                     } else {
-                        shape.strokeBorder(RecapTheme.base, lineWidth: 1)
+                        shape.strokeBorder(colour, lineWidth: 1)
                     }
                 }
                 .contentShape(Rectangle())

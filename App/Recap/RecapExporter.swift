@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 import UIKit
 
-/// Writes the recap to a silent 1080 x 1920, 30 fps H.264 file, or its last frame to a PNG.
+/// Writes the recap to a 1080 x 1920, 30 fps H.264 file with its tune, or its last frame to a PNG.
 /// It takes only a `RecapScript`, which cannot hold a selfie, contact or heart rate.
 enum RecapExporter {
     static let width = 1080, height = 1920, framesPerSecond = 30
@@ -40,9 +40,10 @@ enum RecapExporter {
         let url = try freshFile("IOI recap.mp4")
         let renderer = makeRenderer(script, at: 0)
         do {
-            let movie = try Movie(url: url)
+            let movie = try Movie(url: url, sound: !script.notes().isEmpty)
             let count = Int((script.total * Double(framesPerSecond)).rounded())
             do {
+                try await movie.addSound(of: script)
                 var still: CGImage?
                 for index in 0..<count {
                     try Task.checkCancellation()
@@ -115,8 +116,9 @@ private actor Movie {
     private let writer: AVAssetWriter
     private let input: AVAssetWriterInput
     private let adaptor: AVAssetWriterInputPixelBufferAdaptor
+    private let audio: AVAssetWriterInput?
 
-    init(url: URL) throws {
+    init(url: URL, sound: Bool) throws {
         writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
@@ -136,15 +138,67 @@ private actor Movie {
         ])
         guard writer.canAdd(input) else { throw RecapExporter.Failure(reason: "video settings") }
         writer.add(input)
+        audio = sound ? AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: RecapScript.sampleRate,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderBitRateKey: 96_000,
+        ]) : nil
+        if let audio {
+            audio.expectsMediaDataInRealTime = false
+            guard writer.canAdd(audio) else { throw RecapExporter.Failure(reason: "audio settings") }
+            writer.add(audio)
+        }
         guard writer.startWriting() else { throw writer.error ?? RecapExporter.Failure(reason: "start") }
         writer.startSession(atSourceTime: .zero)
     }
 
-    func append(_ image: CGImage, frame: Int) async throws {
+    /// The whole tune in one piece, ahead of the picture, so the writer never waits on it.
+    func addSound(of script: RecapScript) async throws {
+        guard let audio else { return }
+        let sound = try buffer(script.soundtrack())
+        try await ready(audio)
+        guard audio.append(sound) else { throw writer.error ?? RecapExporter.Failure(reason: "append audio") }
+        audio.markAsFinished()
+    }
+
+    private func ready(_ input: AVAssetWriterInput) async throws {
         while !input.isReadyForMoreMediaData {
             guard writer.status == .writing else { throw writer.error ?? RecapExporter.Failure(reason: "writing") }
             try await Task.sleep(for: .milliseconds(5))
         }
+    }
+
+    private func buffer(_ samples: [Int16]) throws -> CMSampleBuffer {
+        var description = AudioStreamBasicDescription(
+            mSampleRate: Double(RecapScript.sampleRate), mFormatID: kAudioFormatLinearPCM,
+            mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+            mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2,
+            mChannelsPerFrame: 1, mBitsPerChannel: 16, mReserved: 0)
+        var format: CMAudioFormatDescription?
+        CMAudioFormatDescriptionCreate(allocator: nil, asbd: &description, layoutSize: 0, layout: nil,
+                                       magicCookieSize: 0, magicCookie: nil, extensions: nil,
+                                       formatDescriptionOut: &format)
+        let length = samples.count * 2
+        var block: CMBlockBuffer?
+        CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: length, blockAllocator: nil,
+                                           customBlockSource: nil, offsetToData: 0, dataLength: length,
+                                           flags: kCMBlockBufferAssureMemoryNowFlag, blockBufferOut: &block)
+        guard let format, let block else { throw RecapExporter.Failure(reason: "audio buffer") }
+        let copied = samples.withUnsafeBytes {
+            CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block,
+                                          offsetIntoDestination: 0, dataLength: length)
+        }
+        var made: CMSampleBuffer?
+        CMAudioSampleBufferCreateReadyWithPacketDescriptions(
+            allocator: nil, dataBuffer: block, formatDescription: format, sampleCount: samples.count,
+            presentationTimeStamp: .zero, packetDescriptions: nil, sampleBufferOut: &made)
+        guard copied == kCMBlockBufferNoErr, let made else { throw RecapExporter.Failure(reason: "audio buffer") }
+        return made
+    }
+
+    func append(_ image: CGImage, frame: Int) async throws {
+        try await ready(input)
         guard let pool = adaptor.pixelBufferPool else { throw RecapExporter.Failure(reason: "no buffer pool") }
         var made: CVPixelBuffer?
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &made)

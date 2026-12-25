@@ -32,11 +32,11 @@ struct RecapCover: View {
     @State var message: String?
 
     var body: some View {
-        if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) {
-            // A week's file is only ever my own, whatever is on screen.
-            let file: RecapScript? = week == nil ? script : week?.export
+        if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) ?? quiet {
+            // A week's file is only ever my own, whatever is on screen. A quiet card isn't posted or shared.
+            let file: RecapScript? = week != nil ? week?.export : script.quiet == nil ? script : nil
             RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
-                        onPost: week == nil ? { post() } : nil,
+                        onPost: week == nil && script.quiet == nil ? { post() } : nil,
                         onShare: file.map { file in { share(file) } },
                         shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
                         onClose: { exporting?.cancel(); close() })
@@ -66,6 +66,11 @@ struct RecapCover: View {
         }
         .accessibilityAddTraits(.isModal)
         .onAppear { AccessibilityNotification.ScreenChanged().post() }
+    }
+
+    /// Only a day that is over can be a quiet one.
+    private var quiet: RecapScript? {
+        day < model.today ? RecapScript(quiet: day, name: name, mine: model.entries.compactMap(\.shared)) : nil
     }
 
     private var name: String {

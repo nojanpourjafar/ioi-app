@@ -8,13 +8,20 @@ extension RecapScript {
     ///   - day: that day's number (`dayNumber(at:utcOffset:)`).
     ///   - name: the person's display name.
     init?(entries: [SharedIOI], day: Int, name: String) {
+        self.init(entries: entries.map { RecapEntry($0) }, date: Self.date(of: day), name: name)
+    }
+
+    /// The card for a day with nothing on it. `mine` is my own entries, any days.
+    init(quiet day: Int, name: String, mine: [SharedIOI]) {
+        self.init(quiet: day, date: Self.date(of: day), name: name, mine: mine.map(RecapDated.init))
+    }
+
+    private static func date(of day: Int) -> String {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = TimeZone(secondsFromGMT: 0)
         format.dateFormat = "EEE d MMM"
-        self.init(entries: entries.map { RecapEntry($0) },
-                  date: format.string(from: Date(timeIntervalSince1970: Double(day) * 86400)),
-                  name: name)
+        return format.string(from: Date(timeIntervalSince1970: Double(day) * 86400))
     }
 }
 
@@ -39,9 +46,7 @@ struct WeekReplay: Identifiable {
         let date = [monday, monday + 6]
             .map { format.string(from: Date(timeIntervalSince1970: Double($0) * 86400)) }
             .joined(separator: " – ")
-        let own = mine.map {
-            RecapDated(day: dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset), entry: RecapEntry($0))
-        }
+        let own = mine.map(RecapDated.init)
         let others = Dictionary(grouping: feed, by: \.owner.id).map { id, recaps in
             RecapPerson(id: id.raw, name: recaps[0].owner.name, entries: recaps.flatMap { recap in
                 recap.entries.map { RecapDated(day: recap.day, entry: RecapEntry($0)) }
@@ -51,6 +56,12 @@ struct WeekReplay: Identifiable {
                                        blocked: Set(blocked.map(\.raw))) else { return nil }
         self.screen = screen
         export = RecapScript(week: monday, date: date, name: name, mine: own)
+    }
+}
+
+extension RecapDated {
+    init(_ shared: SharedIOI) {
+        self.init(day: dayNumber(at: shared.occurredAt, utcOffset: shared.utcOffset), entry: RecapEntry(shared))
     }
 }
 

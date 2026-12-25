@@ -87,7 +87,7 @@ final class RecapExportTests: XCTestCase {
         let url = try await RecapExporter.video(RecapDays.script(day))
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
-        XCTAssertEqual(duration.seconds, seconds, accuracy: 0.001)
+        XCTAssertEqual(duration.seconds, seconds, accuracy: 0.05)
         let video = try await asset.loadTracks(withMediaType: .video)
         let track = try XCTUnwrap(video.first)
         let (size, rate, formats) = try await track.load(.naturalSize, .nominalFrameRate, .formatDescriptions)
@@ -95,7 +95,12 @@ final class RecapExportTests: XCTestCase {
         XCTAssertEqual(rate, 30, accuracy: 0.01)
         XCTAssertEqual(formats.first?.mediaSubType, .h264)
         let audio = try await asset.loadTracks(withMediaType: .audio)
-        XCTAssertTrue(audio.isEmpty)
+        XCTAssertEqual(audio.count, 1)
+        // The tune runs as long as the picture; AAC is allowed a little padding.
+        let sound = try await XCTUnwrap(audio.first).load(.timeRange)
+        XCTAssertEqual(sound.duration.seconds, seconds, accuracy: 0.05)
+        let picture = try await track.load(.timeRange)
+        XCTAssertEqual(picture.duration.seconds, seconds, accuracy: 0.001)
 
         let generator = AVAssetImageGenerator(asset: asset)
         let last = try await generator.image(at: CMTime(seconds: seconds - 0.1, preferredTimescale: 600)).image

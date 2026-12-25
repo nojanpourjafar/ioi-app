@@ -170,7 +170,8 @@ struct TodayScreen: View {
 
     @ViewBuilder private func playButton(_ today: [Entry]) -> some View {
         let day = recapDay(today)
-        if !model.recap(day: day).isEmpty {
+        // A past day with nothing on it opens as a quiet card, once there is something before it.
+        if !model.recap(day: day).isEmpty || model.entries.contains(where: { model.day(of: $0) < day }) {
             Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(day)) }
                 .buttonStyle(.app(.secondary))
         }

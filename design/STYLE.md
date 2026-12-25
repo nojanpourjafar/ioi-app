@@ -69,7 +69,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 
 **Rules**
 - `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function.
-- Canvas 393 x 699 points (9:16). In the app, scale to width, place it 44 pt down, and run the background and flood to all screen edges. Export scales the canvas to 1080 x 1920, silent.
+- Canvas 393 x 699 points (9:16). In the app, scale to width, place it 44 pt down, and run the background and flood to all screen edges. Export scales the canvas to 1080 x 1920, with the tune.
 - While playing: nothing on screen but the frame. Tap skips to the end card; swipe down or the VoiceOver escape closes. Post to friends, Replay, Share and Close fade in 0.4 s after the end card settles (0.25 s), bottom inset 32; on a lit card the primary is base fill, the others base outline.
 - Own selfie: in-app player only, 120 x 150 at (136, 352), with the approach words. **Export and posted recap carry no selfie, contact or heart-rate mark.** Still image = last frame.
 - Canvas type is fixed artwork (no Dynamic Type). VoiceOver reads one summary: "Recap: 3 IOIs, 2 approaches, 9 points."
@@ -106,6 +106,10 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Added late:** dotted mark, label "IOI, added late".
 
 **Last week.** Friends, "Play last week" (Monday to Sunday, 04:00 to 04:00; nothing offered when empty). One line for each person with a mark in the week, me first and then by name, never by count; alone, my seven days. Rows arrive one at a time (past seven the list moves up), then settle under the group totals. No points, no ranking. The shared file is always my own seven days: no friend's name, mark or total.
+
+**Sound.** Made in code, no sound files. As each mark lands, one soft note from C major pentatonic, higher the later in the day (ten steps from 04:00), so a day always sounds the same; an approach is a chord. One C chord resolves on the end card. Ambient audio session: the Ring/Silent switch silences it and other apps' music keeps playing. A tap to skip plays the closing chord; nothing plays over VoiceOver on opening. The saved video carries the same tune; last week's replay is silent.
+
+**Quiet night.** A past day with nothing on it, reached by the same "Play yesterday" button, once there is an earlier entry. One dark still card: the date, "A quiet one.", and the seven days before as marks on one line. Only Close. No count, streak, praise, push, post, share or notification.
 
 **Reduce Motion.** Opens on the end card with buttons. Replay uses the same timeline with every movement snapped to its end and a .2 s cross-fade per beat (none between consecutive approaches).
 

@@ -39,10 +39,6 @@ extension RecapScript {
         func inWeek(_ entries: [RecapDated]) -> [RecapDated] {
             entries.filter { $0.day >= monday && $0.day < monday + 7 }
         }
-        func hour(_ entry: RecapEntry) -> Double {
-            let seconds = (entry.occurredAt + entry.utcOffset - 4 * 3600) % 86400
-            return Double((seconds + 86400) % 86400) / 3600
-        }
         func row(_ label: String, _ entries: [RecapDated], spoken: String,
                  at: (RecapDated) -> Double) -> RecapWeek.Row {
             let marks = entries.map {
@@ -65,12 +61,12 @@ extension RecapScript {
             if own.isEmpty { return nil }
             let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
             rows = days.enumerated().map { index, day in
-                row(day, own.filter { $0.day == monday + index }, spoken: day) { hour($0.entry) / 24 }
+                row(day, own.filter { $0.day == monday + index }, spoken: day) { Self.hour(of: $0.entry) / 24 }
             }
         } else {
             let people = (own.isEmpty ? [] : [("You", own)]) + friends.map { ($0.name, $0.entries) }
             rows = people.map { person, entries in
-                row(person, entries, spoken: person) { (Double($0.day - monday) + hour($0.entry) / 24) / 7 }
+                row(person, entries, spoken: person) { (Double($0.day - monday) + Self.hour(of: $0.entry) / 24) / 7 }
             }
         }
         let step = max(0.18, min(0.7, 5.6 / Double(rows.count)))
