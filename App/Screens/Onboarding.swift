@@ -50,6 +50,10 @@ struct Onboarding: View {
         .motion(step, .easeOut(duration: 0.25))
         .motion(model.isUnderAge, .easeOut(duration: 0.25))
         .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
+        // A session that ends before the name is saved would fail there for good.
+        .onChange(of: model.account == .signedOut) { _, out in
+            if out && step == .name { step = .intro }
+        }
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
     }
@@ -493,6 +497,8 @@ private struct NameStep: View {
                 _ = await model.requestNotifications()
             } catch BackendError.rejected {
                 error = "That name can't be used, or the birth date doesn't match. Try another name."
+            } catch BackendError.signedOut {
+                await model.refresh()
             } catch AccountError.underAge {
                 // The stop screen takes over.
             } catch {
