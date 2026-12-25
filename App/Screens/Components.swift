@@ -138,24 +138,34 @@ struct Segments<Value: Hashable>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 24) {
-                ForEach(options, id: \.0) { value, title in
-                    Button { selection = value } label: {
-                        VStack(spacing: 8) {
-                            Text(title)
-                                .font(value == selection ? .body.bold() : .body)
-                                .foregroundStyle(value == selection ? Color.ink : Color.muted)
-                            Rectangle().fill(value == selection ? Color.ink : Color.clear).frame(height: 2)
-                        }
-                        .fixedSize()
-                        .frame(minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(value == selection ? .isSelected : [])
+            // Stacks when large text no longer fits side by side.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) {
+                    tabs
+                    Spacer()
                 }
-                Spacer()
+                VStack(alignment: .leading, spacing: 8) { tabs }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Rectangle().fill(Color.divider).frame(height: 1)
+        }
+    }
+
+    private var tabs: some View {
+        ForEach(options, id: \.0) { value, title in
+            Button { selection = value } label: {
+                VStack(spacing: 8) {
+                    Text(title)
+                        .font(value == selection ? .body.bold() : .body)
+                        .foregroundStyle(value == selection ? Color.ink : Color.muted)
+                    Rectangle().fill(value == selection ? Color.ink : Color.clear).frame(height: 2)
+                }
+                .fixedSize()
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(value == selection ? .isSelected : [])
         }
     }
 }

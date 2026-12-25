@@ -42,6 +42,7 @@ struct BoardScreen: View {
         Line {
             Text(row.rank.map(String.init) ?? "")
                 .font(.headQuiet)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .frame(minWidth: 32, alignment: .leading)
             TwoLines(title: row.isMe ? "You" : row.user.name,
                      detail: "\(counted(row.iois, "IOI")) · \(counted(row.approaches, "approach", "approaches"))", bold: true)
@@ -49,6 +50,8 @@ struct BoardScreen: View {
                 .font(.head)
                 .monospacedDigit()
                 .foregroundStyle(row.points == 0 ? Color.muted : Color.ink)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .accessibilityLabel(counted(row.points, "point"))
         }
         .background(row.isMe ? Color.surface : Color.clear)
         .accessibilityElement(children: .combine)

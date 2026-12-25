@@ -178,7 +178,7 @@ private struct ConsentStep: View {
     @ViewBuilder private var links: some View {
         ForEach([LegalPage.privacy, .rules, .contact]) { page in
             Button { open(page) } label: {
-                Text(page.rawValue).font(.footnote).underline().frame(minHeight: 44)
+                Text(page.rawValue).font(.footnote).underline().frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         }
@@ -191,6 +191,7 @@ private struct EmailStep: View {
     let next: () -> Void
     @State private var busy = false
     @State private var error: String?
+    @FocusState private var typing: Bool
 
     var body: some View {
         Page {
@@ -201,8 +202,10 @@ private struct EmailStep: View {
                 .textContentType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($typing)
                 .field(failed: error != nil)
                 .accessibilityIdentifier("emailField")
+                .onTapGesture { typing = true }
             ErrorText(text: error)
         } footer: {
             Button("Send code") {
@@ -230,18 +233,23 @@ private struct CodeStep: View {
     @State private var code = ""
     @State private var busy = false
     @State private var error: String?
+    @FocusState private var typing: Bool
 
     var body: some View {
         Page {
             Heading("Check your email")
             Muted("We sent a 6-digit code to \(email).")
-            Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
+            if liveServer == nil {
+                Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
+            }
             TextField("Code", text: $code)
                 .font(.head)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
+                .focused($typing)
                 .field(failed: error != nil)
                 .accessibilityIdentifier("codeField")
+                .onTapGesture { typing = true }
             ErrorText(text: error)
         } footer: {
             Button("Verify", action: verify)
@@ -283,6 +291,7 @@ private struct NameStep: View {
     @State private var name = ""
     @State private var busy = false
     @State private var error: String?
+    @FocusState private var typing: Bool
 
     var body: some View {
         Page {
@@ -291,8 +300,10 @@ private struct NameStep: View {
                 .textContentType(.nickname)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($typing)
                 .field(failed: error != nil)
                 .accessibilityIdentifier("nameField")
+                .onTapGesture { typing = true }
             Muted("Shown to accepted friends only.", font: .footnote)
             ErrorText(text: error)
         } footer: {

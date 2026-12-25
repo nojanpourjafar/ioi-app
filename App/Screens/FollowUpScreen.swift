@@ -169,6 +169,8 @@ private struct ContactStep: View {
                     .accessibilityIdentifier("contactField")
             }
             .field(failed: error != nil)
+            .contentShape(Rectangle())
+            .onTapGesture { typing = true }
             ErrorText(text: error)
             Notice(title: "Stays on this iPhone",
                    detail: "Never uploaded. Not in your recap, feed or the leaderboard. Delete it any time.")

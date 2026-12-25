@@ -18,6 +18,7 @@ enum LegalPage: String, Identifiable {
             ["\(companyName) runs \(appName). Contact: \(supportEmail).",
              "On our server: your email, display name and birth date; each entry's time, time zone and whether you approached; invites, friends, blocks, reactions and reports.",
              "Only on your devices: contacts, whether you got one, and selfies.",
+             "We never receive these. Saved contacts and selfies are left out of device backups, so they do not move to a new phone. Your entries may be included in your own iPhone backup (for example iCloud Backup), which we cannot read.",
              "We use it only to run the app and keep it safe, with your agreement.",
              "Friends see your name and counts, including entries you haven't posted, and the entries you post.",
              "Providers: Supabase (hosting) and an email service that sends login codes, with equal protection. No sale, ads or tracking.",
@@ -31,6 +32,7 @@ enum LegalPage: String, Identifiable {
              "Don't approach where it isn't safe or welcome, or adults if you are under 18 (or minors if you are an adult).",
              "No bullying, sexual content, hate or fake age.",
              "See a problem? Report or block. In danger, call emergency services.",
+             "There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts.",
              "Breaking rules can cost content or your account."]
         case .contact:
             ["Write to \(supportEmail). Reports are read within 24 hours."]

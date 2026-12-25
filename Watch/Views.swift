@@ -117,9 +117,9 @@ private struct LoggedView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 4) {
+            VStack(spacing: 2) {
                 Text(time(entry))
-                    .font(Theme.display(64, relativeTo: .largeTitle))
+                    .font(Theme.display(48, relativeTo: .largeTitle))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
@@ -131,14 +131,23 @@ private struct LoggedView: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
-                Button("Undo") { model.undo(entry) }
-                    .buttonStyle(LineButtonStyle())
-                    .accessibilityIdentifier("undo")
-                Button("OK", action: model.home)
-                    .buttonStyle(LineButtonStyle())
-                    .accessibilityIdentifier("ok")
+                // Side by side so Undo fits a 42 mm screen; stacked when large text needs the width.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { buttons }
+                    VStack(spacing: 4) { buttons }
+                }
+                .padding(.top, 2)
             }
         }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button("Undo") { model.undo(entry) }
+            .buttonStyle(LineButtonStyle())
+            .accessibilityIdentifier("undo")
+        Button("OK", action: model.home)
+            .buttonStyle(LineButtonStyle())
+            .accessibilityIdentifier("ok")
     }
 }
 

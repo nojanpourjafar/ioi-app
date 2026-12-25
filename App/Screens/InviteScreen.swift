@@ -16,6 +16,7 @@ struct InviteScreen: View {
     @State var error: String?
     @State var sent = false
     @State var busy = false
+    @FocusState var typing: Bool
 
     var body: some View {
         if entering || received != nil {
@@ -66,8 +67,10 @@ struct InviteScreen: View {
                 .font(.head)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+                .focused($typing)
                 .field(failed: error != nil)
                 .accessibilityIdentifier("codeField")
+                .onTapGesture { typing = true }
             ErrorText(text: error)
             if sent { Muted("Request sent. You're friends once they accept.") }
         } footer: {

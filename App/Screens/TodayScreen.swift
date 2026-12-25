@@ -82,6 +82,7 @@ struct TodayScreen: View {
             if let step = model.step(entry) {
                 Button("Finish") { open(.followUp(entry.id, step)) }
                     .buttonStyle(.app(.secondary, compact: true))
+                    .accessibilityLabel("Finish \(entry.mark.clock)")
             }
         }
     }

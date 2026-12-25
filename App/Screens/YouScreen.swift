@@ -127,6 +127,8 @@ private struct ContactsScreen: View {
                             shown.formSymmetricDifference([item.entry.id])
                         }
                         .buttonStyle(.app(.secondary, compact: true))
+                        .accessibilityLabel(
+                            "\(shown.contains(item.entry.id) ? "Hide" : "Show") contact saved \(item.entry.mark.clock)")
                     }
                 }
             }
@@ -187,6 +189,7 @@ private struct BlockedScreen: View {
                             }
                         }
                         .buttonStyle(.app(.secondary, compact: true))
+                        .accessibilityLabel("Unblock \(person.name)")
                     }
                 }
             }
