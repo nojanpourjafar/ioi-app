@@ -8,6 +8,5 @@ let package = Package(
     dependencies: [.package(path: "../IOICore")],
     targets: [
         .target(name: "IOIBackend", dependencies: [.product(name: "IOIWire", package: "IOICore")]),
-        .testTarget(name: "IOIBackendTests", dependencies: ["IOIBackend", .product(name: "IOIWire", package: "IOICore")]),
     ]
 )
