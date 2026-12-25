@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Checks testflight.sh against a made-up archive and a stand-in xcodebuild. Needs macOS.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export RUNNER_TEMP=$tmp
+unset BUNDLE_ID BUILD_NUMBER APPLE_TEAM_ID SERVER_URL SERVER_KEY DRY_RUN ASC_KEY ASC_KEY_ID ASC_ISSUER_ID
+
+plist() { # file, keys as JSON
+  printf '%s' "$2" | plutil -convert binary1 -o "$1" -
+}
+bundle() { # dir, name, bundle ID, extra JSON keys
+  mkdir -p "$1"
+  cp /bin/ls "$1/$2"
+  plist "$1/Info.plist" "{\"CFBundleExecutable\":\"$2\",\"CFBundleIdentifier\":\"$3\",\"CFBundleShortVersionString\":\"0.1.0\",\"CFBundleVersion\":\"7.1\"$4}"
+}
+app=$tmp/good.xcarchive/Products/Applications/IOIApp.app
+bundle "$app" IOIApp a.b.c ',"ITSAppUsesNonExemptEncryption":false,"CFBundleURLTypes":[{"CFBundleURLName":"a.b.c"}],"NSCameraUsageDescription":"x","NSPhotoLibraryAddUsageDescription":"x","CFBundleIconName":"AppIcon"'
+bundle "$app/Watch/IOIWatch.app" IOIWatch a.b.c.watchkitapp ',"WKCompanionAppBundleIdentifier":"a.b.c","CFBundleIconName":"AppIcon"'
+bundle "$app/Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex" IOIWatchWidget a.b.c.watchkitapp.widget ''
+for dir in "$app" "$app/Watch/IOIWatch.app"; do touch "$dir/PrivacyInfo.xcprivacy" "$dir/Assets.car"; done
+
+check() { BUNDLE_ID=a.b.c BUILD_NUMBER=7.1 bash "$here/testflight.sh" check "$1" > "$tmp/out" 2>&1; }
+check "$tmp/good.xcarchive" || { cat "$tmp/out"; echo "a good archive failed"; exit 1; }
+
+broken() { # expected message, command run inside a copy of the app
+  rm -rf "$tmp/bad.xcarchive"
+  cp -R "$tmp/good.xcarchive" "$tmp/bad.xcarchive"
+  (cd "$tmp/bad.xcarchive/Products/Applications/IOIApp.app" && eval "$2")
+  if check "$tmp/bad.xcarchive"; then echo "passed despite: $2"; exit 1; fi
+  grep -qF -- "$1" "$tmp/out" || { echo "wanted '$1' for: $2"; cat "$tmp/out"; exit 1; }
+}
+broken "missing from the archive" 'rm -rf Watch'
+broken "WKCompanionAppBundleIdentifier" 'plutil -replace WKCompanionAppBundleIdentifier -string com.example.ioi Watch/IOIWatch.app/Info.plist'
+broken "CFBundleVersion" 'plutil -replace CFBundleVersion -string 1 Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex/Info.plist'
+broken "ITSAppUsesNonExemptEncryption" 'plutil -remove ITSAppUsesNonExemptEncryption Info.plist'
+broken "no NSCameraUsageDescription" 'plutil -remove NSCameraUsageDescription Info.plist'
+broken "no privacy manifest" 'rm Watch/IOIWatch.app/PrivacyInfo.xcprivacy'
+broken "no app icon" 'rm Assets.car'
+broken "health or photo-read key" 'plutil -insert NSHealthShareUsageDescription -string x Watch/IOIWatch.app/Info.plist'
+
+refuses() { # expected message, command
+  if (eval "$2") > "$tmp/out" 2>&1; then echo "did not refuse: $2"; exit 1; fi
+  grep -qF -- "$1" "$tmp/out" || { echo "wanted '$1' for: $2"; cat "$tmp/out"; exit 1; }
+}
+script=$here/testflight.sh
+refuses "APPLE_TEAM_ID is not set" 'BUILD_NUMBER=1 bash "$script" archive'
+refuses "your own bundle ID" 'BUILD_NUMBER=1 APPLE_TEAM_ID=ABCDE12345 bash "$script" archive'
+refuses "secret key" 'BUILD_NUMBER=1 DRY_RUN=true SERVER_KEY=sb_secret_x bash "$script" archive'
+refuses "ASC_KEY is not set" 'bash "$script" upload "$tmp/good.xcarchive"'
+
+# A stand-in xcodebuild: the key is readable only by us while it runs, and gone afterwards.
+mkdir "$tmp/bin"
+cat > "$tmp/bin/xcodebuild" <<'FAKE'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do
+  if [ "$1" = -authenticationKeyPath ]; then stat -f %Lp "$2" > "$RUNNER_TEMP/mode"; fi
+  shift
+done
+[ -z "${ASC_KEY:-}" ] || { echo "the key is in xcodebuild's environment"; exit 3; }
+exit "${FAKE_STATUS:-0}"
+FAKE
+chmod +x "$tmp/bin/xcodebuild"
+for status in 0 70; do
+  got=0
+  PATH="$tmp/bin:$PATH" FAKE_STATUS=$status APPLE_TEAM_ID=ABCDE12345 ASC_KEY_ID=KEY123 ASC_ISSUER_ID=issuer \
+    ASC_KEY="-----BEGIN PRIVATE KEY----- not a real one" bash "$script" upload "$tmp/good.xcarchive" > "$tmp/out" 2>&1 || got=$?
+  [ "$got" = "$status" ] || { cat "$tmp/out"; echo "upload exit $got, wanted $status"; exit 1; }
+  [ "$(cat "$tmp/mode")" = 600 ] || { echo "the key file was not private"; exit 1; }
+  [ -z "$(find "$tmp" -name '*.p8' -o -name 'signing.*')" ] || { echo "signing files left behind"; exit 1; }
+done
+echo ok

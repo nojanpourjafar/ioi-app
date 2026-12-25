@@ -1,0 +1,85 @@
+name: TestFlight
+# Started by hand only. Setup, including the protections this relies on: docs/testflight.md.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (build and check only, no Apple account needed, nothing uploaded)
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  XCODEGEN_VERSION: 2.49.1
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+defaults:
+  run:
+    shell: bash
+jobs:
+  # No secrets in this job: it runs package code, so it must never see the signing key.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/testflight-test.sh
+      - run: bash scripts/ci-setup.sh
+      - name: Archive, unsigned
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          SERVER_URL: ${{ vars.SERVER_URL }}
+          SERVER_KEY: ${{ vars.SERVER_KEY }}
+          # Goes up by itself; the second part changes when a run is repeated.
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          bash scripts/testflight.sh archive
+          {
+            echo "### Read this before approving an upload"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Bundle ID: ${BUNDLE_ID:-com.example.ioi}"
+            echo "- Server: ${SERVER_URL:-none, demo data}"
+            echo "- Build number: $BUILD_NUMBER"
+          } >> "$GITHUB_STEP_SUMMARY"
+          tar -czf build/archive.tgz -C build IOI.xcarchive
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.dry_run }}
+        with:
+          name: unsigned-archive
+          path: build/archive.tgz
+          if-no-files-found: error
+          retention-days: 5
+          overwrite: true
+
+  upload:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    # Holds the signing secrets, lets only main in and waits for the owner's approval.
+    environment: testflight
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-archive
+          path: build
+      - name: Sign and upload
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          tar -xzf build/archive.tgz -C build
+          bash scripts/testflight.sh upload build/IOI.xcarchive
