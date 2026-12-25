@@ -128,6 +128,13 @@ jobs:
         run: |
           bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release
           bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
+          # With no server the demo must be there, which also shows the next step can see it.
+          bash scripts/check-demo.sh build/release/Build/Products/Release-iphonesimulator/IOIApp.app present
+      - name: Check that a build with a server has no demo
+        # Made-up address and key: nothing is contacted.
+        run: |
+          bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release SERVER_URL=https://ci.invalid SERVER_KEY=sb_publishable_made_up_for_ci
+          bash scripts/check-demo.sh build/release/Build/Products/Release-iphonesimulator/IOIApp.app absent
       - name: Test walk-by, which only the development build has
         run: |
           bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"

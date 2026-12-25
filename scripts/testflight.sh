@@ -20,13 +20,28 @@ check_team() {
   [[ $APPLE_TEAM_ID =~ ^[A-Z0-9]{10}$ ]] || die "APPLE_TEAM_ID should be 10 capital letters and digits"
 }
 
+# A real project's address and publishable key: not missing, not an example left in place, not a secret.
+check_server() { # address, key
+  # An old service_role key doesn't start with sb_secret_, so only the publishable form is let in.
+  [[ -z $2 || $2 == sb_publishable_* ]] ||
+    die "SERVER_KEY is not the publishable key (sb_publishable_...). Never use a secret key here."
+  [ -n "$1" ] && [ -n "$2" ] ||
+    die "set both SERVER_URL and SERVER_KEY. An App Store build needs them; a demo build for TestFlight has neither."
+  local fake='example|your|placeholder|xxx|localhost|\.(invalid|test|local)/?$'
+  [[ $1 =~ ^https://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]+/?$ ]] && ! grep -qiE "$fake" <<<"$1" ||
+    die "SERVER_URL is not a real server's address (https://<project>.supabase.co), it looks like a placeholder"
+  [[ $2 =~ ^sb_publishable_[A-Za-z0-9_-]{20,}$ ]] && ! grep -qiE "$fake" <<<"$2" ||
+    die "SERVER_KEY looks like a placeholder, copy the whole publishable key"
+}
+
 archive() {
   local bundle=${BUNDLE_ID:-com.example.ioi}
   need BUILD_NUMBER
   [[ $bundle =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || die "BUNDLE_ID is not a bundle ID: $bundle"
-  # An old service_role key doesn't start with sb_secret_, so only the publishable form is let in.
-  [[ -z ${SERVER_KEY:-} || $SERVER_KEY == sb_publishable_* ]] ||
-    die "SERVER_KEY is not the publishable key (sb_publishable_...). Never use a secret key here."
+  # Before the long build. check() looks again at what was built.
+  if [ "${STORE:-false}" = true ] || [ -n "${SERVER_URL:-}${SERVER_KEY:-}" ]; then
+    check_server "${SERVER_URL:-}" "${SERVER_KEY:-}"
+  fi
   if [ "${DRY_RUN:-false}" != true ]; then
     check_team
     [[ $bundle != com.example.* ]] || die "set the BUNDLE_ID variable to your own bundle ID"
@@ -116,6 +131,13 @@ check() {
   if wants_age_range; then
     [[ $(codesign -d --entitlements - --xml "$app" 2>/dev/null) == *"$age_range"* ]] ||
       die "the app is not signed with the Declared Age Range entitlement"
+  fi
+  local url server_key
+  url=$(value "$app/Info.plist" ServerURL)
+  server_key=$(value "$app/Info.plist" ServerKey)
+  if [ "${STORE:-false}" = true ] || [ -n "$url$server_key" ]; then
+    check_server "$url" "$server_key"
+    bash "$here/check-demo.sh" "$app" absent
   fi
   # No HealthKit or photo reading in anything that ships.
   bash "$here/check-privacy.sh" --app "$app"

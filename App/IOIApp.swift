@@ -4,11 +4,18 @@ import SwiftUI
 @MainActor
 enum AppProcess {
     static let live = liveServer.map { AppModel.live(backend: $0) }
+    #if DEBUG || DEMO
     private static let demo = Task { await makeModel() }
+    #endif
 
     static func model() async -> AppModel {
         if let live { return live }
+        #if DEBUG || DEMO
         return await demo.value
+        #else
+        // Only reached by a build whose server settings the release checks would have refused.
+        fatalError("built without the demo and without a usable server")
+        #endif
     }
 }
 

@@ -19,12 +19,17 @@ settings:
     # The Supabase project's URL and publishable key, never a secret key. Empty runs the demo.
     SERVER_URL: ""
     SERVER_KEY: ""
+    # Read through SERVER_KEY below: a Release build has the demo only while the key is empty, because
+    # $(DEMO_FOR_<key>) is defined for no other key.
+    DEMO_FOR_: DEMO
     # The address of store/site/invite.html once it is published. Empty sends the code alone.
     INVITE_PAGE: ""
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
   configs:
+    Release:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(DEMO_FOR_$(SERVER_KEY))
     Development:
       # WALK_BY builds walk-by in. The store and CI's usual builds don't have it.
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG HEART_CATCH WALK_BY
@@ -106,6 +111,7 @@ targets:
       - Widget
       - Shared
       - path: design/fonts
+        excludes: ["*-Light.ttf"]
         buildPhase: resources
     info:
       path: Generated/Widget-Info.plist
@@ -118,7 +124,6 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         UIAppFonts:
           - SofiaSansExtraCondensed-Bold.ttf
-          - SofiaSansExtraCondensed-Light.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).widget
@@ -136,6 +141,7 @@ targets:
     sources:
       - Watch
       - path: design/fonts
+        excludes: ["*-Light.ttf"]
         buildPhase: resources
     info:
       path: Generated/Watch-Info.plist
@@ -147,7 +153,6 @@ targets:
         WKCompanionAppBundleIdentifier: $(BUNDLE_ID)
         UIAppFonts:
           - SofiaSansExtraCondensed-Bold.ttf
-          - SofiaSansExtraCondensed-Light.ttf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).watchkitapp

@@ -150,7 +150,7 @@ The one thing left to you: **don't approve a run or merge a change you don't und
 
 1. **Actions > TestFlight > Run workflow**, branch `main`, **untick Dry run**, **Run workflow**.
 2. Wait for the **build** job, about 7 minutes. Then the run says it's waiting for review.
-3. Open the run and read its summary (commit, bundle ID, server, build number). Anyone with write access can change the variables, so make sure **Server** says "none, demo data" or is your own project's address. Then **Review deployments**, tick **testflight**, [**Approve and deploy**](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments). Do it within **5 days**, because the built app is only kept that long.
+3. Open the run and read its summary (commit, bundle ID, server, App Store or not, build number). Anyone with write access can change the variables, so make sure **Server** says "none, demo data" or is your own project's address. Then **Review deployments**, tick **testflight**, [**Approve and deploy**](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments). Do it within **5 days**, because the built app is only kept that long.
 
 Green means Apple has it. Apple then processes it and emails you when it's done. Watch the **TestFlight** tab in App Store Connect. Build numbers go up on their own.
 
@@ -162,9 +162,13 @@ Green means Apple has it. Apple then processes it and emails you when it's done.
 4. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
 5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button. On the iPhone you can add the **Log an IOI** button to the Lock Screen or Control Center, and the **Today** widget to the Home Screen.
 
-**It's running on fake data.** No server is connected yet, so nothing leaves your phone and friends are made up. Tap **Set up IOI** and make up an email (the app shows you the code), or tap **I have an account** and use `alex@example.com` with `123456` for an account with a week of history. It forgets your sign-in when the app is fully closed. The age check goes by the birthday you type.
+**It's running on fake data** (a demo build). No server is connected yet, so nothing leaves your phone and friends are made up. Tap **Set up IOI** and make up an email (the app shows you the code), or tap **I have an account** and use `alex@example.com` with `123456` for an account with a week of history. It forgets your sign-in when the app is fully closed. The age check goes by the birthday you type.
 
-When you have a server ([here's how](../supabase/README.md)), add variables `SERVER_URL` and `SERVER_KEY` (the **publishable** key, never the secret one: variables show up in the public log) and run the workflow again.
+When you have a server ([here's how](../supabase/README.md)), add variables `SERVER_URL` and `SERVER_KEY` (the **publishable** key, never the secret one: variables show up in the public log) and run the workflow again. Set both or neither. With both, the demo is left out of the build.
+
+**For the App Store**, also tick **For the App Store** when you run it. The run then stops if either variable is missing, looks like a placeholder or is a secret key, or if demo people are found in the built app. Only submit a build made this way: one made without the tick and without a server is a demo, and App Review refuses demos.
+
+Fonts: the iPhone app carries both faces. The Watch app and the iPhone widget only use Bold, so `project.yml` leaves Light out of them. To use Light there, remove that target's `excludes` line and list the file under `UIAppFonts`.
 
 A build lasts **90 days**. After that, run the workflow again and update in TestFlight.
 
@@ -202,6 +206,9 @@ Open the red run, then the red job and its red step. If the build itself failed 
 | `APPLE_TEAM_ID is not set`, or `set the BUNDLE_ID variable` | Add the variables in step 5. |
 | `APPLE_TEAM_ID should be 10 capital letters and digits` | Copy it again from the membership page, with no spaces. |
 | `BUNDLE_ID is not a bundle ID` | No spaces, quotes or underscores. Something like `com.yourname.ioi`. |
+| `set both SERVER_URL and SERVER_KEY` | Add both variables. For a demo build, remove both and leave **For the App Store** unticked. |
+| `SERVER_URL is not a real server's address` or `SERVER_KEY looks like a placeholder` | Copy both again from your Supabase project. |
+| `demo data in a build with a server` | Something compiled the demo in anyway. Don't submit that build; it's a bug to fix. |
 | `SERVER_KEY is not the publishable key` | Use the `sb_publishable_...` one. If you pasted a secret key, replace it in Supabase too. |
 | Both jobs are skipped | You ran it from a branch other than `main`. |
 | The upload job is skipped | **Dry run** was still ticked. |

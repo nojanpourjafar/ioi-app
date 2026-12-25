@@ -29,7 +29,6 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>SofiaSansExtraCondensed-Bold.ttf</string>
-		<string>SofiaSansExtraCondensed-Light.ttf</string>
 	</array>
 	<key>WKApplication</key>
 	<true/>

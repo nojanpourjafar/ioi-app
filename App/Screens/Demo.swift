@@ -5,7 +5,8 @@ import IOIPrivate
 import IOIWire
 import UIKit
 
-// Until a real server exists the app runs on the in-memory one.
+// Until a real server exists the app runs on the in-memory one. A Release build with a server has none of
+// this: see DEMO in project.yml.
 //
 // UI tests launch with `-demoState <signedOut|fresh|teen|friends|lastWeek|fullDay|store|guessed>`: fixed clock (Thu 24 Dec 2026,
 // 21:14 UTC), empty storage, no system permission prompts. `lastWeek` is `friends` with all of last week
@@ -23,6 +24,7 @@ let isDemoRun = demoState != nil
 private let demoFaults = Set((UserDefaults.standard.string(forKey: "demoFault") ?? "").split(separator: ",").map(String.init))
 #endif
 
+#if DEBUG || DEMO
 /// The app's model on the demo backend. A normal launch starts signed out, on the real clock;
 /// `alex@example.com` signs in to a week of seeded data.
 @MainActor
@@ -292,3 +294,4 @@ private struct FixedDevice: Device {
     func removeNotification(_ id: IOIID) {}
     func requestNotifications() async -> Bool { true }
 }
+#endif

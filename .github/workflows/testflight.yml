@@ -7,6 +7,10 @@ on:
         description: Dry run (build and check only, no Apple account needed, nothing uploaded)
         type: boolean
         default: true
+      store:
+        description: For the App Store (stops unless SERVER_URL and SERVER_KEY are real, so no demo)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -34,6 +38,7 @@ jobs:
       - name: Archive, unsigned
         env:
           DRY_RUN: ${{ inputs.dry_run }}
+          STORE: ${{ inputs.store }}
           BUNDLE_ID: ${{ vars.BUNDLE_ID }}
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           SERVER_URL: ${{ vars.SERVER_URL }}
@@ -47,6 +52,7 @@ jobs:
             echo "- Commit: $GITHUB_SHA"
             echo "- Bundle ID: ${BUNDLE_ID:-com.example.ioi}"
             echo "- Server: ${SERVER_URL:-none, demo data}"
+            echo "- For the App Store: $STORE"
             echo "- Build number: $BUILD_NUMBER"
           } >> "$GITHUB_STEP_SUMMARY"
           tar -czf build/archive.tgz -C build IOI.xcarchive
