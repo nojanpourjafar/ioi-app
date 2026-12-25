@@ -18,7 +18,9 @@ Deno.serve(async (req: Request) => {
   if (!who.ok) {
     // already deleted by an earlier call whose answer was lost
     const gone = user.error_code === "user_not_found" || user.code === "user_not_found";
-    return reply(gone ? 204 : 401);
+    // 401 makes the app treat the session as over, which a busy or broken auth server has not said.
+    const down = who.status === 429 || who.status >= 500;
+    return reply(gone ? 204 : down ? 503 : 401);
   }
   if (!user.id) return reply(401);
 
