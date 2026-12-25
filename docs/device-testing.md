@@ -79,7 +79,7 @@ Only want it on your phone? Skip to section 3. The tests below take a long while
 Package tests and privacy checks (GitHub runs these on Linux, so they are untried on a Mac):
 
 ```sh
-for p in IOICore SpikeDetector IOIBackend; do swift test --package-path Packages/$p || break; done
+for p in IOICore SpikeDetector IOIBackend WalkBy; do swift test --package-path Packages/$p || break; done
 bash scripts/check-privacy.sh && bash scripts/test-check-privacy.sh && bash scripts/test-rename-screenshots.sh
 ```
 

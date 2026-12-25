@@ -51,8 +51,7 @@ Want it on your real phone and watch? [Here's how with Xcode](docs/device-testin
 
 ```sh
 xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,name=iPhone 17"
-swift test --package-path Packages/IOICore
-swift test --package-path Packages/WalkBy
+for p in IOICore SpikeDetector IOIBackend WalkBy; do swift test --package-path Packages/$p || break; done
 bash scripts/check-privacy.sh
 ```
 
