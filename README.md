@@ -2,7 +2,7 @@
 
 You know when someone looks at you for a second too long? This app is for that.
 
-Tap your Apple Watch when it happens. Later your iPhone asks if you went and said hi. At night it plays your whole day back like a tiny movie, and your friends can see who actually had the nerve.
+Tap your Apple Watch when it happens. Later your iPhone asks if you went and said hi. Then play your whole day back like a tiny movie, and your friends can see who actually had the nerve.
 
 ![Five iPhone screens: today's count, the approach question, the recap, the friends feed and the leaderboard](docs/images/iphone.png)
 
@@ -13,7 +13,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 <img src="docs/images/demo.gif" alt="The iPhone app: logging an IOI, saying yes to the approach question, the recap playing and the leaderboard" width="240" align="right">
 
 - **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
-- **Own up to it.** Did you say hi? Did you get their number? A no is fine, most of them are.
+- **Own up to it.** Did you say hi? Did you get their number? A no is fine.
 - **Watch your day.** A short recap you can post to friends or save as a video.
 - **Do the card.** Each week you and each friend get the same small kind thing to do, like thanking someone by name. Your tick shows only once you've both done it.
 - **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
@@ -30,7 +30,7 @@ Getting turned down is worth the same points as getting a number. That's kind of
 
 ## Run it
 
-You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh). Xcode is Apple's free app for building apps. The App Store may give you a newer one, so never used it? [Follow these install steps](docs/device-testing.md#install-xcode), after checking [which version to get](docs/device-testing.md#0-pick-your-xcode-first). They also download the pretend iPhone (the simulator). Then install Homebrew and type these into the Terminal app:
+You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh). Xcode is Apple's free app for building apps. Never used it? The App Store may give you a newer one, so check [which version to get](docs/device-testing.md#0-pick-your-xcode-first) and then [follow these install steps](docs/device-testing.md#install-xcode). They also download the pretend iPhone and Watch (the simulators), and you need both. Then install Homebrew and type these into the Terminal app:
 
 ```sh
 brew install xcodegen
@@ -64,7 +64,7 @@ The first one taps through the app like a person would. It takes a while, go get
 | `App` | The iPhone app |
 | `Watch`, `WatchWidget` | The watch app and its watch face button |
 | `Widget` | The iPhone's Home Screen widget and Lock Screen button |
-| `Packages/IOICore` | Points, days and streaks |
+| `Packages/IOICore` | Points, days, limits and the weekly card |
 | `Packages/IOIBackend` | The fake server, and the real one for later |
 | `Packages/SpikeDetector` | Notices when your heart jumps |
 | `Packages/WalkBy` | The walk-by check between two iPhones |
