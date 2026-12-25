@@ -505,6 +505,12 @@ private func sharedBand(_ action: DeclaredAgeRangeAction) async -> AgeBand? {
     return ageBand(lower: range.lowerBound, upper: range.upperBound)
 }
 
+/// Whether the law where this person lives asks for it. Off the main actor, because the service isn't Sendable.
+@available(iOS 26.2, *)
+private nonisolated func mustAsk() async -> Bool {
+    (try? await AgeRangeService.shared.isEligibleForAgeFeatures) == true
+}
+
 /// Asks again at launch and at sign-in where the law requires it, and anywhere while an
 /// earlier answer is still holding something back.
 @available(iOS 26.2, *)
@@ -535,9 +541,7 @@ private struct AgeCheck: ViewModifier {
     private func check() async {
         guard !isDemoRun, user != nil || model.isAgeHeld else { return }
         if !holding {
-            // Not marked Sendable either, and only used here.
-            nonisolated(unsafe) let service = AgeRangeService.shared
-            guard (try? await service.isEligibleForAgeFeatures) == true else { return }
+            guard await mustAsk() else { return }
         }
         if let band = await sharedBand(requestAgeRange) { await model.systemAnswered(band) }
     }
