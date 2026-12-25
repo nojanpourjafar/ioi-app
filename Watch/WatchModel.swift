@@ -1,0 +1,226 @@
+import Foundation
+import IOICore
+import IOIWire
+import Observation
+import WatchKit
+
+enum Screen: Equatable {
+    case home
+    case logged(Entry, synced: Bool)
+    case notice(String)
+    case failed(title: String, detail: String, retry: Retry)
+}
+
+enum Retry: Equatable {
+    case log(at: Int?, source: Source)
+    case undo(Entry)
+}
+
+@MainActor
+@Observable
+final class WatchModel {
+    private(set) var log: WatchLog
+    private(set) var screen = Screen.home
+    /// Refreshed when the app comes forward, so the count follows the 04:00 rollover.
+    private(set) var now: Int
+    private let clock: () -> Int
+    private let offset: (Int) -> Int
+    private var dismissal: Task<Void, Never>?
+    private let transport: any Transport
+
+    #if HEART_CATCH
+    private(set) var heart: HeartRules?
+    private(set) var heartNotice: String?
+    private var heartSession: HeartSession?
+    private var ticking: Task<Void, Never>?
+    #endif
+
+    init() {
+        var clock = { Int(Date().timeIntervalSince1970) }
+        var offset = { (at: Int) in TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double(at))) }
+        var directory = URL.applicationSupportDirectory
+        var fake: (any Transport)?
+        var seed: Int?
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTest") {
+            // 2026-12-24 21:14 UTC.
+            let fixed = 1_798_146_840
+            clock = { fixed }
+            offset = { _ in 0 }
+            directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
+            if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
+            fake = FakeTransport(reachable: !arguments.contains("-offline"))
+            if arguments.contains("-recentLog") { seed = fixed - 5 }
+        }
+        #endif
+        let link = fake == nil ? PhoneLink() : nil
+        let transport: any Transport = fake ?? link!
+        self.transport = transport
+        let store = DiskStore(directory: directory)
+        log = WatchLog(state: store.load(), transport: transport, save: store.save)
+        self.clock = clock
+        self.offset = offset
+        now = clock()
+
+        #if DEBUG
+        (transport as? FakeTransport)?.onDelivered = { [weak self] in self?.log.delivered($0) }
+        if let seed {
+            _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
+        }
+        #endif
+        link?.onChange = { [weak self] in self?.log.flush() }
+        link?.onDelivered = { [weak self] in self?.log.delivered($0) }
+        link?.onStatus = { [weak self] in self?.log.receive($0) }
+        link?.activate()
+    }
+
+    var today: Int { dayNumber(at: now, utcOffset: offset(now)) }
+    var count: Int { log.count(day: today) }
+    var unsynced: Bool { !log.state.pending.isEmpty }
+    var todaysEntries: [Entry] {
+        log.state.recent.filter { !$0.deleted && dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == today }
+    }
+
+    func refresh() {
+        now = clock()
+        log.flush()
+        #if HEART_CATCH
+        heart?.expire(now: Double(now))
+        #endif
+    }
+
+    func record(at: Int? = nil, source: Source = .watch) {
+        now = clock()
+        let time = at ?? now
+        switch log.log(id: UUID().uuidString.lowercased(), at: time, now: now, utcOffset: offset(time), source: source) {
+        case .saved(let entry):
+            WKInterfaceDevice.current().play(.success)
+            show(.logged(entry, synced: transport.isReachable), for: WatchLog.undoWindow)
+        case .alreadyLogged:
+            show(.notice("Already logged"), for: 2)
+        case .dayFull:
+            show(.notice("That's plenty for today"), for: 2)
+        case .notSaved:
+            WKInterfaceDevice.current().play(.failure)
+            show(.failed(title: "Not saved", detail: "Watch storage is full. Nothing was logged.",
+                         retry: .log(at: at, source: source)))
+        }
+    }
+
+    func undo(_ entry: Entry) {
+        now = clock()
+        if log.undo(entry.id, now: now) || now - entry.loggedAt > WatchLog.undoWindow {
+            show(.home)
+        } else {
+            WKInterfaceDevice.current().play(.failure)
+            show(.failed(title: "Not undone", detail: "The entry is still logged.", retry: .undo(entry)))
+        }
+    }
+
+    func retry(_ retry: Retry) {
+        switch retry {
+        case .log(let at, let source): record(at: at, source: source)
+        case .undo(let entry): undo(entry)
+        }
+    }
+
+    func home() {
+        show(.home)
+    }
+
+    private func show(_ next: Screen, for seconds: Int? = nil) {
+        dismissal?.cancel()
+        screen = next
+        guard let seconds else { return }
+        dismissal = Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            if !Task.isCancelled { screen = .home }
+        }
+    }
+
+    #if HEART_CATCH
+    func startSession() {
+        guard heartSession == nil else { return }
+        let session = HeartSession()
+        heartSession = session
+        heartNotice = nil
+        session.onEnded = { [weak self] in self?.endSession() }
+        session.onSample = { [weak self] bpm, at, motion in
+            guard let self, heart?.ingest(bpm: bpm, at: at, motion: motion,
+                                          now: Date().timeIntervalSince1970) == true else { return }
+            WKInterfaceDevice.current().play(.notification)
+            show(.home)
+        }
+        Task {
+            do {
+                try await session.start()
+            } catch {
+                heartSession = nil
+                switch error {
+                case HeartSession.Failure.healthDenied:
+                    heartNotice = "Heart-rate catch is off. Health access isn't allowed."
+                case HeartSession.Failure.motionDenied:
+                    heartNotice = "Heart-rate catch is off. Motion access isn't allowed."
+                default:
+                    heartNotice = "Heart-rate catch couldn't start."
+                }
+                return
+            }
+            // The system may have ended it while it was starting.
+            guard heartSession === session else { return }
+            heart = HeartRules(startedAt: Date().timeIntervalSince1970)
+            ticking = Task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(1))
+                    let time = Date().timeIntervalSince1970
+                    heart?.expire(now: time)
+                    if heart?.isOver(now: time) == true { endSession() }
+                }
+            }
+        }
+    }
+
+    func endSession() {
+        ticking?.cancel()
+        heartSession?.stop()
+        heartSession = nil
+        heart = nil
+    }
+
+    func confirmPrompt() {
+        guard let at = heart?.confirm(now: Date().timeIntervalSince1970) else { return }
+        record(at: Int(at), source: .heartRate)
+    }
+
+    func dismissPrompt() {
+        heart?.dismiss()
+    }
+    #endif
+}
+
+#if DEBUG
+/// Stands in for the phone in UI tests: delivers at once when reachable, never otherwise.
+final class FakeTransport: Transport {
+    var onDelivered: ((Entry) -> Void)?
+    let isReachable: Bool
+    let isReady = true
+    var queued: [Entry] = []
+
+    init(reachable: Bool) {
+        isReachable = reachable
+    }
+
+    func queue(_ entry: Entry) {
+        queued.append(entry)
+    }
+
+    func sendNow(_ entry: Entry) {
+        // Later, as the real callback is: the log is still being changed when this is called.
+        Task {
+            queued.removeAll { $0.id == entry.id && $0.deleted == entry.deleted }
+            onDelivered?(entry)
+        }
+    }
+}
+#endif
