@@ -1113,6 +1113,20 @@ final class AppDataTests: XCTestCase {
 
     private func deletions(_ phone: Phone) -> Int { phone.backend.sent.filter { $0 == "deleteAccount" }.count }
 
+    func testComingBackToTheAppDuringADeletionDoesNotAskForAName() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        var shown: AccountStatus?
+        phone.backend.duringDelete = {
+            await model.refresh()
+            shown = model.account
+        }
+        try await model.deleteAccount()
+        XCTAssertEqual(shown, .ready(Profile(id: UserID(raw: "alice"), name: "alice")))
+        XCTAssertEqual(model.account, .signedOut)
+    }
+
     func testAnAbandonedDeletionIsErasedOnlyOnceTheSessionIsGone() async throws {
         let phone = Phone()
         try await abandonedDeletion(phone, reachedServer: true)

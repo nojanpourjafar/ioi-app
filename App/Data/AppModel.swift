@@ -486,9 +486,10 @@ final class AppModel {
         let asked = switching ? nil : deletionsAsked
         do {
             let profile = try await backend.myProfile()
-            guard me == user else { return }
+            // While the account is being left, no profile means the server is already through with it.
+            guard me == user, profile != nil || !switching else { return }
             // Asked to delete, and the server has no profile: finish. With one, nothing is erased.
-            if profile == nil && index.deleting == user && !switching {
+            if profile == nil && index.deleting == user {
                 try? await deleteAccount()
                 return
             }

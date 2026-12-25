@@ -40,6 +40,9 @@ final class StubBackend: Backend {
     /// Runs once, while a sign-out is in flight, before the session goes.
     var duringSignOut: (@MainActor @Sendable () async -> Void)?
 
+    /// Runs once, after the server has deleted and before its answer arrives.
+    var duringDelete: (@MainActor @Sendable () async -> Void)?
+
     struct Offline: Error {}
 
     private func call(_ text: String) throws {
@@ -71,6 +74,10 @@ final class StubBackend: Backend {
         try call("deleteAccount")
         server[try me()] = nil
         profiles[try me()] = nil
+        if let during = duringDelete {
+            duringDelete = nil
+            await during()
+        }
         if deletionAnswerLost { throw Offline() }
         user = nil
     }
