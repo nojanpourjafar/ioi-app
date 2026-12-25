@@ -49,8 +49,6 @@ struct FriendsScreen: View {
                     Button("Play last week") { week = model.lastWeek }.buttonStyle(.app(.secondary))
                 }
                 if feed.isEmpty {
-                    // The empty day, waiting.
-                    if model.friends.isEmpty { DayLine(marks: []).padding(.bottom, 12).accessibilityHidden(true) }
                     Heading("Recaps from friends land here", font: .title)
                     Muted("Only people you accept can see yours.")
                     if model.friends.isEmpty && model.hasSentInvite {
@@ -89,6 +87,8 @@ struct FriendsScreen: View {
             .padding(.top, 16)
             .padding(.bottom, 8)
             .background(Color.base)
+            // An edge, so a row cut here reads as scrolled under it.
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.divider).frame(height: 1) }
         }
         .task { await model.refreshSocial() }
         .sheet(isPresented: $inviting) { InviteScreen() }
