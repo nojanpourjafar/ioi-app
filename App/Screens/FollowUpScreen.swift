@@ -368,6 +368,8 @@ private struct SelfieStep: View {
         } footer: {
             Button("Take selfie") {
                 busy = true
+                // So that a second failure is shown and spoken again.
+                failed = false
                 Task {
                     let photo = await camera.capture()
                     busy = false
@@ -376,7 +378,9 @@ private struct SelfieStep: View {
             }
             .buttonStyle(.app())
             .disabled(state != .ready || busy)
+            // Skipping now would still keep the photo being taken.
             Button("Skip", action: next).buttonStyle(.app(.secondary))
+                .disabled(busy)
         }
     }
 
