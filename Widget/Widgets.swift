@@ -96,7 +96,9 @@ private struct TodayView: View {
                     .monospacedDigit()
                     .foregroundStyle(Color.ink)
                     .privacySensitive()
+                // Not a touch target here, and at 44 points the line pushes the button off a small widget.
                 DayLine(marks: day.marks)
+                    .frame(height: 24)
                     .privacySensitive()
                 Spacer(minLength: 0)
                 if day.full {
@@ -105,8 +107,11 @@ private struct TodayView: View {
                         .foregroundStyle(Color.muted)
                 } else {
                     // Tinted and clear Home Screens would turn a filled button and its text into one blob.
-                    Button("Log an IOI", intent: LogIOIIntent())
-                        .buttonStyle(.app(rendering == .fullColor ? .flare : .secondary))
+                    // Compact for the same reason: 44 points tall, and still the full width.
+                    Button(intent: LogIOIIntent()) {
+                        Text("Log an IOI").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.app(rendering == .fullColor ? .flare : .secondary, compact: true))
                 }
             } else {
                 Text("Open IOI to start logging.")
