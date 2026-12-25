@@ -46,9 +46,9 @@ verify_jwt = false
 
 # A hosted project needs the same templates and its own SMTP, set in its dashboard.
 [auth.email.template.magic_link]
-subject = "Your Eyes Met sign-in code"
+subject = "Your IOI sign-in code"
 content_path = "./supabase/templates/code.html"
 
 [auth.email.template.confirmation]
-subject = "Your Eyes Met sign-in code"
+subject = "Your IOI sign-in code"
 content_path = "./supabase/templates/code.html"

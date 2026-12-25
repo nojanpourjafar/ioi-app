@@ -1,4 +1,4 @@
-# Eyes Met
+# IOI
 
 You know when someone looks at you for a second too long? This app is for that.
 
@@ -39,10 +39,10 @@ open IOI.xcodeproj
 
 Pick the `IOIApp` scheme, pick an iPhone simulator, hit run. Then either:
 
-- tap **Set up Eyes Met** and make up an email. The demo shows you the code.
+- tap **Set up IOI** and make up an email. The demo shows you the code.
 - tap **I have an account** and use `alex@example.com` with the code `123456` to skip to an account with a week of history and some fake friends.
 
-Want it on your real phone and watch? [Here's how](docs/device-testing.md). We haven't tried it on real ones yet, so you might be first.
+Want it on your real phone and watch? [Here's how with Xcode](docs/device-testing.md), or [through TestFlight](docs/testflight.md) if your Mac can't run it. We haven't tried it on real ones yet, so you might be first.
 
 ## Test it
 

@@ -16,7 +16,7 @@ final class RecapScriptTests: XCTestCase {
         let end = script.frame(at: script.total)
         XCTAssertEqual(end.flood?.ink, .accent)
         XCTAssertEqual(texts(end.flood?.items),
-                       ["Eyes Met", "sam.k · Thu 24 Dec", "1", "approach", "1 IOI · 4 points", "04", "16", "04"])
+                       ["IOI", "sam.k · Thu 24 Dec", "1", "approach", "1 IOI · 4 points", "04", "16", "04"])
     }
 
     func testOneIOIEndsOnInkAndNeverMentionsApproaches() throws {
@@ -25,7 +25,7 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertEqual(script.summary, "Recap: 1 IOI, 1 point.")
         let end = try XCTUnwrap(script.frame(at: script.total).flood)
         XCTAssertEqual(end.ink, .ink)
-        XCTAssertEqual(texts(end.items), ["Eyes Met", "sam.k · Thu 24 Dec", "1", "IOI", "1 point", "04", "16", "04"])
+        XCTAssertEqual(texts(end.items), ["IOI", "sam.k · Thu 24 Dec", "1", "IOI", "1 point", "04", "16", "04"])
     }
 
     func testThreeEntries() throws {
