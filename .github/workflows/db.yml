@@ -18,6 +18,9 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.8.0
+      # Needs no stack. Node 22.18 or later reads the function's TypeScript; the image has 22.
+      - name: Account deletion with a faked auth server
+        run: node --test supabase/tests/api/delete_account.test.mjs
       - name: Start the local stack
         run: supabase start
       - name: Database tests
