@@ -242,9 +242,9 @@ private struct ConsentStep: View {
         Page {
             Heading("Before you join")
             VStack(spacing: 0) {
-                Line { TwoLines(title: "Friends always see", detail: "Your name, score and daily counts, approaches included. They can work out roughly when you log.") }
-                Line { TwoLines(title: "Friends see only if you post", detail: "That day's times") }
-                Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies") }
+                Line { TwoLines(title: "Friends always see", detail: "Your name, score and daily counts, approaches included. They can work out roughly when you log.").padding(.vertical, 8) }
+                Line { TwoLines(title: "Friends see only if you post", detail: "That day's times").padding(.vertical, 8) }
+                Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies").padding(.vertical, 8) }
             }
             Text("Only log what happened to you. If you go over and they say no, leave it. Never record, name or describe them.")
                 .padding(.top, 12)
