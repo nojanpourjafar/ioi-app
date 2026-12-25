@@ -133,7 +133,11 @@ private actor Movie {
         guard let buffer = made else { throw RecapExporter.Failure(reason: "no pixel buffer") }
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+        // The colour space players will read the file with. CGColorSpace.itur_709 has a different curve.
+        let tags = [kCVImageBufferColorPrimariesKey: kCVImageBufferColorPrimaries_ITU_R_709_2,
+                    kCVImageBufferTransferFunctionKey: kCVImageBufferTransferFunction_ITU_R_709_2,
+                    kCVImageBufferYCbCrMatrixKey: kCVImageBufferYCbCrMatrix_ITU_R_709_2] as CFDictionary
+        guard let space = CVImageBufferCreateColorSpaceFromAttachments(tags)?.takeRetainedValue(),
               let context = CGContext(
                 data: CVPixelBufferGetBaseAddress(buffer),
                 width: RecapExporter.width, height: RecapExporter.height, bitsPerComponent: 8,
