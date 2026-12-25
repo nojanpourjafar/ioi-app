@@ -22,10 +22,13 @@ struct RecapSound {
         player.stop()
         if t >= player.duration { return }
         player.currentTime = max(0, t)
+        // Starting in the middle of a note clicks.
+        player.volume = t > 0 ? 0 : 1
         if t < 0 {
             player.play(atTime: player.deviceCurrentTime - t)
         } else {
             player.play()
+            if t > 0 { player.setVolume(1, fadeDuration: 0.03) }
         }
     }
 

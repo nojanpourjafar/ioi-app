@@ -119,7 +119,9 @@ struct RecapPlayer: View {
     private func skip() {
         if finished { return }
         finished = true
-        sound?.play(from: script.resolveTime(reduceMotion: reduceMotion))
+        // Later than this the closing chord is already ringing.
+        let chord = script.resolveTime(reduceMotion: reduceMotion)
+        if let start, Date.now.timeIntervalSince(start) < chord { sound?.play(from: chord) }
     }
 
     private func close() {
