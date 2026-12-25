@@ -42,6 +42,8 @@ struct RecapCover: View {
                         onClose: { exporting?.cancel(); close() })
                 // An entry that arrives from the watch while this is open starts it again, with its own tune.
                 .id(script.summary)
+                // A tapped notification can replace this screen without Close.
+                .onDisappear { exporting?.cancel() }
                 .overlay {
                     if exporting != nil { preparing }
                 }
