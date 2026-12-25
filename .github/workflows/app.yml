@@ -34,11 +34,13 @@ jobs:
       - name: Test the iPhone app
         run: xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "$IOS_SIM" -resultBundlePath results/ios.xcresult
       - name: Test the Watch app
+        if: ${{ !cancelled() }}
         # By id: the name also matches the iPhones paired with this watch.
         run: |
           watch=$(xcrun simctl list devices available -j | jq -er '[.devices["com.apple.CoreSimulator.SimRuntime.watchOS-26-5"][] | select(.name == "Apple Watch Series 11 (46mm)")][0].udid')
           xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$watch" -resultBundlePath results/watch.xcresult
       - name: Check the store build
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
           bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app

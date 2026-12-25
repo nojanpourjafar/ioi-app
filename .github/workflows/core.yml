@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [IOICore, SpikeDetector]
+        package: [IOICore, SpikeDetector, IOIBackend]
     defaults:
       run:
         shell: bash
