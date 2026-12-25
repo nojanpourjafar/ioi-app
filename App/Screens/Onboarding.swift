@@ -316,6 +316,8 @@ private struct CodeStep: View {
     let setUp: () -> Void
     let next: () -> Void
     @State private var code = ""
+    /// This email's code was right. An account still loading may be one signed in to before "Change email".
+    @State private var accepted = false
     @State private var busy = false
     @State private var error: String?
     @FocusState private var typing: Bool
@@ -375,11 +377,12 @@ private struct CodeStep: View {
         let sent = code
         Task {
             do {
-                if model.account == .loading {
-                    // The code was accepted and works only once. What is missing is the profile.
+                if accepted && model.account == .loading {
+                    // The code works only once. What is missing is the profile.
                     await model.refresh()
                 } else {
                     try await model.verify(email: email, code: sent)
+                    accepted = true
                 }
                 // With a profile the app has already moved on.
                 if model.account == .needsProfile { next() }
@@ -394,7 +397,7 @@ private struct CodeStep: View {
             }
             busy = false
             // Corrected while the first one was being checked.
-            if model.account == .signedOut && code != sent && code.filter(\.isNumber).count == 6 { verify() }
+            if !accepted && code != sent && code.filter(\.isNumber).count == 6 { verify() }
         }
     }
 }
