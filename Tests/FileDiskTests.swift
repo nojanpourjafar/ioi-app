@@ -13,6 +13,9 @@ final class FileDiskTests: XCTestCase {
         XCTAssertEqual(disk.list("accounts/a"), ["contacts"])
         let values = try disk.root.appending(path: "accounts/a/contacts").resourceValues(forKeys: [.isExcludedFromBackupKey])
         XCTAssertEqual(values.isExcludedFromBackup, true)
+        try disk.write("accounts/a/selfies/x.jpg", [1], .sealed)
+        let selfie = try disk.root.appending(path: "accounts/a/selfies/x.jpg").resourceValues(forKeys: [.isExcludedFromBackupKey])
+        XCTAssertEqual(selfie.isExcludedFromBackup, true)
         disk.remove("accounts")
         XCTAssertEqual(disk.list("accounts"), [])
     }

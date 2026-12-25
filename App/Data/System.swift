@@ -24,7 +24,7 @@ struct FileDisk: Disk {
         let protection: Data.WritingOptions = kind == .state
             ? .completeFileProtectionUntilFirstUserAuthentication : .completeFileProtection
         try Data(bytes).write(to: file, options: [.atomic, protection])
-        if kind == .contacts {
+        if kind != .state {
             // An atomic write makes a new file, so this is set every time.
             var values = URLResourceValues()
             values.isExcludedFromBackup = true

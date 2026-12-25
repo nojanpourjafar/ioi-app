@@ -13,7 +13,7 @@ Effective [DATE]. [COMPANY NAME], [ADDRESS], runs Said Hello. Contact: [SUPPORT 
 - Contacts you save, and whether you got one.
 - Selfies.
 
-We never receive these. Saved contacts are left out of device backups. Selfies and your entries may be included in your own iPhone backup (for example iCloud Backup), which we cannot read.
+We never receive these. Saved contacts and selfies are left out of device backups, so they do not move to a new phone. Your entries may be included in your own iPhone backup (for example iCloud Backup), which we cannot read.
 
 ## Who sees what
 - Accepted friends see your name, counts and score, including entries you have not posted.

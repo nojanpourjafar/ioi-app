@@ -5,9 +5,8 @@ import IOIWire
 enum FileKind {
     /// Written while the phone may be locked (entries can arrive from the watch).
     case state
-    /// Readable only while the phone is unlocked.
+    /// Readable only while the phone is unlocked, and kept out of backups.
     case sealed
-    /// Sealed, and kept out of backups.
     case contacts
 }
 
