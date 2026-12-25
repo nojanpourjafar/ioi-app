@@ -311,7 +311,7 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
         // The link arrives after 2 s. Signed out, nothing opens and nothing claims to have worked.
         see(starting("You opened an invite."))
-        XCTAssertFalse(text("Enter their code").waitForExistence(timeout: 5))
+        XCTAssertFalse(text("Add your friend?").waitForExistence(timeout: 5))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
         shot("invite-link-signed-out")
         tap("Set up IOI")
@@ -790,7 +790,7 @@ final class AppTests: XCTestCase {
 
     func testInviteLink() {
         launch("fresh", ["-demoFault", "inviteLink"])
-        see(text("Enter their code"))
+        see(text("Add your friend?"))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists, "a link alone sends nothing")
         shot("invite-link")
         tap("Add friend")
@@ -814,7 +814,7 @@ final class AppTests: XCTestCase {
         type("123456", into: "codeField")
         type("newname", into: "nameField")
         tap("Finish setup")
-        see(text("Enter their code"))
+        see(text("Add your friend?"))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists, "signing up sends nothing")
         shot("invite-signup-offered")
         tap("Add friend")

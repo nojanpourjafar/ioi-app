@@ -75,7 +75,7 @@ struct Onboarding: View {
             Muted("An IOI is a look or a smile someone gives you. Log it on your iPhone or watch, then replay your day tonight.")
                 .padding(.vertical, 12)
             if model.pendingInvite != nil {
-                Muted("You opened an invite. Set up or sign in first, then choose whether to send it.")
+                Muted("You opened an invite. Set up or sign in first, then decide about adding them.")
                     .padding(.bottom, 12)
             }
             ExampleDay()

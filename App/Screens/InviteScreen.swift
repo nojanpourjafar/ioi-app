@@ -65,7 +65,8 @@ struct InviteScreen: View {
         } footer: {
             if let code {
                 ShareLink(item: inviteMessage(code: code, app: appName, page: invitePage)) {
-                    Text("Share invite link")
+                    // Without an invite page the message carries no link worth tapping.
+                    Text(invitePage.isEmpty ? "Share invite code" : "Share invite link")
                 }
                 .buttonStyle(.app())
             }
@@ -89,7 +90,7 @@ struct InviteScreen: View {
 
     private var enter: some View {
         Page {
-            Heading("Enter their code")
+            Heading(received?.isEmpty == false ? "Add your friend?" : "Enter their code")
             Muted("Only add someone you know. If they accept, they see your name and counts.")
             TextField("Code", text: $text)
                 .font(.head)
