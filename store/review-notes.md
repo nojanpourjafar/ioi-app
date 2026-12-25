@@ -15,6 +15,7 @@ Logging:
 - Siri, Shortcuts, Action button, Lock Screen and Control Center button, Home Screen widget. Logging while locked only adds an entry and says no names or counts. The widget is blank while locked.
 - Apple Watch: the app button, Siri, or a watch face / Smart Stack complication that opens the app and logs in one tap, with Undo.
 - A local notification may ask to finish an entry logged away from the app.
+- Opt-in: a silent 8:30 pm notification that the day is ready.
 
 Features:
 - Follow-up: did you approach, an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types for themselves and, after an approach, an optional selfie of the user. Contact and selfie never leave the iPhone.

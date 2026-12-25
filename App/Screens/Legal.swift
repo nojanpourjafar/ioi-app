@@ -52,6 +52,7 @@ enum LegalPage: String, Identifiable {
              "What stays on your devices. Contacts you save, and whether you got one.",
              "Selfies.",
              "Your answers about how awkward you expected an approach to be and how it was, which are also left out of device backups.",
+             "Whether you turned on the evening recap, a silent notification your iPhone sets by itself.",
              "We never receive these. Saved contacts and selfies are left out of device backups, so they do not move to a new phone. Your entries may be included in your own iPhone or Apple Watch backup (for example iCloud Backup), which we cannot read.",
              "Signing out does not erase what is on your iPhone.",
              "Logging without opening the app. You can log with Siri, Shortcuts, the Action button, or the app's Lock Screen, Control Center or Home Screen button, even while your iPhone is locked. So can anyone holding it. The app answers without saying any names or counts. Apple handles what you say to Siri under its own privacy policy.",
