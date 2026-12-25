@@ -138,6 +138,7 @@ private struct LoggedScreen: View {
             } footer: {
                 // The question and its answers are read before everything above them.
                 Heading("Did you approach?")
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilitySortPriority(1)
                 Button("Yes, I did") {
