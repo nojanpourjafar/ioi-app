@@ -13,7 +13,9 @@ final class AppTests: XCTestCase {
     }
 
     private func see(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 30), "missing \(element)", file: file, line: line)
+        // waitForExistence first looks after a second, even for what is already there.
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 30), "missing \(element)",
+                      file: file, line: line)
     }
 
     private func text(_ label: String) -> XCUIElement { app.staticTexts[label].firstMatch }
@@ -39,24 +41,30 @@ final class AppTests: XCTestCase {
 
     private func tap(_ button: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         // A lazy list builds a row only once it is scrolled near.
-        if !button.waitForExistence(timeout: 5) {
-            for _ in 0..<8 where !button.exists { app.swipeUp() }
+        // `while`, not `for ... where`, which asks again on every pass after the answer is yes.
+        var swipes = 0
+        if !button.exists && !button.waitForExistence(timeout: 5) {
+            while swipes < 8 && !button.exists {
+                app.swipeUp()
+                swipes += 1
+            }
         }
         see(button, file: file, line: line)
+        // A second for a screen still arriving, or a button about to be enabled.
+        if !button.isHittable || !button.isEnabled { _ = button.waitForExistence(timeout: 1) }
         // Large text and long lists push buttons below the fold.
-        for _ in 0..<30 where !button.isHittable {
+        swipes = 0
+        while swipes < 30 && !button.isHittable {
             // A long list can leave it above the screen as well as below.
             if button.frame.midY < app.frame.midY { app.swipeDown() } else { app.swipeUp() }
+            swipes += 1
         }
         button.tap()
     }
 
     /// A list row, whose label runs on into its detail line.
     private func open(_ row: String, file: StaticString = #filePath, line: UInt = #line) {
-        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
-        see(button, file: file, line: line)
-        for _ in 0..<5 where !button.isHittable { app.swipeUp() }
-        button.tap()
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch, file: file, line: line)
     }
 
     private func gone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
@@ -103,7 +111,9 @@ final class AppTests: XCTestCase {
     private func settle(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         see(element, file: file, line: line)
         var last = CGRect.null
-        for _ in 0..<10 where element.frame != last {
+        var looks = 0
+        while looks < 10 && element.frame != last {
+            looks += 1
             last = element.frame
             Thread.sleep(forTimeInterval: 1)
         }
@@ -115,8 +125,10 @@ final class AppTests: XCTestCase {
         let list = app.collectionViews.firstMatch
         see(list)
         // A long menu only builds the rows in view, and may open at either end.
-        for swipe in 0..<16 where !(item.exists && item.isHittable) {
+        var swipe = 0
+        while swipe < 16 && !(item.exists && item.isHittable) {
             if swipe < 8 { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
+            swipe += 1
         }
         item.tap()
     }
@@ -187,13 +199,13 @@ final class AppTests: XCTestCase {
         back()
 
         tap("Today")
-        app.buttons["entry"].firstMatch.tap()
+        tap(app.buttons["entry"].firstMatch)
         tap("Edit contact")
         see(text("Save it for yourself"))
         shot("contact-edit")
         tap("Save on this iPhone")
         skipSelfie()
-        app.buttons["entry"].firstMatch.tap()
+        tap(app.buttons["entry"].firstMatch)
         tap("Change approach answer")
         see(text("Did you approach?"))
         tap("Not this time")
@@ -267,6 +279,20 @@ final class AppTests: XCTestCase {
         shot("board-alone")
     }
 
+    /// An account that didn't load must not let the next code through unchecked.
+    func testNewCodeIsCheckedAfterAFailedLoad() {
+        launch("signedOut", ["-demoFault", "profileFails"])
+        tap("I have an account")
+        type("new@example.com", into: "emailField")
+        tap("Send code")
+        type("123456", into: "codeField")
+        see(starting("Couldn't load your account."))
+        tap("Change email")
+        tap("Send code")
+        type("000000", into: "codeField")
+        see(starting("That code didn't match."))
+    }
+
     func testUnderFourteenIsStopped() {
         launch("signedOut", ["-demoFault", "inviteLink"])
         see(app.buttons["Set up IOI"])
@@ -287,7 +313,7 @@ final class AppTests: XCTestCase {
         see(app.buttons["entry"].firstMatch)
         shot("today-with-entries")
         XCTAssertTrue(app.buttons["Log an IOI"].isHittable, "logging must not need a scroll")
-        app.buttons["entry"].firstMatch.tap()
+        tap(app.buttons["entry"].firstMatch)
         see(app.buttons["Delete entry"])
         shot("entry-detail")
         tap("Delete entry")
@@ -301,6 +327,7 @@ final class AppTests: XCTestCase {
         see(text("Did you approach?"))
         shot("followup-approach")
         tap("Skip")
+        see(text("Selfie for the recap?"))
         tap("Skip")
         tap("Done")
 
@@ -463,9 +490,16 @@ final class AppTests: XCTestCase {
         tap("Yes, I did")
         see(app.buttons["was2"])
         tap("was2")
+        XCTAssertTrue(app.buttons["was2"].isSelected, "the rating must show as chosen")
         shot("awkward-was")
         tap("No")
         skipSelfie()
+        tap(app.buttons["entry"].firstMatch)
+        tap("Change approach answer")
+        tap("Yes, I did")
+        see(app.buttons["was2"])
+        XCTAssertTrue(app.buttons["was2"].isSelected, "the rating is lost on reopening")
+        tap("Close")
         // One answer says nothing yet.
         tap("You")
         see(text("Only on your devices"))
@@ -519,6 +553,20 @@ final class AppTests: XCTestCase {
         shot("week-end")
         tap("Close")
         see(app.buttons["Play last week"])
+    }
+
+    /// Nothing today or yesterday, after a week with something: yesterday plays as a still card.
+    func testQuietDay() {
+        launch("friends", ["-demoFault", "quietYesterday"])
+        tap("Play yesterday")
+        see(starting("Recap: a quiet one."))
+        app.tap()
+        see(app.buttons["Close"])
+        XCTAssertFalse(app.buttons["Post to friends"].exists, "a quiet day can't be posted")
+        XCTAssertFalse(app.buttons["Share"].exists, "a quiet day can't be shared")
+        shot("quiet-day")
+        tap("Close")
+        see(app.buttons["Play yesterday"])
     }
 
     func testDeniedCamera() {
@@ -788,6 +836,7 @@ final class AppTests: XCTestCase {
         settle(text("Did you get their contact?"))
         shot("large-contact-question")
         tap("No")
+        see(text("Selfie for the recap?"))
         tap("Skip")
         settle(text("On your line"))
         shot("large-done")
@@ -821,6 +870,8 @@ final class AppTests: XCTestCase {
         // A row cut off by the tab bar's edge is measured against the bar, not its own background.
         let bar = app.buttons["Today"]
         let edge = bar.exists ? bar.frame.minY : .infinity
+        // A cross-fade still running is read as low contrast.
+        Thread.sleep(forTimeInterval: 1)
         try app.performAccessibilityAudit { issue in
             // The failure itself doesn't say which element it is about.
             print("error: audit on \(screen): \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")

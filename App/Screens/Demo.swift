@@ -120,9 +120,16 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
         await backend.setMode(.offline)
     }
 
+    // Nothing today or yesterday; the week before keeps what it had.
+    if demoFaults.contains("quietYesterday") {
+        let yesterday = dayNumber(at: device.time, utcOffset: 0) - 1
+        for entry in try await backend.myEntries(fromDay: yesterday) { try await backend.delete(entry.id) }
+    }
+
     // Only the full disk is wrapped: selfies are shown from a `FileDisk` alone.
     let disk: any Disk = demoFaults.contains("diskFull") ? full : files
-    let model = AppModel(backend: backend, disk: disk, coder: coder, device: device)
+    let server: any Backend = demoFaults.contains("profileFails") ? NoProfile(base: backend) : backend
+    let model = AppModel(backend: server, disk: disk, coder: coder, device: device)
 
     // The system's age range, asked again after sign-up, says under 14 or disagrees with the birth date.
     let age: AgeBand? = demoFaults.contains("ageHeld") ? .under14 : demoFaults.contains("ageDisputed") ? .teen : nil
@@ -152,6 +159,50 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
         }
     }
     return model
+}
+
+/// Signs in, but the profile never arrives.
+private struct NoProfile: Backend {
+    let base: FakeBackend
+
+    func currentUser() async -> UserID? { await base.currentUser() }
+    func sendCode(email: String, creating: Bool) async throws {
+        try await base.sendCode(email: email, creating: creating)
+    }
+    func verify(email: String, code: String) async throws -> UserID { try await base.verify(email: email, code: code) }
+    func signOut() async throws { await base.signOut() }
+    func deleteAccount() async throws { try await base.deleteAccount() }
+    func myProfile() async throws -> Profile? { throw FakeBackend.Unavailable() }
+    func myAgeBand() async throws -> AgeBand? { try await base.myAgeBand() }
+    func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
+        try await base.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
+    }
+    func reportAgeBand(_ band: AgeBand) async throws -> Bool { try await base.reportAgeBand(band) }
+    func upsert(_ entry: SharedIOI) async throws { try await base.upsert(entry) }
+    func delete(_ id: IOIID) async throws { try await base.delete(id) }
+    func myEntries(fromDay: Int) async throws -> [SharedIOI] { try await base.myEntries(fromDay: fromDay) }
+    func createInvite() async throws -> String { try await base.createInvite() }
+    func redeemInvite(code: String) async throws { try await base.redeemInvite(code: code) }
+    func requests() async throws -> [Profile] { try await base.requests() }
+    func answerRequest(from user: UserID, accept: Bool) async throws {
+        try await base.answerRequest(from: user, accept: accept)
+    }
+    func friends() async throws -> [Profile] { try await base.friends() }
+    func removeFriend(_ user: UserID) async throws { try await base.removeFriend(user) }
+    func feed(fromDay: Int) async throws -> [FeedItem] { try await base.feed(fromDay: fromDay) }
+    func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
+        try await base.stats(fromDay: fromDay, toDay: toDay)
+    }
+    func react(owner: UserID, day: Int, with reaction: Reaction?) async throws {
+        try await base.react(owner: owner, day: day, with: reaction)
+    }
+    func reactions(fromDay: Int) async throws -> [RecapReaction] { try await base.reactions(fromDay: fromDay) }
+    func block(_ user: UserID) async throws { try await base.block(user) }
+    func unblock(_ user: UserID) async throws { try await base.unblock(user) }
+    func blocked() async throws -> [Profile] { try await base.blocked() }
+    func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
+        try await base.report(user, entry: entry, reason: reason)
+    }
 }
 
 /// No room left once `isFull`: reading still works, writing doesn't.
