@@ -11,3 +11,5 @@ xcuserdata/
 supabase/.temp/
 supabase/.branches/
 design/refs/
+*.xcodeproj/
+Generated/

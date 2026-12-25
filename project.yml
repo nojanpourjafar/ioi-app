@@ -1,0 +1,140 @@
+name: IOI
+options:
+  deploymentTarget:
+    iOS: "18.0"
+    watchOS: "11.0"
+  createIntermediateGroups: true
+
+configs:
+  Debug: debug
+  Release: release
+  # Local development only. CI and store builds use Debug and Release.
+  Development: debug
+
+settings:
+  base:
+    # Working title and bundle identifier: change them here and nowhere else.
+    APP_DISPLAY_NAME: Said Hello
+    BUNDLE_ID: com.example.ioi
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+  configs:
+    Development:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG HEART_CATCH
+
+packages:
+  IOICore:
+    path: Packages/IOICore
+  SpikeDetector:
+    path: Packages/SpikeDetector
+
+targets:
+  IOIApp:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: design/fonts
+        buildPhase: resources
+    info:
+      path: Generated/App-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Dark
+        UIAppFonts:
+          - SofiaSansExtraCondensed-Bold.ttf
+          - SofiaSansExtraCondensed-Light.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: IOIWatch
+      - package: IOICore
+        product: IOIWire
+      - package: IOICore
+        product: IOICore
+      - package: IOICore
+        product: IOIPrivate
+
+  IOIWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Watch
+      - path: design/fonts
+        buildPhase: resources
+    info:
+      path: Generated/Watch-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(BUNDLE_ID)
+        UIAppFonts:
+          - SofiaSansExtraCondensed-Bold.ttf
+          - SofiaSansExtraCondensed-Light.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).watchkitapp
+    dependencies:
+      - package: IOICore
+        product: IOIWire
+      - package: IOICore
+        product: IOICore
+      - package: SpikeDetector
+
+  IOITests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: IOIApp
+
+  IOIUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: IOIApp
+
+  IOIWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [WatchUITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).watchkitapp.uitests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: IOIWatch
+
+schemes:
+  IOIApp:
+    build:
+      targets:
+        IOIApp: all
+    test:
+      config: Debug
+      targets: [IOITests, IOIUITests]
+  IOIWatch:
+    build:
+      targets:
+        IOIWatch: all
+    test:
+      config: Debug
+      targets: [IOIWatchUITests]
