@@ -154,6 +154,7 @@ final class AppTests: XCTestCase {
         launch("friends")
         see(app.buttons["entry"].firstMatch)
         shot("today-with-entries")
+        XCTAssertTrue(app.buttons["Log an IOI"].isHittable, "logging must not need a scroll")
         app.buttons["entry"].firstMatch.tap()
         see(app.buttons["Delete entry"])
         shot("entry-detail")

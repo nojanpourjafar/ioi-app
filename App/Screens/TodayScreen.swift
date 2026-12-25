@@ -5,18 +5,22 @@ import SwiftUI
 
 struct TodayScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.dynamicTypeSize) var textSize
     let open: (Route) -> Void
 
     var body: some View {
         let today = model.todayEntries
         // Unfinished entries from before 04:00 stay reachable here.
         let earlier = model.entries.filter { model.day(of: $0) != model.today && model.step($0) != nil }
+        // At accessibility sizes a pinned button would cover too much of the screen.
+        let pinned = !textSize.isAccessibilitySize
         Page {
             header
             count(today)
             DayLine(marks: today.map(\.mark), axis: true)
                 .padding(.vertical, 8)
             notices
+            reactions(today)
             if today.isEmpty {
                 Muted("Nothing yet. Noticing counts when it happens.")
             }
@@ -24,7 +28,18 @@ struct TodayScreen: View {
                 ForEach(today + earlier, id: \.id.raw) { row($0) }
             }
         } footer: {
-            footer(today)
+            playButton(today)
+            if !pinned { logButton }
+            Button("Add an earlier one") { open(.backdate) }
+                .buttonStyle(.app(.quiet))
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if pinned {
+                logButton
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 8)
+                    .background(Color.base)
+            }
         }
         .refreshable { await model.refresh() }
     }
@@ -92,7 +107,7 @@ struct TodayScreen: View {
         if model.day(of: entry) != model.today { parts.append(dayName(model.day(of: entry), today: model.today)) }
         if model.sync.refused.contains(entry.id) {
             parts.append("Not shared: the server refused it")
-        } else if model.sync.offline && model.sync.pending > 0 {
+        } else if model.sync.offline && model.sync.waiting.contains(entry.id) {
             parts.append("Waiting to upload")
         } else if let contact = model.contact(entry.id) {
             parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this phone")
@@ -105,18 +120,30 @@ struct TodayScreen: View {
         return parts.joined(separator: " · ")
     }
 
-    @ViewBuilder private func footer(_ today: [Entry]) -> some View {
-        // After 04:00 an empty day still offers last night's recap.
-        let recapDay = today.isEmpty ? model.today - 1 : model.today
-        if !model.recap(day: recapDay).isEmpty {
-            Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(recapDay)) }
-                .buttonStyle(.app(.secondary))
+    /// What friends said about the recap the play button offers.
+    @ViewBuilder private func reactions(_ today: [Entry]) -> some View {
+        let received = model.reactionsToMe(day: recapDay(today))
+        if !received.isEmpty {
+            Muted(received.map { "\($0.from.name) \($0.kind.emoji)" }.joined(separator: " · "), font: .footnote)
+                .accessibilityLabel(received.map { "\($0.from.name): \($0.kind.spoken)" }.joined(separator: ", "))
         }
+    }
+
+    /// After 04:00 an empty day still offers last night's recap.
+    private func recapDay(_ today: [Entry]) -> Int { today.isEmpty ? model.today - 1 : model.today }
+
+    private var logButton: some View {
         Button("Log an IOI") { open(.log(model.log())) }
             .buttonStyle(.app(.flare))
             .sensoryFeedback(.impact(weight: .medium), trigger: model.entries.count)
-        Button("Add an earlier one") { open(.backdate) }
-            .buttonStyle(.app(.quiet))
+    }
+
+    @ViewBuilder private func playButton(_ today: [Entry]) -> some View {
+        let day = recapDay(today)
+        if !model.recap(day: day).isEmpty {
+            Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(day)) }
+                .buttonStyle(.app(.secondary))
+        }
     }
 }
 
