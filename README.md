@@ -30,7 +30,7 @@ Getting turned down is worth the same points as getting a number. That's kind of
 
 ## Run it
 
-You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh).
+You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh). Xcode is Apple's free app for building apps. The App Store may give you a newer one, so never used it? [Follow these install steps](docs/device-testing.md#install-xcode), after checking [which version to get](docs/device-testing.md#0-pick-your-xcode-first). They also download the pretend iPhone (the simulator). Then install Homebrew and type these into the Terminal app:
 
 ```sh
 brew install xcodegen
@@ -40,10 +40,10 @@ xcodegen generate
 open IOI.xcodeproj
 ```
 
-Pick the `IOIApp` scheme, pick an iPhone simulator, hit run. Then either:
+Xcode opens. In the bar at the top, pick `IOIApp` and then any iPhone, and press the triangle to run it. The first time takes a few minutes and needs the internet. A pretend iPhone appears on your screen. Then either:
 
-- tap **Set up IOI** and make up an email. The demo shows you the code.
-- tap **I have an account** and use `alex@example.com` with the code `123456` to skip to an account with a week of history and some fake friends.
+- tap **Set up IOI**, give a birthday that makes you 14 or older and make up an email. The demo shows you the code.
+- tap **I have an account**, type `alex@example.com`, tap **Send code** and enter `123456`. This skips to an account with a week of history and some fake friends.
 
 Want it on your real phone and watch? [Here's how with Xcode](docs/device-testing.md), or [through TestFlight](docs/testflight.md) if your Mac can't run it (that one needs Apple's paid developer account). We haven't tried it on real ones yet, so you might be first.
 
