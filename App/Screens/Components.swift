@@ -26,6 +26,8 @@ struct Page<Content: View, Footer: View>: View {
                 .frame(minHeight: geometry.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // The number pad has no key that closes it.
+            .scrollDismissesKeyboard(.interactively)
         }
         .foregroundStyle(Color.ink)
         // Scrolled content goes under the base colour, not under the clock.

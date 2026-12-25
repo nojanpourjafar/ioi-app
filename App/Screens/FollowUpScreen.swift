@@ -289,6 +289,8 @@ private struct ContactStep: View {
                     .autocorrectionDisabled()
                     .focused($typing)
                     .submitLabel(.done)
+                    // Done on an empty field only puts the keyboard away.
+                    .onSubmit { if !text.isEmpty { save() } }
                     .accessibilityLabel(kind == .instagram ? "Instagram handle" : "Phone number")
                     .accessibilityIdentifier("contactField")
             }
@@ -309,6 +311,7 @@ private struct ContactStep: View {
             }
         }
         .onChange(of: kind) { error = nil }
+        .onChange(of: text) { error = nil }
     }
 
     private func save() {
