@@ -16,7 +16,8 @@ final class WatchTests: XCTestCase {
     private var log: XCUIElement { app.buttons["log"] }
 
     private func expect(_ identifier: String, _ label: String) {
-        let text = app.staticTexts[identifier]
+        // Two for a moment while one screen replaces another.
+        let text = app.staticTexts[identifier].firstMatch
         XCTAssertTrue(text.waitForExistence(timeout: 15))
         XCTAssertEqual(text.label, label)
     }
