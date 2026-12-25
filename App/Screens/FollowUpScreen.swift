@@ -352,6 +352,10 @@ private struct SelfieStep: View {
             }
         }
         .task { state = await camera.start() }
+        // A refused camera swaps the whole page.
+        .onChange(of: state) {
+            if state == .denied || state == .unavailable { AccessibilityNotification.ScreenChanged().post() }
+        }
         .onDisappear { camera.stop() }
     }
 

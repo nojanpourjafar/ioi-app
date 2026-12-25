@@ -61,6 +61,10 @@ struct RecapPlayer: View {
                     .allowsHitTesting(actions > 0)
                     .accessibilityHidden(actions == 0)
             }
+            // Replay vanishes while the film runs, taking VoiceOver's focus with it.
+            .onChange(of: finished) {
+                if finished && voiceOver { AccessibilityNotification.LayoutChanged().post() }
+            }
             .onChange(of: now) { _, new in
                 // Skipping jumps to the end without a burst of haptics.
                 if !finished { landed = new }

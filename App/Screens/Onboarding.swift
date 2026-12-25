@@ -50,6 +50,8 @@ struct Onboarding: View {
         .motion(step, .easeOut(duration: 0.25))
         .motion(model.isUnderAge, .easeOut(duration: 0.25))
         .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
+        // "Not yet." takes over without a change of step.
+        .onChange(of: model.isUnderAge || model.isAgeHeld) { AccessibilityNotification.ScreenChanged().post() }
         // A session that ends before the name is saved would fail there for good.
         .onChange(of: model.account == .signedOut) { _, out in
             if out && step == .name { step = .intro }
