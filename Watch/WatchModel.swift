@@ -35,8 +35,6 @@ final class WatchModel {
     private var loggedShownAt = ContinuousClock.now
     private var noticeShownAt = 0
     private let transport: any Transport
-    /// UI tests start as a watch that has synced before, unless they ask for the first launch.
-    private let assumesPhone: Bool
 
     #if HEART_CATCH
     private(set) var heart: HeartRules?
@@ -52,9 +50,9 @@ final class WatchModel {
         var fake: (any Transport)?
         var seeds: [Int] = []
         var slowdown = 1
-        var assumesPhone = false
         #if DEBUG
         var lateLink: FakeTransport?
+        var synced = false
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTest") {
             // 2026-12-24 21:14 UTC.
@@ -66,7 +64,8 @@ final class WatchModel {
             #endif
             offset = { _ in 0 }
             slowdown = 10
-            assumesPhone = !arguments.contains("-firstLaunch")
+            // UI tests start as a watch that has synced before, unless they ask for the first launch.
+            synced = !arguments.contains("-firstLaunch")
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
             if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
             let phone = FakeTransport(reachable: !arguments.contains("-offline") && !arguments.contains("-lateLink"))
@@ -99,11 +98,12 @@ final class WatchModel {
         self.clock = clock
         self.offset = offset
         self.slowdown = slowdown
-        self.assumesPhone = assumesPhone
         now = clock()
 
         #if DEBUG
         (transport as? FakeTransport)?.onSaved = { [weak self] in self?.log.receive(saved: $0) }
+        // Day 0 is never today, so this says nothing but that the phone has been heard from.
+        if synced { log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: 0)) }
         for seed in seeds {
             _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
         }
@@ -127,8 +127,7 @@ final class WatchModel {
     var unsynced: Bool { !log.state.pending.isEmpty }
     var dayLine: [Entry]? { log.dayLine(day: today) }
     var underFourteen: Bool { log.state.phone?.under14 == true }
-    /// Nothing has ever arrived from the phone, as on first launch, and nothing is logged here yet.
-    var awaitingPhone: Bool { !assumesPhone && log.state.phone == nil && count == 0 }
+    var refusal: Refusal? { log.refusal }
 
     /// The watch face button logs in one tap. It saves here, in the app, and Undo is on the next screen.
     func open(_ url: URL) {
@@ -175,6 +174,8 @@ final class WatchModel {
             notice("Already logged")
         case .dayFull:
             notice("That's plenty for today")
+        case .refused(let why):
+            notice(why.message)
         case .notSaved:
             WKInterfaceDevice.current().play(.failure)
             show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space, then try again.",
@@ -304,6 +305,17 @@ final class WatchModel {
         heart?.dismiss()
     }
     #endif
+}
+
+extension Refusal {
+    /// Shown on the watch itself. Siri says less, since others may hear it.
+    var message: String {
+        switch self {
+        case .notSynced: "Open the iPhone app once to sync."
+        case .signedOut: "Sign in on your iPhone."
+        case .underAge: "IOI is for ages 14 and up."
+        }
+    }
 }
 
 #if DEBUG

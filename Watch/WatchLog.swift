@@ -9,6 +9,8 @@ struct PhoneStatus: Codable, Equatable, Sendable {
     var times: [Int]? = nil
     /// The phone has nothing to finish for someone under 14. Nil from a phone that doesn't send it.
     var under14: Bool? = nil
+    /// Someone is signed in on the iPhone. Nil from a phone that doesn't send it.
+    var signedIn: Bool? = nil
 }
 
 struct WatchState: Codable, Equatable, Sendable {
@@ -29,8 +31,13 @@ protocol Transport: AnyObject {
     func sendNow(_ entry: Entry)
 }
 
+/// Why nothing can be logged on this watch.
+enum Refusal: Equatable {
+    case notSynced, signedOut, underAge
+}
+
 enum LogResult: Equatable {
-    case saved(Entry), alreadyLogged, dayFull, notSaved
+    case saved(Entry), alreadyLogged, dayFull, notSaved, refused(Refusal)
 }
 
 @MainActor
@@ -50,6 +57,13 @@ struct WatchLog {
     /// A tap this soon after the Log tap is the end of a double tap, not someone asking to undo.
     static func isSecondTap(after shown: Duration) -> Bool {
         shown < .milliseconds(400)
+    }
+
+    /// Only for someone the iPhone has spoken of. A phone that doesn't say who is signed in is taken at its word.
+    var refusal: Refusal? {
+        guard let phone = state.phone else { return .notSynced }
+        if phone.under14 == true { return .underAge }
+        return phone.signedIn == false ? .signedOut : nil
     }
 
     func count(day: Int) -> Int {
@@ -101,6 +115,7 @@ struct WatchLog {
 
     /// Saved before this returns `.saved`, so a confirmation is never shown for an entry that could be lost.
     mutating func log(id: String, at: Int, now: Int, utcOffset: Int, source: Source) -> LogResult {
+        if let refusal { return .refused(refusal) }
         if isTooSoon(at: at, utcOffset: utcOffset) { return .alreadyLogged }
         if count(day: dayNumber(at: at, utcOffset: utcOffset)) >= 10 { return .dayFull }
         let entry = Entry(id: IOIID(raw: id), occurredAt: at, loggedAt: now, utcOffset: utcOffset, source: source)
@@ -140,7 +155,10 @@ struct WatchLog {
     /// From the phone. Only `saved` clears the outbox, because delivery doesn't mean the phone could store it.
     /// A saved key is the entry's id, with "!" added for an undo, so a confirmed original leaves its tombstone.
     mutating func receive(_ status: PhoneStatus? = nil, saved: [String] = []) {
-        if let status { state.phone = status }
+        if var status {
+            status.signedIn = status.signedIn ?? state.phone?.signedIn
+            state.phone = status
+        }
         state.pending.removeAll { saved.contains($0.deleted ? "\($0.id.raw)!" : $0.id.raw) }
         // If this write fails the entry is only sent again after a relaunch.
         try? save(state)

@@ -42,7 +42,7 @@ final class PhoneLink: NSObject, Transport, WCSessionDelegate {
         guard let count = context["count"] as? Int, let last = context["lastLoggedAt"] as? Int,
               let day = context["day"] as? Int else { return nil }
         return (PhoneStatus(count: count, lastLoggedAt: last, day: day, times: context["times"] as? [Int],
-                            under14: context["under14"] as? Bool),
+                            under14: context["under14"] as? Bool, signedIn: context["signedIn"] as? Bool),
                 context["saved"] as? [String] ?? [])
     }
 

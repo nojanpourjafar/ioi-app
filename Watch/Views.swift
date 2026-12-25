@@ -114,7 +114,7 @@ private struct HomeView: View {
 
     private func home(line: Bool, logFirst: Bool = false) -> some View {
         VStack(spacing: 8) {
-            if logFirst { logButton }
+            if logFirst && model.refusal == nil { logButton }
             // Side by side, or stacked when large text needs the width.
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -131,13 +131,13 @@ private struct HomeView: View {
             .font(.footnote)
             .foregroundStyle(Theme.muted)
             // Entries made on the phone aren't known here; a line with marks missing would be wrong.
-            // Before the phone has been heard from, an empty line would call the day empty.
-            if line, !model.awaitingPhone, let entries = model.dayLine {
+            // When nothing can be logged, an empty line would call the day empty.
+            if line, model.refusal == nil, let entries = model.dayLine {
                 DayLine(entries: entries)
                     .privacySensitive()
             }
-            if model.awaitingPhone {
-                Text("Open the iPhone app once to sync.")
+            if let refusal = model.refusal {
+                Text(refusal.message)
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
@@ -148,11 +148,11 @@ private struct HomeView: View {
                 Text(notice).font(.footnote).foregroundStyle(Theme.muted)
             }
             #endif
-            if !logFirst { logButton }
+            if !logFirst && model.refusal == nil { logButton }
             #if HEART_CATCH
             Button(model.startingSession ? "Starting…" : "Start session", action: model.startSession)
                 .buttonStyle(LineButtonStyle())
-                .disabled(model.startingSession)
+                .disabled(model.startingSession || model.refusal != nil)
             #endif
         }
     }
@@ -164,9 +164,9 @@ private struct HomeView: View {
             .accessibilityIdentifier("log")
     }
 
-    /// Not said before the phone has been heard from: "0 today" would call the day empty.
+    /// Not said when nothing can be logged: "0 today" would call the day empty.
     @ViewBuilder private var countText: some View {
-        if !model.awaitingPhone {
+        if model.refusal == nil {
             Text("\(model.count) today")
                 .privacySensitive()
                 .accessibilityLabel("\(model.count) \(model.count == 1 ? "IOI" : "IOIs") today")

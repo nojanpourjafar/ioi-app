@@ -26,6 +26,9 @@ struct LogIOIIntent: AppIntent {
         case .alreadyLogged: "Already logged."
         case .dayFull: "Not logged. That's plenty for today."
         case .notSaved: "Not saved. Nothing was logged."
+        case .refused(.signedOut): "Not logged. Sign in on your iPhone."
+        // Says nothing about age: others may hear.
+        case .refused: "Not logged. Open IOI on your iPhone."
         }
         return .result(dialog: dialog)
     }

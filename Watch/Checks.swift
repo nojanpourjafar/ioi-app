@@ -17,6 +17,9 @@ private final class Fake: Transport {
 
 private struct Full: Error {}
 
+/// A watch the phone has spoken to, on a day no check uses.
+private let synced = WatchState(phone: PhoneStatus(count: 0, lastLoggedAt: 0, day: 0))
+
 @main
 @MainActor
 struct Checks {
@@ -33,7 +36,7 @@ struct Checks {
         let t = 1_798_146_840
         let day = dayNumber(at: t, utcOffset: 0)
         let fake = Fake()
-        var disk = WatchState()
+        var disk = synced
         var full = false
         func make() -> WatchLog {
             WatchLog(state: disk, transport: fake) { state in
@@ -48,7 +51,7 @@ struct Checks {
         var log = make()
         full = true
         check(add(&log, "a", t) == .notSaved, "failed write is reported")
-        check(log.state == WatchState() && fake.queued.isEmpty, "failed write changes and sends nothing")
+        check(log.state == synced && fake.queued.isEmpty, "failed write changes and sends nothing")
         full = false
 
         guard case .saved(let a) = add(&log, "a", t) else { return check(false, "log saves") }
@@ -87,7 +90,7 @@ struct Checks {
         guard case .saved = add(&log, "c", t + 20) else { return check(false, "log again straight after undo") }
         check(true, "log again straight after undo")
 
-        disk = WatchState()
+        disk = synced
         log = make()
         log.receive(PhoneStatus(count: 3, lastLoggedAt: t - 100, day: day))
         check(log.count(day: day) == 3, "phone count shown")
@@ -101,19 +104,19 @@ struct Checks {
         check(add(&log, "e", t + 2) != .alreadyLogged, "undone latest phone entry doesn't block")
         check(log.count(day: day + 1) == 0, "yesterday's phone status ignored")
 
-        disk = WatchState()
+        disk = synced
         log = make()
         guard case .saved(let gone) = add(&log, "g", t) else { return check(false, "log saves") }
         log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day), saved: [gone.id.raw])
         check(log.count(day: day) == 0, "deleted on the phone is not counted")
 
-        disk = WatchState()
+        disk = synced
         log = make()
         log.receive(PhoneStatus(count: 9, lastLoggedAt: t - 100, day: day))
         _ = add(&log, "j", t)
         check(add(&log, "k", t + 60) == .dayFull, "11th of the day refused")
 
-        disk = WatchState()
+        disk = synced
         log = make()
         guard case .saved(let h) = add(&log, "h", t) else { return check(false, "log saves") }
         log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day, times: []))
@@ -125,15 +128,44 @@ struct Checks {
         log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day + 1, times: []))
         check(!log.isUncounted(h), "another day's list says nothing")
 
+        refusals()
         dayLine()
         heart()
         print("\(total) checks, \(failures) failures")
     }
 
+    static func refusals() {
+        let t = 1_798_146_840
+        let day = dayNumber(at: t, utcOffset: 0)
+        let fake = Fake()
+        var log = WatchLog(state: WatchState(), transport: fake) { _ in }
+        func add(_ id: String, _ at: Int) -> LogResult {
+            log.log(id: id, at: at, now: at, utcOffset: 0, source: .watch)
+        }
+        func phone(signedIn: Bool?, under14: Bool? = nil) {
+            log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day, under14: under14, signedIn: signedIn))
+        }
+        check(add("a", t) == .refused(.notSynced) && log.state.pending.isEmpty, "nothing before the phone is heard")
+        phone(signedIn: nil)
+        guard case .saved(let a) = add("a", t) else { return check(false, "a phone that doesn't say") }
+        check(true, "a phone that doesn't say")
+        phone(signedIn: false)
+        check(add("b", t + 60) == .refused(.signedOut) && log.state.pending == [a], "signed out: waiting entry kept")
+        fake.queued = []
+        log.flush()
+        check(fake.queued == [a], "and still sent")
+        phone(signedIn: nil)
+        check(add("b", t + 60) == .refused(.signedOut), "not saying keeps the last answer")
+        phone(signedIn: false, under14: true)
+        check(add("b", t + 60) == .refused(.underAge), "age is said before signing in")
+        phone(signedIn: true)
+        check(log.refusal == nil, "signed in again")
+    }
+
     static func dayLine() {
         let t = 1_798_146_840
         let day = dayNumber(at: t, utcOffset: 0)
-        var log = WatchLog(state: WatchState(), transport: Fake()) { _ in }
+        var log = WatchLog(state: synced, transport: Fake()) { _ in }
         func add(_ id: String, _ at: Int) {
             _ = log.log(id: id, at: at, now: at, utcOffset: 0, source: .watch)
         }
@@ -170,7 +202,7 @@ struct Checks {
         check(line() == nil, "delete plus backdate: no line")
 
         // A phone that sends no times.
-        log = WatchLog(state: WatchState(), transport: Fake()) { _ in }
+        log = WatchLog(state: synced, transport: Fake()) { _ in }
         add("e", t)
         log.receive(PhoneStatus(count: 1, lastLoggedAt: t, day: day), saved: ["e"])
         check(line() == ["e"], "without times: the only entry is certain")
