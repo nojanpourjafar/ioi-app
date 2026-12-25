@@ -207,31 +207,41 @@ func writeVideo(_ recording: Recording, _ clips: [Clip], to url: URL) async thro
     guard writer.startWriting() else { throw Failure("cannot write: \(String(describing: writer.error))") }
     writer.startSession(atSourceTime: .zero)
 
-    func wait(for input: AVAssetWriterInput) async throws {
-        while !input.isReadyForMoreMediaData {
-            guard writer.status == .writing else { throw Failure("writing stopped: \(String(describing: writer.error))") }
+    // Whichever the writer is ready for goes next: in strict turns it can wait for the other one forever.
+    let perFrame = 48000 / fps
+    let frames = Int((length(clips) * Double(fps)).rounded())
+    var shown = 0, heard = 0, idle = 0
+    while shown < frames || heard < frames {
+        var moved = false
+        if heard < frames, audio.isReadyForMoreMediaData {
+            guard audio.append(try silence(at: heard * perFrame, count: perFrame))
+            else { throw Failure("sound refused: \(String(describing: writer.error))") }
+            heard += 1
+            moved = true
+            if heard == frames { audio.markAsFinished() }
+        }
+        if shown < frames, video.isReadyForMoreMediaData {
+            let pixels = try recording.frame(at: source(Double(shown) / Double(fps), clips))
+            var made: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &made)
+            guard let made else { throw Failure("no pixel buffer") }
+            context.render(fitted(pixels, width, height), to: made,
+                           bounds: CGRect(x: 0, y: 0, width: width, height: height), colorSpace: sRGB)
+            guard adaptor.append(made, withPresentationTime: CMTime(value: CMTimeValue(shown), timescale: CMTimeScale(fps)))
+            else { throw Failure("frame \(shown) refused: \(String(describing: writer.error))") }
+            shown += 1
+            moved = true
+            if shown % 100 == 0 { print("frame \(shown) of \(frames)") }
+            if shown == frames { video.markAsFinished() }
+        }
+        idle = moved ? 0 : idle + 1
+        if !moved {
+            guard writer.status == .writing, idle < 30_000 else {
+                throw Failure("writing stopped at frame \(shown) and sound \(heard) of \(frames): \(String(describing: writer.error))")
+            }
             try await Task.sleep(nanoseconds: 2_000_000)
         }
     }
-
-    // Picture and sound go in turns, or the writer waits for the one that is behind.
-    let perFrame = 48000 / fps
-    for n in 0..<Int((length(clips) * Double(fps)).rounded()) {
-        let pixels = try recording.frame(at: source(Double(n) / Double(fps), clips))
-        try await wait(for: video)
-        var made: CVPixelBuffer?
-        CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &made)
-        guard let made else { throw Failure("no pixel buffer") }
-        context.render(fitted(pixels, width, height), to: made,
-                       bounds: CGRect(x: 0, y: 0, width: width, height: height), colorSpace: sRGB)
-        guard adaptor.append(made, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: CMTimeScale(fps)))
-        else { throw Failure("frame \(n) refused: \(String(describing: writer.error))") }
-        try await wait(for: audio)
-        guard audio.append(try silence(at: n * perFrame, count: perFrame))
-        else { throw Failure("sound refused: \(String(describing: writer.error))") }
-    }
-    video.markAsFinished()
-    audio.markAsFinished()
     await writer.finishWriting()
     guard writer.status == .completed else { throw Failure("not written: \(String(describing: writer.error))") }
 }
@@ -348,6 +358,7 @@ func run(_ arguments: [String]) async throws {
     }
 }
 
+setvbuf(stdout, nil, _IOLBF, 0) // so the log shows how far it got
 selfCheck()
 do {
     try await run(Array(CommandLine.arguments.dropFirst()))
