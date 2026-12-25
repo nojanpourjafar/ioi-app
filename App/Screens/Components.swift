@@ -1,0 +1,193 @@
+import IOICore
+import IOIWire
+import SwiftUI
+
+/// A scrolling screen with its buttons at the bottom; everything scrolls when text is large.
+struct Page<Content: View, Footer: View>: View {
+    var spacing: CGFloat = 12
+    var centred = false
+    @ViewBuilder let content: Content
+    @ViewBuilder let footer: Footer
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if centred { Spacer(minLength: 24) }
+                    VStack(alignment: .leading, spacing: spacing) { content }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 24)
+                    VStack(spacing: 12) { footer }
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .frame(minHeight: geometry.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .foregroundStyle(Color.ink)
+        .background(Color.base.ignoresSafeArea())
+    }
+}
+
+struct Heading: View {
+    let text: String
+    var font: Font = .head
+
+    init(_ text: String, font: Font = .head) {
+        self.text = text
+        self.font = font
+    }
+
+    var body: some View {
+        Text(text).font(font).accessibilityAddTraits(.isHeader)
+    }
+}
+
+struct Muted: View {
+    let text: String
+    var font: Font = .body
+
+    init(_ text: String, font: Font = .body) {
+        self.text = text
+        self.font = font
+    }
+
+    var body: some View {
+        Text(text).font(font).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The one surface box, for a notice.
+struct Notice: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.body.bold())
+            Muted(detail, font: .footnote)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A list row with a hairline below it.
+struct Line<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) { content }
+                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                .padding(.vertical, 4)
+            Rectangle().fill(Color.divider).frame(height: 1)
+        }
+    }
+}
+
+struct TwoLines: View {
+    let title: String
+    var detail = ""
+    var bold = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).fontWeight(bold ? .bold : .regular)
+            if !detail.isEmpty { Muted(detail, font: .footnote) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+    }
+}
+
+struct Field: ViewModifier {
+    var failed = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .overlay {
+                RoundedRectangle(cornerRadius: 12).strokeBorder(failed ? Color.danger : Color.edge, lineWidth: 1)
+            }
+    }
+}
+
+extension View {
+    func field(failed: Bool = false) -> some View { modifier(Field(failed: failed)) }
+}
+
+struct ErrorText: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Text(text).font(.footnote).foregroundStyle(Color.danger).accessibilityIdentifier("error")
+        }
+    }
+}
+
+/// Text tabs with an underline, used for This week / All time and Instagram / Number.
+struct Segments<Value: Hashable>: View {
+    let options: [(Value, String)]
+    @Binding var selection: Value
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 24) {
+                ForEach(options, id: \.0) { value, title in
+                    Button { selection = value } label: {
+                        VStack(spacing: 8) {
+                            Text(title)
+                                .font(value == selection ? .body.bold() : .body)
+                                .foregroundStyle(value == selection ? Color.ink : Color.muted)
+                            Rectangle().fill(value == selection ? Color.ink : Color.clear).frame(height: 2)
+                        }
+                        .fixedSize()
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(value == selection ? .isSelected : [])
+                }
+                Spacer()
+            }
+            Rectangle().fill(Color.divider).frame(height: 1)
+        }
+    }
+}
+
+// MARK: - Words for days and times
+
+extension Entry {
+    var mark: DayMark {
+        DayMark(occurredAt: occurredAt, utcOffset: utcOffset, approached: approached == .yes, late: isLate(self))
+    }
+}
+
+extension SharedIOI {
+    var mark: DayMark {
+        DayMark(occurredAt: occurredAt, utcOffset: utcOffset, approached: approached,
+                late: loggedAt - occurredAt > 600)
+    }
+}
+
+/// "Today", "Yesterday" or "Sat 19 Dec" for a `dayNumber`.
+func dayName(_ day: Int, today: Int) -> String {
+    switch today - day {
+    case 0: "Today"
+    case 1: "Yesterday"
+    default: shortDate(day)
+    }
+}
+
+func shortDate(_ day: Int) -> String {
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "en_US_POSIX")
+    format.timeZone = TimeZone(secondsFromGMT: 0)
+    format.dateFormat = "EEE d MMM"
+    return format.string(from: Date(timeIntervalSince1970: Double(day * 86400)))
+}
