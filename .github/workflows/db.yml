@@ -2,15 +2,15 @@ name: Database
 on:
   workflow_dispatch:
   push:
-    paths: [supabase/**, .github/workflows/db.yml]
+    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, .github/workflows/db.yml]
   pull_request:
-    paths: [supabase/**, .github/workflows/db.yml]
+    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, .github/workflows/db.yml]
 permissions:
   contents: read
 jobs:
   db:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +28,21 @@ jobs:
           eval "$(supabase status -o env)"
           set +a
           node --test --test-concurrency=1 supabase/tests/api/api.test.mjs
+      - name: App backend against the local stack
+        run: |
+          set -a
+          eval "$(supabase status -o env)"
+          set +a
+          export IOI_TEST_SUPABASE_URL="$API_URL" IOI_TEST_SUPABASE_KEY="$PUBLISHABLE_KEY" IOI_TEST_MAIL_URL="$MAILPIT_URL"
+          docker run --rm --network host -v "$PWD:/src" -w /src \
+            -e IOI_TEST_SUPABASE_URL -e IOI_TEST_SUPABASE_KEY -e IOI_TEST_MAIL_URL \
+            swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6 \
+            swift test --package-path Packages/IOIBackend --filter LocalStackTests 2>&1 | tee integration.log
+          # A skipped test also exits 0, so insist that exactly one ran and none was skipped.
+          grep -E 'Executed [0-9]+ tests?,' integration.log | tail -1
+          grep -qE 'Executed 1 test, with 0 failures' integration.log
       - name: Function logs
         if: failure()
-        run: docker logs supabase_edge_runtime_ioi-app 2>&1 | tail -100
+        run: |
+          docker logs supabase_edge_runtime_ioi-app 2>&1 | tail -100
+          docker logs supabase_auth_ioi-app 2>&1 | tail -100

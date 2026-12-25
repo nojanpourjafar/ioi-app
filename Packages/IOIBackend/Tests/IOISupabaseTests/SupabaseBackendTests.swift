@@ -9,7 +9,7 @@ import IOIWire
     import FoundationNetworking
 #endif
 
-private final class MemoryStorage: AuthLocalStorage, @unchecked Sendable {
+final class MemoryStorage: AuthLocalStorage, @unchecked Sendable {
     private let lock = NSLock()
     private var values: [String: Data] = [:]
     func store(key: String, value: Data) throws { lock.withLock { values[key] = value } }
