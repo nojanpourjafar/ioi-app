@@ -15,7 +15,7 @@ struct BoardScreen: View {
             Heading("Leaderboard")
             if model.sync.offline {
                 Muted(offline, font: .footnote)
-                if model.socialUpdatedAt == nil {
+                if model.socialUpdatedAt == nil || rows.isEmpty {
                     Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
                 }
             }
@@ -30,11 +30,19 @@ struct BoardScreen: View {
                 }
                 Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
             }
+            // No rows is not an empty board: they are on their way, or last week's were put away on Monday.
+            if rows.isEmpty && !model.sync.offline {
+                if model.socialUpdatedAt == nil {
+                    ProgressView("Loading the board").tint(.ink).frame(maxWidth: .infinity).padding(.top, 16)
+                } else {
+                    Muted("Scores haven't loaded yet. Pull down to refresh.").padding(.top, 16)
+                }
+            }
             VStack(spacing: 0) {
                 ForEach(rows, id: \.user.id.raw) { row($0) }
             }
             // Without the leader's figure the list would sit right under the tabs.
-            .padding(.top, alone ? 16 : 0)
+            .padding(.top, alone || rows.first?.points == 0 ? 16 : 0)
             Muted(alone ? "Add a friend to compare weeks."
                   : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
                   font: alone ? .body : .footnote)
