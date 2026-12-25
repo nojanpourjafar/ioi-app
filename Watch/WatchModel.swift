@@ -25,6 +25,8 @@ final class WatchModel {
     private(set) var now: Int
     private let clock: () -> Int
     private let offset: (Int) -> Int
+    /// Stretches timed screens in UI tests, which can take longer than a notice stays up.
+    private let slowdown: Int
     private var dismissal: Task<Void, Never>?
     private let transport: any Transport
 
@@ -41,6 +43,7 @@ final class WatchModel {
         var directory = URL.applicationSupportDirectory
         var fake: (any Transport)?
         var seed: Int?
+        var slowdown = 1
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTest") {
@@ -48,6 +51,7 @@ final class WatchModel {
             let fixed = 1_798_146_840
             clock = { fixed }
             offset = { _ in 0 }
+            slowdown = 10
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
             if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
             fake = FakeTransport(reachable: !arguments.contains("-offline"))
@@ -61,6 +65,7 @@ final class WatchModel {
         log = WatchLog(state: store.load(), transport: transport, save: store.save)
         self.clock = clock
         self.offset = offset
+        self.slowdown = slowdown
         now = clock()
 
         #if DEBUG
@@ -134,7 +139,7 @@ final class WatchModel {
         screen = next
         guard let seconds else { return }
         dismissal = Task {
-            try? await Task.sleep(for: .seconds(seconds))
+            try? await Task.sleep(for: .seconds(seconds * slowdown))
             if !Task.isCancelled { screen = .home }
         }
     }
