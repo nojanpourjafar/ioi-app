@@ -85,8 +85,10 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
     func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         // Fails when no watch app is installed; the next change sends again.
-        try? WCSession.default.updateApplicationContext(["count": count, "lastLoggedAt": lastLoggedAt, "day": day,
-                                                       "saved": saved])
+        var context: [String: Any] = ["count": count, "lastLoggedAt": lastLoggedAt, "day": day, "saved": saved]
+        // So the watch can tell which of its marks are still there.
+        if let times = MainActor.assumeIsolated({ model?.todayEntries.map(\.occurredAt) }) { context["times"] = times }
+        try? WCSession.default.updateApplicationContext(context)
     }
 
     func notifyNewEntry(_ id: IOIID) {

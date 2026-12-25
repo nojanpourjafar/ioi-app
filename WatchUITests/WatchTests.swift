@@ -63,6 +63,23 @@ final class WatchTests: XCTestCase {
         screenshot("watch-day-full")
     }
 
+    func testSaveFailures() {
+        launch("-flakyDisk")
+        log.tap()
+        XCTAssertTrue(app.staticTexts["Not saved"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Nothing was logged. Free up space on your watch, then try again."].exists)
+        XCTAssertFalse(app.staticTexts["confirmation"].exists)
+        screenshot("watch-not-saved")
+        tap("Try again")
+        expect("confirmation", "Logged")
+        tap("undo")
+        XCTAssertTrue(app.staticTexts["Not undone"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["The entry is still logged."].exists)
+        screenshot("watch-not-undone")
+        tap("Close")
+        expect("count", "1 today")
+    }
+
     func testLargeText() {
         launch("-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
         screenshot("watch-large-home")

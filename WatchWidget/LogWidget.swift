@@ -8,7 +8,7 @@ struct LogWidget: Widget {
         StaticConfiguration(kind: "Log", provider: Provider()) { _ in
             LogWidgetView()
                 // The app goes home on any URL, so a leftover notice or error can't hide the Log button.
-                .widgetURL(URL(string: "eyesmet://home"))
+                .widgetURL(URL(string: "ioi://home"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Log an IOI")
@@ -46,7 +46,7 @@ private struct LogWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("\(name): log an IOI")
+            Text("Log an IOI")
                 .accessibilityLabel(spoken)
         case .accessoryRectangular:
             HStack(spacing: 8) {

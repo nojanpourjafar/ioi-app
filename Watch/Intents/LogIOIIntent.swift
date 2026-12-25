@@ -13,23 +13,19 @@ struct LogIOIIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let model = WatchModel.shared
-        model.record()
+        // In a cold process the phone's latest count is read once the link is up, which needs no phone nearby.
+        // Waiting first keeps the limits and the answer true; 2 s at most, well inside what Siri allows.
+        for _ in 0..<20 where WCSession.default.activationState != .activated {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        // Lets the link's main-actor task store what it read.
+        try? await Task.sleep(for: .milliseconds(100))
         // What is said can be heard by others, so it never says how many.
-        let dialog: IntentDialog
-        switch model.screen {
-        case .logged:
-            dialog = "Logged."
-            // It is saved. Stay until the phone link is up, so it is also queued for the phone.
-            for _ in 0..<20 where WCSession.default.activationState != .activated {
-                try? await Task.sleep(for: .milliseconds(100))
-            }
-            model.refresh()
-        case .notice("Already logged"):
-            dialog = "Already logged."
-        case .notice:
-            dialog = "Not logged. No more for today."
-        case .failed, .home:
-            dialog = "Not saved. Nothing was logged."
+        let dialog: IntentDialog = switch model.record() {
+        case .saved: "Logged."
+        case .alreadyLogged: "Already logged."
+        case .dayFull: "Not logged. No more for today."
+        case .notSaved: "Not saved. Nothing was logged."
         }
         return .result(dialog: dialog)
     }
@@ -38,9 +34,9 @@ struct LogIOIIntent: AppIntent {
 struct AppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: LogIOIIntent(),
-                    phrases: ["Log an IOI in \(.applicationName)",
-                              "Log an IOI with \(.applicationName)",
-                              "\(.applicationName) log an IOI"],
+                    phrases: ["Log an \(.applicationName)",
+                              "Log \(.applicationName)",
+                              "Add an \(.applicationName)"],
                     shortTitle: "Log IOI",
                     systemImageName: "circle")
     }

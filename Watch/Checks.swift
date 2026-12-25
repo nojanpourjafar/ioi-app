@@ -111,8 +111,62 @@ struct Checks {
         _ = add(&log, "j", t)
         check(add(&log, "k", t + 60) == .dayFull, "11th of the day refused")
 
+        dayLine()
         heart()
         print("\(total) checks, \(failures) failures")
+    }
+
+    static func dayLine() {
+        let t = 1_798_146_840
+        let day = dayNumber(at: t, utcOffset: 0)
+        var log = WatchLog(state: WatchState(), transport: Fake()) { _ in }
+        func add(_ id: String, _ at: Int) {
+            _ = log.log(id: id, at: at, now: at, utcOffset: 0, source: .watch)
+        }
+        func phone(_ times: [Int], day: Int, saved: [String] = []) {
+            log.receive(PhoneStatus(count: times.count, lastLoggedAt: times.max() ?? 0, day: day, times: times),
+                        saved: saved)
+        }
+        func line() -> [String]? { log.dayLine(day: day)?.map(\.id.raw) }
+
+        add("a", t)
+        check(line() == ["a"], "day line before any phone status")
+        phone([], day: day - 1)
+        check(line() == ["a"], "yesterday's status arriving late changes nothing")
+        phone([t], day: day, saved: ["a"])
+        check(line() == ["a"], "confirmed entry the phone has")
+        // Deleted on the phone, then another logged there.
+        phone([t + 100], day: day)
+        check(line() == nil && log.count(day: day) == 1, "phone-only entry: no line")
+        add("b", t + 200)
+        check(line() == nil && log.count(day: day) == 2, "still no line with a watch entry after it")
+        phone([t + 200], day: day, saved: ["b"])
+        check(line() == ["b"], "the deleted mark is gone")
+        add("c", t + 300)
+        check(line() == ["b", "c"] && log.count(day: day) == 2, "unsent entry drawn")
+        phone([t + 200, t + 300], day: day)
+        check(line() == ["b", "c"] && log.count(day: day) == 2, "counted by the phone, not yet confirmed")
+        _ = log.undo(IOIID(raw: "c"), now: t + 301)
+        check(line() == ["b"] && log.count(day: day) == 1, "undo the phone hasn't heard of")
+        check(log.dayLine(day: day + 1) == [] && log.count(day: day + 1) == 0, "empty after the day rolls over")
+        // Deleted there and one backdated: same count, same latest.
+        phone([t + 50, t + 200], day: day, saved: ["c!"])
+        add("d", t + 400)
+        phone([t + 10, t + 50, t + 400], day: day, saved: ["d"])
+        check(line() == nil, "delete plus backdate: no line")
+
+        // A phone that sends no times.
+        log = WatchLog(state: WatchState(), transport: Fake()) { _ in }
+        add("e", t)
+        log.receive(PhoneStatus(count: 1, lastLoggedAt: t, day: day), saved: ["e"])
+        check(line() == ["e"], "without times: the only entry is certain")
+        add("f", t + 100)
+        check(line() == ["e", "f"], "without times: plus unsent ones")
+        log.receive(PhoneStatus(count: 2, lastLoggedAt: t + 100, day: day), saved: ["f"])
+        check(line() == nil, "without times: two confirmed are not certain")
+
+        check(WatchLog.isSecondTap(after: .milliseconds(200)), "double tap is not an undo")
+        check(!WatchLog.isSecondTap(after: .milliseconds(400)), "a later tap is")
     }
 
     static func heart() {

@@ -28,6 +28,8 @@ final class WatchModel {
     /// Stretches timed screens in UI tests, which can take longer than a notice stays up.
     private let slowdown: Int
     private var dismissal: Task<Void, Never>?
+    private var loggedShownAt = ContinuousClock.now
+    private var noticeShownAt = 0
     private let transport: any Transport
 
     #if HEART_CATCH
@@ -68,7 +70,21 @@ final class WatchModel {
         let transport: any Transport = fake ?? link!
         self.transport = transport
         let store = DiskStore(directory: directory)
-        log = WatchLog(state: store.load(), transport: transport, save: store.save)
+        var save: (WatchState) throws -> Void = store.save
+        #if DEBUG
+        // No room for the first entry, nor ever for an undo.
+        if ProcessInfo.processInfo.arguments.contains("-flakyDisk") {
+            var first = true
+            save = { state in
+                if first || state.pending.contains(where: { $0.deleted }) {
+                    first = false
+                    throw CocoaError(.fileWriteOutOfSpace)
+                }
+                try store.save(state)
+            }
+        }
+        #endif
+        log = WatchLog(state: store.load(), transport: transport, save: save)
         self.clock = clock
         self.offset = offset
         self.slowdown = slowdown
@@ -88,24 +104,32 @@ final class WatchModel {
     var today: Int { dayNumber(at: now, utcOffset: offset(now)) }
     var count: Int { log.count(day: today) }
     var unsynced: Bool { !log.state.pending.isEmpty }
-    var todaysEntries: [Entry] {
-        log.state.recent.filter { !$0.deleted && dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == today }
-    }
+    var dayLine: [Entry]? { log.dayLine(day: today) }
 
     func refresh() {
         now = clock()
+        // With VoiceOver a notice has no timeout, so one left behind is dropped here.
+        if case .notice = screen, now - noticeShownAt > 60 { show(.home) }
         log.flush()
         #if HEART_CATCH
         heart?.expire(now: Double(now))
         #endif
     }
 
-    func record(at: Int? = nil, source: Source = .watch) {
+    @discardableResult
+    func record(at: Int? = nil, source: Source = .watch) -> LogResult {
         now = clock()
         let time = at ?? now
-        switch log.log(id: UUID().uuidString.lowercased(), at: time, now: now, utcOffset: offset(time), source: source) {
+        let result = log.log(id: UUID().uuidString.lowercased(), at: time, now: now, utcOffset: offset(time),
+                             source: source)
+        switch result {
         case .saved(let entry):
+            #if HEART_CATCH
+            // Logged another way, so the question has been answered.
+            if source != .heartRate { heart?.dismiss() }
+            #endif
             WKInterfaceDevice.current().play(.success)
+            loggedShownAt = .now
             show(.logged(entry, synced: transport.isReachable), for: WatchLog.undoWindow)
         case .alreadyLogged:
             notice("Already logged")
@@ -116,11 +140,14 @@ final class WatchModel {
             show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space on your watch, then try again.",
                          retry: .log(at: at, source: source)))
         }
+        return result
     }
 
-    func undo(_ entry: Entry) {
+    /// `asked` is when the undo was first asked for, if that wasn't now.
+    func undo(_ entry: Entry, asked: Int? = nil) {
+        if case .logged = screen, WatchLog.isSecondTap(after: loggedShownAt.duration(to: .now)) { return }
         now = clock()
-        if log.undo(entry.id, now: now) {
+        if log.undo(entry.id, now: asked ?? now) {
             WKInterfaceDevice.current().play(.click)
             show(.home)
         } else if now - entry.loggedAt > WatchLog.undoWindow {
@@ -134,7 +161,8 @@ final class WatchModel {
     func retry(_ retry: Retry) {
         switch retry {
         case .log(let at, let source): record(at: at, source: source)
-        case .undo(let entry): undo(entry)
+        // Asked in time the first time, so trying again still counts.
+        case .undo(let entry): undo(entry, asked: entry.loggedAt)
         }
     }
 
@@ -144,6 +172,9 @@ final class WatchModel {
 
     private func notice(_ text: String) {
         WKInterfaceDevice.current().play(.retry)
+        // A second log from Siri or the Action button must not take the first one's Undo away.
+        if case .logged = screen { return }
+        noticeShownAt = now
         // VoiceOver needs longer than 2 s to get there; OK closes it.
         show(.notice(text), for: WKAccessibilityIsVoiceOverRunning() ? nil : 2)
     }

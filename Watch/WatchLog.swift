@@ -5,6 +5,8 @@ import IOIWire
 /// The phone's view of one day. `lastLoggedAt` is the time of its latest live entry, 0 if none.
 struct PhoneStatus: Codable, Equatable, Sendable {
     var count, lastLoggedAt, day: Int
+    /// When each of that day's live entries occurred. Nil from a phone that doesn't send it.
+    var times: [Int]? = nil
 }
 
 struct WatchState: Codable, Equatable, Sendable {
@@ -43,18 +45,49 @@ struct WatchLog {
         self.save = save
     }
 
+    /// A tap this soon after the Log tap is the end of a double tap, not someone asking to undo.
+    static func isSecondTap(after shown: Duration) -> Bool {
+        shown < .milliseconds(400)
+    }
+
     func count(day: Int) -> Int {
-        let today = state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
+        let today = entries(day: day)
         guard let phone = state.phone, phone.day == day else { return today.filter { !$0.deleted }.count }
+        if let times = phone.times {
+            var all = Set(times)
+            for entry in today where isPending(entry) {
+                if entry.deleted { all.remove(entry.occurredAt) } else { all.insert(entry.occurredAt) }
+            }
+            return all.count
+        }
         // Add what the phone hasn't counted yet, take away undos it hasn't heard of.
         // A confirmed entry the phone doesn't count was deleted or refused there.
-        let unseen = today.filter { entry in
-            !entry.deleted && entry.occurredAt > phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
-        }.count
-        let undoing = today.filter { entry in
-            entry.deleted && entry.occurredAt <= phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
-        }.count
+        let unseen = today.filter { !$0.deleted && $0.occurredAt > phone.lastLoggedAt && isPending($0) }.count
+        let undoing = today.filter { $0.deleted && $0.occurredAt <= phone.lastLoggedAt && isPending($0) }.count
         return max(0, phone.count + unseen - undoing)
+    }
+
+    /// The day's entries for the day line, or nil when this watch can't know all of them.
+    func dayLine(day: Int) -> [Entry]? {
+        var marks = entries(day: day).filter { !$0.deleted }
+        if let phone = state.phone, phone.day == day {
+            // A confirmed entry is drawn only if the phone still has it.
+            marks = marks.filter {
+                isPending($0) || phone.times?.contains($0.occurredAt) ?? ($0.occurredAt == phone.lastLoggedAt)
+            }
+            // Without the times, at most one entry of the phone's can be placed for certain.
+            if phone.times == nil && phone.count > 0
+                && !(phone.count == 1 && marks.contains { $0.occurredAt == phone.lastLoggedAt }) { return nil }
+        }
+        return marks.count == count(day: day) ? marks : nil
+    }
+
+    private func entries(day: Int) -> [Entry] {
+        state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
+    }
+
+    private func isPending(_ entry: Entry) -> Bool {
+        state.pending.contains { $0.id == entry.id }
     }
 
     /// Saved before this returns `.saved`, so a confirmation is never shown for an entry that could be lost.

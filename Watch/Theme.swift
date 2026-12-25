@@ -4,7 +4,7 @@ import SwiftUI
 enum Theme {
     static let base = Color(red: 0x0D / 255, green: 0x10 / 255, blue: 0x12 / 255)
     static let ink = Color(red: 0xEC / 255, green: 0xF1 / 255, blue: 0xF0 / 255)
-    static let muted = Color(red: 0x9B / 255, green: 0xA6 / 255, blue: 0xAB / 255)
+    static let muted = Color(red: 0xAD / 255, green: 0xB8 / 255, blue: 0xBD / 255)
     static let accent = Color(red: 0xFF / 255, green: 0x7A / 255, blue: 0x45 / 255)
     static let danger = Color(red: 0xFF / 255, green: 0x9C / 255, blue: 0x9C / 255)
     static let line = Color(red: 0x5E / 255, green: 0x68 / 255, blue: 0x6E / 255)

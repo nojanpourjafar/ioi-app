@@ -37,8 +37,8 @@ struct RootView: View {
                     .font(Theme.display(28, relativeTo: .title2))
                     .accessibilityIdentifier("notice")
                 // Entries made on the phone aren't known here; a line with marks missing would be wrong.
-                if model.todaysEntries.count == model.count {
-                    DayLine(entries: model.todaysEntries)
+                if let entries = model.dayLine {
+                    DayLine(entries: entries)
                         .privacySensitive()
                 }
                 Button("OK", action: model.home).buttonStyle(LineButtonStyle())
@@ -112,8 +112,8 @@ private struct HomeView: View {
             .font(.footnote)
             .foregroundStyle(Theme.muted)
             // Entries made on the phone aren't known here; a line with marks missing would be wrong.
-            if model.todaysEntries.count == model.count {
-                DayLine(entries: model.todaysEntries)
+            if let entries = model.dayLine {
+                DayLine(entries: entries)
                     .privacySensitive()
             }
             // Nothing has ever arrived from the phone, as on first launch.
@@ -159,6 +159,7 @@ private struct HomeView: View {
                     .lineLimit(1)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 Text("Heart-rate catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
+                    .privacySensitive()
                 Button("Log an IOI") { model.record() }.buttonStyle(LogButtonStyle(minHeight: 48))
                 // The frame is inside the label so that all 44 points take the tap.
                 Button(action: model.endSession) {
@@ -210,8 +211,8 @@ private struct LoggedView: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .privacySensitive()
             // The whole day when this watch knows all of it, otherwise just the new mark.
-            if model.todaysEntries.count == model.count, model.todaysEntries.contains(where: { $0.id == entry.id }) {
-                DayLine(entries: model.todaysEntries, arriving: entry.id, landed: settled)
+            if let entries = model.dayLine, entries.contains(where: { $0.id == entry.id }) {
+                DayLine(entries: entries, arriving: entry.id, landed: settled)
                     .privacySensitive()
             } else {
                 Mark(landed: settled).accessibilityHidden(true)
