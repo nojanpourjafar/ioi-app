@@ -158,8 +158,6 @@ struct TodayScreen: View {
             parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this iPhone")
         } else if entry.approached == .no {
             parts.append("Didn't approach")
-        } else if entry.approached == .unanswered {
-            parts.append("Not answered yet")
         }
         if isLate(entry) { parts.append("added late") }
         return parts.joined(separator: " · ")
