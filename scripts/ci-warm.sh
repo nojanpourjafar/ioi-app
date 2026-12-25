@@ -3,7 +3,7 @@
 # can hang for minutes and would fail whichever test came first. Never fails itself: the tests decide.
 # Usage: ci-warm.sh, with $SIM set by ci-boot.sh, after build-for-testing.
 set -uo pipefail
-app=$(find ~/Library/Developer/Xcode/DerivedData -path '*-watchsimulator/IOIWatch.app' -prune | head -n 1)
+app=$(find build ~/Library/Developer/Xcode/DerivedData -path '*-watchsimulator/IOIWatch.app' -prune 2>/dev/null | head -n 1)
 [ -n "$app" ] || { echo "no built Watch app to open"; exit 0; }
 id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
 xcrun simctl install "$SIM" "$app"
