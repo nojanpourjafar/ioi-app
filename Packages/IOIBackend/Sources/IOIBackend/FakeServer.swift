@@ -48,7 +48,7 @@ public actor FakeServer {
     private var invites: [String: Invite] = [:]  // a used invite is removed
     private var failedRedeems: [UserID: [Int]] = [:]
     private var reactionRows: [ReactionKey: Reaction] = [:]
-    /// What the founder would read. Reports outlive blocks and account deletion.
+    /// What we would read. Reports outlive blocks and account deletion.
     public private(set) var reports: [Report] = []
 
     /// `now` returns epoch seconds.
