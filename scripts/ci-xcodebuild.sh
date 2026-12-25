@@ -16,4 +16,12 @@ if [ "$status" -ne 0 ]; then
     echo '````'
   } >> "${GITHUB_STEP_SUMMARY:-/dev/stderr}"
 fi
+if [ "$status" -eq 0 ]; then
+  # A retry that passed still means a test failed once: say so.
+  flaky=$(grep -E "Test Case '.*' failed \(" "$log" | awk '!seen[$0]++')
+  if [ -n "$flaky" ]; then
+    echo "::warning::some tests passed only on a retry, see the run summary"
+    printf '### Passed only on a retry\n````\n%s\n````\n' "$flaky" >> "${GITHUB_STEP_SUMMARY:-/dev/stderr}"
+  fi
+fi
 exit "$status"

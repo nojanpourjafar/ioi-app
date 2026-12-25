@@ -33,6 +33,11 @@ has "something else went wrong"
 
 run 0 "error: printed by a passing run"
 [ ! -s "$tmp/summary" ] || { echo "a passing run wrote a summary"; exit 1; }
+run 0 "Test Case '-[W.WatchTests testTap]' failed (43.000 seconds).
+Test Case '-[W.WatchTests testTap]' passed (25.000 seconds)."
+has "Passed only on a retry"
+has "testTap]' failed"
+
 CI_ARCHS=arm64 run 0 ""
 grep -qx 'test ARCHS=arm64' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
 CI_ARCHS= run 0 ""
