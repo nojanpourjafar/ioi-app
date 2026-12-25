@@ -211,7 +211,7 @@ private struct ConsentStep: View {
         Page {
             Heading("Before you join")
             VStack(spacing: 0) {
-                Line { TwoLines(title: "Friends always see", detail: "Your name, score and counts by day, so which days had approaches. They can work out roughly when you log") }
+                Line { TwoLines(title: "Friends always see", detail: "Your name, score and counts by day, so which days had approaches. They can work out roughly when you log.") }
                 Line { TwoLines(title: "Friends see only if you post", detail: "That day's times") }
                 Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies") }
             }

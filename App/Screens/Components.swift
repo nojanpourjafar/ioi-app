@@ -92,6 +92,8 @@ struct Line<Content: View>: View {
         VStack(spacing: 0) {
             layout { content }
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                // A minimum height alone lets a tall row be squeezed until its text runs over the divider.
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 4)
             Rectangle().fill(Color.divider).frame(height: 1)
         }
