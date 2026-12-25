@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Recap player</title><link rel="stylesheet" href="theme.css">
+<style>
+/* R1 one huge figure on a full-bleed frame; R5 timed beats that settle into a shareable still */
+.player{padding:0;cursor:pointer}
+.player::before{z-index:5;color:var(--on,var(--ink))}
+.film,.export{width:393px;height:699px;position:relative;overflow:hidden;flex:none}
+.export{border-radius:var(--r-s);background:var(--base)}
+.film{overflow:visible;margin-top:44px}
+.film .canvas>*,.export .canvas>*{position:absolute;white-space:nowrap}
+.layer,.canvas{position:absolute;inset:0}
+.lit{color:var(--base)}
+.t{left:24px;font-family:Display;font-weight:700;line-height:.9;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.x{height:2px;margin-top:-1px}
+.m{border-radius:50%;border:solid currentColor;transform:translate(-50%,-50%)}
+.shot{left:136px;top:430px;width:120px;height:150px}
+.acts{position:absolute;left:24px;right:24px;bottom:32px;display:flex;flex-direction:column;gap:var(--s3)}
+.acts .row .btn{flex:1;min-width:0}
+.acts.lit .btn{background:var(--base);color:var(--ink)}
+.acts.lit .btn.line2{background:none;color:var(--base);border-color:var(--base)}
+.solo{padding:0;background:var(--base)} .solo figcaption{display:none} .solo .phone{border:0;border-radius:0} .solo .export{border-radius:0}
+</style></head><body><main class="sheet">
+<figure id="fa"><figcaption>5a · live prototype. Tap to skip to the end. ?case=1 | 3 | 10 | quiet, ?t=seconds freezes a frame, ?rm reduces motion.</figcaption>
+<div class="phone player" id="p"><div class="film" id="film"></div>
+  <div class="acts" id="acts"><button class="btn">Post to friends</button><div class="row"><button class="btn line2" id="again">Replay</button><button class="btn line2">Share</button><button class="btn line2">Close</button></div></div>
+</div></figure>
+<figure id="fb"><figcaption>5b · the shared file, 9:16: same frames, no selfie, no buttons. The still is the last frame.</figcaption><div class="export" id="card"></div></figure>
+<figure><figcaption>5c · nothing to play</figcaption><div class="phone"><div class="grow"></div><div class="day" data-axis data-m="" style="margin-bottom:32px"></div><h1>No recap today</h1><p class="mute" style="margin-top:12px">Your day shows up here after your first log.</p><div class="grow"></div><div class="stack"><button class="btn">Add an earlier one</button><button class="btn text">Close</button></div></div></figure>
+<figure><figcaption>5d · export failed</figcaption><div class="phone"><div class="grow"></div><h1>Couldn't make the video</h1><p class="mute" style="margin-top:12px">Your phone may be low on space. You can share a still image instead.</p><div class="grow"></div><div class="stack"><button class="btn">Try again</button><button class="btn line2">Share image</button></div></div></figure>
+</main><script src="mock.js"></script><script>
+const $=id=>document.getElementById(id);
+// sample days: [time, approached, added late]
+const DAYS={
+ '1':[['18:40',1]],
+ '1i':[['12:05',0]],
+ '3':[['12:05',0],['18:40',1],['21:14',1]],
+ '10':[['08:10',0],['09:45',0,1],['12:05',1],['13:20',0],['15:02',0],['17:30',1],['18:40',1],['19:05',0],['21:14',0],['23:50',1]],
+ quiet:[['12:05',0],['15:30',0],['21:14',0]]};
+const q=new URLSearchParams(location.search),RM=q.has('rm')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const INTRO=1.6,PULL=1.2,HOLD=2.8,WIDE=14.4,NEAR=120,LINE=610;
+
+// u = hours since 04:00, the start of a day
+function plan(list){
+  const e=list.map(([s,a,late],i)=>{const [h,m]=s.split(':').map(Number);return{u:(h+m/60+20)%24,a:!!a,late:!!late,selfie:!!a}}).sort((x,y)=>x.u-y.u);
+  const unit=Math.min(1.8,8.4/e.reduce((n,x)=>n+(x.a?1.5:1),0));
+  let t=INTRO;
+  e.forEach((x,i)=>{x.s=t;x.d=unit*(x.a?1.5:1);x.travel=Math.min(.5,x.d*.35);x.land=t+x.travel;x.y=x.a?560:i%2?250:470;t+=x.d});
+  const pull=t,settled=t+PULL;
+  return{e,pull,settled,total:settled+Math.max(HOLD,8-settled),n:e.length,a:e.filter(x=>x.a).length};
+}
+
+const ramp=(x,d)=>Math.min(1,Math.max(0,x/d));
+const io=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2, out=p=>1-Math.pow(1-p,3);
+const pop=p=>p+Math.sin(p*Math.PI)*.18;
+const mix=(a,b,p)=>a+(b-a)*p;
+const clock=u=>{const h=(u+4)%24;return String(Math.floor(h)).padStart(2,'0')+':'+String(Math.floor(h%1*60+1e-6)).padStart(2,'0')};
+const many=(n,w,ws)=>`${n} ${n===1?w:ws||w+'s'}`;
+// marks on the full-day line, pushed at least 20 px apart so a busy hour stays countable
+function spread(e){
+  const x=e.map(m=>196+(m.u-12)*WIDE);
+  for(let i=1;i<x.length;i++)x[i]=Math.max(x[i],x[i-1]+20);
+  for(let i=x.length-1,max=369;i>=0;i--,max-=20){x[i]=Math.min(x[i],max);max=x[i]}
+  return x;
+}
+const txt=(top,size,s,o=1,extra='')=>`<div class="t" style="top:${top}px;font-size:${size}px;opacity:${o};${extra}">${s}</div>`;
+const mark=(x,y,d,m,lit,o=1)=>{
+  const fill=m.a?(lit?'var(--base)':'var(--accent)'):'transparent';
+  return `<div class="m" style="left:${x}px;top:${y}px;width:${d}px;height:${d}px;border-width:${Math.max(3,d*.11)}px;background:${fill};border-style:${m.late?'dotted':'solid'};${m.a&&!lit?'color:var(--accent);':''}opacity:${o}"></div>`;
+};
+const line=(x0,x1,y,lit,o=1)=>`<div class="x" style="left:${x0}px;width:${Math.max(0,x1-x0)}px;top:${y}px;background:${lit?'var(--base)':'var(--line)'};opacity:${o}"></div>`;
+const axis=(y,lit,o)=>[[24,'04'],[189,'16'],[355,'04']].map(([x,s])=>`<div class="cap" style="left:${x}px;top:${y+14}px;color:${lit?'var(--base)':'var(--muted)'};opacity:${o}">${s}</div>`).join('');
+
+// frame(t): everything on screen is computed from t, the day and two flags.
+// bleed: how far the background runs above and below the 393x699 canvas
+function frame(t,day,{exporting=false,rm=false,bleed:[up,down]=[0,0]}={}){
+  const {e,pull,settled,n,a}=plan(day),end=a?'var(--accent)':'var(--ink)';
+  const ease=(x,d,f=out)=>rm?+(x>=0):f(ramp(x,d));
+  let i=-1;e.forEach((x,k)=>{if(t>=x.s)i=k});
+  const cur=e[i],landed=e.filter(x=>t>=(rm?x.s:x.land)).length;
+
+  // camera: centre hour c, pixels per hour ph, line height y
+  let c=12,ph=WIDE,y=470;
+  const lead=e[0].u-1.5, z=ease(t-.7,INTRO-.7,io);
+  if(t<INTRO&&!rm){c=mix(12,lead,z);ph=WIDE*Math.pow(NEAR/WIDE,z)}
+  if(cur){const prev=e[i-1],p=ease(t-cur.s,cur.travel,io);c=mix(prev?prev.u:lead,cur.u,p);ph=NEAR;y=mix(prev?prev.y:470,cur.y,p)}
+  if(t>=pull){const p=ease(t-pull,.7,io),last=e[n-1];c=mix(last.u,12,p);ph=NEAR*Math.pow(WIDE/NEAR,p);y=mix(last.y,LINE,p)}
+
+  // warm light floods out of an approach mark and drains back before a quieter beat
+  let r=0,fx=196,fy=y,fill=end;
+  if(cur&&cur.a&&t<pull){r=e[i-1]&&e[i-1].a?900:900*ease(t-cur.land,.35);fill='var(--accent)'}
+  else if(cur&&e[i-1]&&e[i-1].a&&t<pull){r=900*(1-ease(t-cur.s,.25,io));fy=e[i-1].y;fill='var(--accent)'}
+  if(t>=pull){
+    if(e[n-1].a){r=900;fy=e[n-1].y}else{r=900*ease(t-pull-(rm?0:.6),.45,io);fy=LINE}
+  }
+
+  const scene=lit=>{
+    let h='';
+    if(t>=pull+.4&&lit){ // end card
+      const p=ease(t-(pull+.4),.7),num=a||n;
+      h+=txt(32,28,'Said Hello',p)+`<div class="cap" style="right:24px;top:40px;opacity:${p}">sam.k · Thu 24 Dec</div>`;
+      h+=txt(66,460,num,p,`transform:scale(${mix(1.14,1,p)});transform-origin:0 60%;letter-spacing:-.03em`);
+      h+=txt(450,96,a?(a===1?'approach':'approaches'):(n===1?'IOI':'IOIs'),ease(t-(pull+.6),.4));
+      h+=txt(542,28,(a?many(n,'IOI')+' · ':'')+many(n+3*a,'point'),ease(t-(pull+.8),.4));
+    }
+    const x=u=>196+(u-c)*ph;
+    if(t<INTRO){ // opening
+      const o=1-ease(t-1.25,.35);
+      h+=txt(190,28,'Thu 24 Dec',o)+txt(232,128,'Your day',o,`transform:scale(${1+.08*z});transform-origin:0 100%`);
+    }
+    const near=ramp((ph-WIDE)/(NEAR-WIDE),1);
+    if(t<pull){
+      h+=line(Math.max(0,x(0)),Math.min(393,t<.7&&!rm?mix(x(0),x(24),ease(t,.7)):x(24)),y,lit);
+      for(let k=0;k<=24;k++){const hx=x(k);if(near>0&&hx>0&&hx<393)h+=`<div style="left:${hx}px;top:${y+10}px;width:2px;height:8px;background:currentColor;opacity:${near*.5}"></div>`+(k%3?'':`<div class="cap" style="left:${hx-7}px;top:${y+22}px;opacity:${near*.7}">${clock(k).slice(0,2)}</div>`)}
+      e.forEach((m,k)=>{
+        const born=rm?m.s:m.land;if(t<born)return;
+        const here=k===i,d=here?mix(18,96,pop(ease(t-born,.35,p=>p))):mix(18,96,1-ease(t-cur.s,cur.travel,io))*(k===i-1)+18*(k!==i-1);
+        h+=mark(x(m.u),y,d,m,lit);
+        const rp=ramp(t-born,.7);
+        if(here&&!rm&&rp<1)h+=`<div class="m" style="left:${x(m.u)}px;top:${y}px;width:${96+130*out(rp)}px;height:${96+130*out(rp)}px;border-width:2px;opacity:${1-rp}"></div>`;
+      });
+      if(cur){
+        const born=rm?cur.s:cur.land,p=ease(t-born,.3),shown=clock(mix(e[i-1]?e[i-1].u:lead,cur.u,ease(t-cur.s,cur.travel,io)));
+        const rise=`transform:translateY(${14*(1-p)}px)`;
+        if(cur.a){
+          // the flood layer carries the words; the clock underneath keeps sweeping
+          if(lit||rm){h+=txt(96,176,shown)+txt(268,88,'Said hello',p,rise);
+            if(cur.selfie&&!exporting)h+=`<div class="selfie shot" style="opacity:${p};top:${368}px"></div>`}
+          else h+=txt(96,176,shown);
+        }else{
+          const top=cur.y>400?176:356;
+          h+=txt(top,160,shown,rm?1:ramp(t-cur.s,cur.travel))+txt(top+152,56,cur.late?'IOI, added late':'IOI',p,rise);
+        }
+      }
+      // the night so far, collecting along the bottom
+      const xs=spread(e);
+      if(landed){h+=line(24,369,668,lit,.6);e.slice(0,landed).forEach((m,k)=>h+=mark(xs[k],668,14,m,lit))}
+    }else{
+      const xs=spread(e),p=ease(t-pull,.7,io);
+      h+=line(Math.max(0,x(0)),Math.min(393,x(24)),y,lit)+axis(y,lit,p);
+      e.forEach((m,k)=>h+=mark(mix(x(m.u),xs[k],p),y,mix(k===n-1?96:18,18,p),m,lit));
+    }
+    return h;
+  };
+
+  const glow=.05+.13*landed/n;
+  const layer=(cls,style,body)=>`<div class="layer ${cls}" style="top:${-up}px;bottom:${-down}px;${style}"><div class="canvas" style="top:${up}px;bottom:${down}px">${body}</div></div>`;
+  let h=layer('',`background:radial-gradient(420px 360px at 196px ${y+up}px,rgb(236 241 240/${glow}),transparent 100%)`,scene(false));
+  if(r>0)h+=layer('lit',`background:${fill};clip-path:circle(${r}px at ${fx}px ${fy+up}px)`,scene(true));
+  // reduced motion: hard cuts softened by a short cross-fade
+  const since=t<pull&&cur&&cur.a&&e[i-1]&&e[i-1].a?1:t-(t>=pull?pull:cur?cur.s:0);
+  return{html:rm&&t<settled?`<div class="layer" style="opacity:${ramp(since,.2)}">${h}</div>`:h,lit:r>=900};
+}
+
+const key=q.get('case')||'3',day=DAYS[key]||DAYS['3'],P=plan(day);
+function show(t,rm=RM){
+  const f=frame(t,day,{rm,bleed:[44,109]}),ex=frame(q.has('t')?t:P.total,day,{exporting:true});
+  $('film').innerHTML=f.html;$('card').innerHTML=ex.html;
+  const lit=f.lit,p=$('p');
+  p.style.setProperty('--on',lit?'var(--base)':'var(--ink)');
+  // actions exist only once the end card has settled
+  const o=ramp(t-(P.settled+.4),.25),b=$('acts');
+  b.style.opacity=o;b.style.visibility=o?'visible':'hidden';b.classList.toggle('lit',lit);
+}
+let raf;function play(){cancelAnimationFrame(raf);const t0=performance.now();(function f(now){const t=Math.max(0,(now-t0)/1000);show(t);if(t<P.total)raf=requestAnimationFrame(f)})(t0)}
+if(q.has('solo')){document.body.className='solo';document.querySelectorAll('figure').forEach(f=>f.hidden=f.id!==(q.get('solo')==='export'?'fb':'fa'))}
+document.fonts.ready.then(()=>{
+  if(q.has('t'))show(+q.get('t'));else if(RM)show(P.total);else play();
+});
+$('again').onclick=ev=>{ev.stopPropagation();play()};
+$('p').onclick=()=>{cancelAnimationFrame(raf);show(P.total)};
+// self-check: every case lasts 8 to 14 s and the export never carries a selfie
+Object.entries(DAYS).forEach(([k,d])=>{const p=plan(d);console.assert(p.total>=7.99&&p.total<=14.01,k,p.total);
+  for(let t=0;t<=p.total;t+=.1)console.assert(!frame(t,d,{exporting:true}).html.includes('selfie'),k,t)});
+</script></body></html>
