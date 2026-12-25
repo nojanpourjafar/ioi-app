@@ -29,7 +29,7 @@ enum IntentReply: Equatable {
         switch self {
         case .logged: "Logged."
         case .tooSoon: "Already logged."
-        case .dayFull: "Not logged. No more for today."
+        case .dayFull: "Not logged. That's plenty for today."
         case .notSignedIn: "Not logged. Open the app and check you're signed in."
         case .notSaved: "Not saved. Nothing was logged."
         }
@@ -59,7 +59,7 @@ struct AppShortcuts: AppShortcutsProvider {
                     phrases: ["Log an \(.applicationName)",
                               "Log \(.applicationName)",
                               "Add an \(.applicationName)"],
-                    shortTitle: "Log IOI",
+                    shortTitle: "Log an IOI",
                     systemImageName: "circle")
     }
 }

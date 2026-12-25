@@ -24,7 +24,7 @@ struct LogIOIIntent: AppIntent {
         let dialog: IntentDialog = switch model.record() {
         case .saved: "Logged."
         case .alreadyLogged: "Already logged."
-        case .dayFull: "Not logged. No more for today."
+        case .dayFull: "Not logged. That's plenty for today."
         case .notSaved: "Not saved. Nothing was logged."
         }
         return .result(dialog: dialog)
@@ -37,7 +37,7 @@ struct AppShortcuts: AppShortcutsProvider {
                     phrases: ["Log an \(.applicationName)",
                               "Log \(.applicationName)",
                               "Add an \(.applicationName)"],
-                    shortTitle: "Log IOI",
+                    shortTitle: "Log an IOI",
                     systemImageName: "circle")
     }
 }

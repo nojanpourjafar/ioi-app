@@ -41,13 +41,12 @@ private struct LogWidgetView: View {
 
     private let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? ""
 
-    private var spoken: String { "\(name). Log an IOI" }
+    private let spoken = "Log an IOI"
 
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("Log an IOI")
-                .accessibilityLabel(spoken)
+            Text(spoken)
         case .accessoryRectangular:
             HStack(spacing: 8) {
                 Ring()
