@@ -22,7 +22,7 @@ Getting turned down is worth the same points as getting a number. That's kind of
 ## What we won't do
 
 - **Upload their number.** Contacts and selfies stay on your phone. A script checks our code for this, because we don't trust ourselves either.
-- **Show your friends everything.** They see your name, your score and how many you had each day. They only see the times if you post that day.
+- **Show your friends everything.** They see your name, your score and your counts by day, including days before you connected. They only see the times if you post that day.
 - **Mix teens and adults.** It's 14 and up, and the two groups can't add each other. That goes by the birth date you enter, so don't lie about it.
 
 ## Run it
@@ -42,7 +42,7 @@ Pick the `IOIApp` scheme, pick an iPhone simulator, hit run. Then either:
 - tap **Set up IOI** and make up an email. The demo shows you the code.
 - tap **I have an account** and use `alex@example.com` with the code `123456` to skip to an account with a week of history and some fake friends.
 
-Want it on your real phone and watch? [Here's how with Xcode](docs/device-testing.md), or [through TestFlight](docs/testflight.md) if your Mac can't run it. We haven't tried it on real ones yet, so you might be first.
+Want it on your real phone and watch? [Here's how with Xcode](docs/device-testing.md), or [through TestFlight](docs/testflight.md) if your Mac can't run it (that one needs Apple's paid developer account). We haven't tried it on real ones yet, so you might be first.
 
 ## Test it
 
