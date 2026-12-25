@@ -492,6 +492,7 @@ final class AppModel {
 
     private func markUnderAge() {
         index.underAge = true
+        index.invite = nil
         saveIndex()
         guard me != nil, state.profile == nil else { return }
         keepUnderAgeAccount(true)
@@ -675,12 +676,41 @@ final class AppModel {
                     approachDays: stats.approachDays)
     }
 
+    /// The code from an opened link, to offer on screen. A code is good for 7 days, so is this.
+    var pendingInvite: String? {
+        guard !index.underAge, let invite = index.invite, device.now() - invite.at < 7 * 86400 else { return nil }
+        return invite.code
+    }
+
+    /// Only remembers it: nothing is sent until the person asks. Empty for a link with no usable code.
+    func openInvite(_ code: String) {
+        load()
+        guard !index.underAge else { return }
+        index.invite = .init(code: code, at: device.now())
+        saveIndex()
+    }
+
+    /// The offer was closed. It is not made again.
+    func closeInvite() {
+        guard index.invite != nil else { return }
+        index.invite = nil
+        saveIndex()
+    }
+
+    /// Whether I have sent a request that may still be waiting.
+    var hasSentInvite: Bool { !hidden && state.sentInvite != nil }
+
     func createInvite() async throws -> String {
         try await backend.createInvite()
     }
 
     func redeemInvite(code: String) async throws {
+        // A link tapped twice: the request is already there, and the used code would be refused.
+        if !hidden && code == state.sentInvite { return }
+        let user = me
         try await backend.redeemInvite(code: code)
+        guard me == user else { return }
+        change { $0.sentInvite = code }
         socialVersion += 1
         await refreshSocial()
     }

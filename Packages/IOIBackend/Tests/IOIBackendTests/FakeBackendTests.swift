@@ -163,6 +163,24 @@ final class FakeBackendTests: XCTestCase {
         try await b.redeemInvite(code: spare)
     }
 
+    func testAnInviteFromBeforeSignUpWaitsForTheInvitersAnswer() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let code = try await a.createInvite()  // sent to someone who has no account yet
+        world.clock.now = noon + 2 * day
+        let (b, bID) = try await world.user("Ben")
+        try await b.redeemInvite(code: code)
+        let again = await failure { try await b.redeemInvite(code: code) }
+        XCTAssertEqual(again, .rejected, "the code is used up")
+        let before = try await b.friends()
+        XCTAssertEqual(before, [], "nothing until they accept")
+        let asked = try await a.requests()
+        XCTAssertEqual(asked.map(\.id), [bID], "and the second try took nothing back")
+        try await a.answerRequest(from: bID, accept: true)
+        let mine = try await b.friends()
+        XCTAssertEqual(mine.map(\.id), [aID])
+    }
+
     func testInvitesAreLimitedAndRedeemingIsThrottled() async throws {
         let world = World()
         let (a, _) = try await world.user("Ana")

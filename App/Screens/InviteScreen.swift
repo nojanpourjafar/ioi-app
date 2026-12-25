@@ -3,8 +3,8 @@ import IOIBackend
 import IOIWire
 import SwiftUI
 
-/// The custom scheme an invite link uses; registered in project.yml.
-let inviteScheme = "ioi"
+/// The invite web page; project.yml leaves it empty until the site has an address.
+private let invitePage = Bundle.main.object(forInfoDictionaryKey: "InvitePage") as? String ?? ""
 
 struct InviteScreen: View {
     @Environment(AppModel.self) var model
@@ -43,7 +43,7 @@ struct InviteScreen: View {
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .accessibilityLabel("Your invite code: \(code.map(String.init).joined(separator: " "))")
                         .accessibilityIdentifier("inviteCode")
-                    Muted("Works once. Expires in 7 days.", font: .footnote)
+                    Muted("Works once, for 7 days. Their request shows up in Friends.", font: .footnote)
                 }
                 // Little enough that Close is whole on a small phone.
                 .padding(.top, 8)
@@ -53,7 +53,7 @@ struct InviteScreen: View {
             ErrorText(text: error)
         } footer: {
             if let code {
-                ShareLink(item: "Add me on \(appName). My invite code is \(code): \(inviteScheme)://invite/\(code)") {
+                ShareLink(item: inviteMessage(code: code, app: appName, page: invitePage)) {
                     Text("Share invite link")
                 }
                 .buttonStyle(.app())
@@ -63,7 +63,10 @@ struct InviteScreen: View {
         }
         .task {
             guard code == nil else { return }
-            do { code = try await model.createInvite() } catch {
+            do { code = try await model.createInvite() } catch BackendError.rejected {
+                // The server allows 20 unused codes, and every visit to this screen makes one.
+                error = "You have too many unused codes. Send one you already shared, or try again in a few days."
+            } catch {
                 self.error = "Couldn't make a code. Check your connection, close this and try again."
             }
         }
@@ -84,6 +87,11 @@ struct InviteScreen: View {
                 .onTapGesture { typing = true }
                 .padding(.top, 12)
             ErrorText(text: error)
+            // The same for every refusal, so it says nothing about the other person.
+            if error == refused {
+                Muted("A code works once, for 7 days, and only within one age group. Check it or ask for a new one. After several wrong tries, wait an hour.", font: .footnote)
+            }
+            if received == "" && text.isEmpty { Muted("That link is incomplete. Type the code from the message.") }
             if sent { Muted("Request sent. You're friends once they accept.") }
         } footer: {
             if !sent {
@@ -101,15 +109,22 @@ struct InviteScreen: View {
         return "\(code.prefix(half))\n\(code.dropFirst(half))"
     }
 
+    private var refused: String { "This invite can't be used." }
+
     private func redeem() {
+        // A whole pasted message is fine. Anything else is caught here, before it counts as a wrong try.
+        guard let code = inviteCode(text) else {
+            error = "A code is 10 letters and numbers. Check it and try again."
+            return
+        }
         busy = true
         Task {
             do {
-                try await model.redeemInvite(code: text.filter { !$0.isWhitespace })
+                try await model.redeemInvite(code: code)
                 sent = true
                 error = nil
             } catch BackendError.rejected {
-                error = "This invite can't be used."
+                error = refused
             } catch {
                 self.error = "Couldn't connect. Check your connection and try again."
             }

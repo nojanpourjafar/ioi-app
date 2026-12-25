@@ -19,3 +19,6 @@ main ul,main ol{padding-left:1.4em}
 li{margin-bottom:8px}
 .mute{color:var(--muted)}
 footer{border-top:1px solid #232A2E;margin-top:48px;padding-top:16px;color:var(--muted);font-size:.875rem}
+.button{display:inline-block;background:var(--ink);color:var(--base);border-radius:12px;padding:15px 24px;font-weight:700;text-decoration:none;margin-bottom:12px}
+.code{font:700 3rem/1.1 Display,system-ui,sans-serif;letter-spacing:.08em;user-select:all;-webkit-user-select:all}
+a[href=""],.button:not([href=""])+.soon{display:none}

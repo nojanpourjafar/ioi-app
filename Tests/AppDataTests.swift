@@ -43,6 +43,71 @@ final class AppDataTests: XCTestCase {
         return IOIID(raw: "")
     }
 
+    func testAnInviteLinkIsKeptThroughSignUpAndOfferedOnce() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        model.openInvite("ABCDEFGHJK")
+        // Closed and opened again before signing up.
+        let again = await phone.launch()
+        XCTAssertEqual(again.pendingInvite, "ABCDEFGHJK")
+        try await phone.signIn(again)
+        XCTAssertEqual(again.pendingInvite, "ABCDEFGHJK")
+        XCTAssertFalse(phone.backend.sent.contains { $0.hasPrefix("redeem") }, "nothing goes without a tap")
+        again.closeInvite()
+        let later = await phone.launch()
+        XCTAssertNil(later.pendingInvite)
+    }
+
+    func testAnOldInviteAndAnUnderAgeOneAreNotOffered() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        model.openInvite("ABCDEFGHJK")
+        phone.device.time += 7 * 86400 - 1
+        XCTAssertEqual(model.pendingInvite, "ABCDEFGHJK")
+        phone.device.time += 1
+        XCTAssertNil(model.pendingInvite)
+        model.openInvite("ABCDEFGHJK")
+        XCTAssertFalse(model.checkBirthDate("2020-01-01"))
+        XCTAssertNil(model.pendingInvite)
+        model.openInvite("ABCDEFGHJK")
+        XCTAssertNil(model.pendingInvite)
+    }
+
+    func testTheSameInviteIsSentOnce() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        XCTAssertFalse(model.hasSentInvite)
+        phone.backend.failing = ["redeem"]
+        do {
+            try await model.redeemInvite(code: "ABCDEFGHJK")
+            XCTFail("the failure was lost")
+        } catch {}
+        XCTAssertFalse(model.hasSentInvite)
+        phone.backend.failing = []
+        try await model.redeemInvite(code: "ABCDEFGHJK")
+        // The link again, after a relaunch.
+        let again = await phone.launch()
+        XCTAssertTrue(again.hasSentInvite)
+        try await again.redeemInvite(code: "ABCDEFGHJK")
+        XCTAssertEqual(phone.backend.sent.filter { $0.hasPrefix("redeem") }.count, 2)
+        try await again.signOut()
+        XCTAssertFalse(again.hasSentInvite)
+    }
+
+    func testInviteCodesAreReadFromOutsideText() async throws {
+        for text in ["ABCDEFGHJK", " abcde fghjk\n", "ABCDE-FGHJK", "ioi://invite/abcdefghjk",
+                     "https://example.org/invite.html#ABCDEFGHJK",
+                     inviteMessage(code: "ABCDEFGHJK", app: "IOI", page: ""),
+                     inviteMessage(code: "ABCDEFGHJK", app: "IOI", page: "https://example.org/invite.html")] {
+            XCTAssertEqual(inviteCode(text), "ABCDEFGHJK", text)
+        }
+        for text in ["", "ABCDEFGHJ", "ABCDEFGHJKL", "ABCDE<FGHJK", "ABCDEFGHJ\u{e9}", "ioi://invite/",
+                     "ioi://invite/../../x", "ioi://invite/ABCDEFGHJKLMNOP", "https://example.org/ABCDEFGHJK"] {
+            XCTAssertNil(inviteCode(text), text)
+        }
+    }
+
     // A2: offline on the watch, delivered twice and late.
     func testWatchEntryArrivesOnceWithItsOriginalTime() async throws {
         let phone = Phone()

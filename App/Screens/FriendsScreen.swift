@@ -16,6 +16,7 @@ struct Person: Identifiable {
 struct FriendsScreen: View {
     @Environment(AppModel.self) var model
     @State var inviting = false
+    @State var entering = false
     @State var answering = false
     @State var person: Person?
     @State var playing: FriendPlayback?
@@ -48,6 +49,9 @@ struct FriendsScreen: View {
                     if model.friends.isEmpty { DayLine(marks: []).padding(.bottom, 12).accessibilityHidden(true) }
                     Heading("Recaps from friends land here", font: .title)
                     Muted("Only people you accept can see yours.")
+                    if model.friends.isEmpty && model.hasSentInvite {
+                        Muted("Request sent. Friends appear here once they accept.")
+                    }
                 }
                 ErrorText(text: taps.failed ? "That didn't go through. Try again." : nil)
                 if !feed.isEmpty {
@@ -61,6 +65,9 @@ struct FriendsScreen: View {
         } footer: {
             if !loading && feed.isEmpty {
                 Button("Invite a friend") { inviting = true }.buttonStyle(.app())
+                if model.friends.isEmpty {
+                    Button("I have a code") { entering = true }.buttonStyle(.app(.quiet))
+                }
             }
         }
         // Recaps arrive and leave smoothly instead of popping.
@@ -81,6 +88,7 @@ struct FriendsScreen: View {
         }
         .task { await model.refreshSocial() }
         .sheet(isPresented: $inviting) { InviteScreen() }
+        .sheet(isPresented: $entering) { InviteScreen(entering: true) }
         .sheet(isPresented: $answering) { RequestsScreen() }
         .sheet(item: $person) { SafetySheet(person: $0) }
         .fullScreenCover(item: $week) { replay in

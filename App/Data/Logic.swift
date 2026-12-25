@@ -69,3 +69,31 @@ func age(birthDate: String, localDay: Int) -> Int? {
     let years = thisYear - year - ((thisMonth, thisDay) < (month, day) ? 1 : 0)
     return years >= 0 ? years : nil
 }
+
+/// The custom scheme an invite link uses; registered in project.yml.
+let inviteScheme = "ioi"
+
+/// The code in what was opened, pasted or typed, or nil. It comes from outside, so anything that
+/// isn't exactly 10 letters and digits is dropped; the server decides whether it is worth anything.
+func inviteCode(_ text: String) -> String? {
+    func code(_ part: some StringProtocol) -> String? {
+        let ok = part.utf8.count == 10 && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        return ok ? part.uppercased() : nil
+    }
+    let lower = text.lowercased()
+    // A link, alone or inside a pasted message.
+    for marker in ["\(inviteScheme)://invite/", "invite.html#"] {
+        if let found = lower.firstRange(of: marker) {
+            return code(lower[found.upperBound...].prefix { $0.isLetter || $0.isNumber })
+        }
+    }
+    return code(text.filter { !$0.isWhitespace && $0 != "-" })
+}
+
+/// What the share sheet sends. `page` is the address of the invite web page, empty until there is one.
+func inviteMessage(code: String, app: String, page: String) -> String {
+    let start = "Add me on \(app). My invite code is \(code) (works once, for 7 days)."
+    if !page.isEmpty { return "\(start)\n\(page)#\(code)" }
+    return "\(start)\nHave \(app)? Open Friends and enter the code, or tap \(inviteScheme)://invite/\(code)\n"
+        + "Don't have it yet? Ask me how to get it."
+}

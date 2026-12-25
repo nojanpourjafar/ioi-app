@@ -19,6 +19,8 @@ settings:
     # The Supabase project's URL and publishable key, never a secret key. Empty runs the demo.
     SERVER_URL: ""
     SERVER_KEY: ""
+    # The address of store/site/invite.html once it is published. Empty sends the code alone.
+    INVITE_PAGE: ""
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -55,6 +57,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         ServerURL: $(SERVER_URL)
         ServerKey: $(SERVER_KEY)
+        InvitePage: $(INVITE_PAGE)
         AppGroup: group.$(BUNDLE_ID)
         CFBundleURLTypes:
           - CFBundleURLName: $(BUNDLE_ID)

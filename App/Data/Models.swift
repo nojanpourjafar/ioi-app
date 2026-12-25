@@ -68,6 +68,14 @@ struct PhoneIndex: Codable {
     /// Erased here without the server ever confirming the account is gone.
     // shortcut: one at a time, the latest wins; make it a set if shared phones ever need more.
     var unconfirmed: UserID?
+    /// An invite link that was opened and not yet dealt with, so it lasts through sign-up.
+    var invite: Invite?
+
+    struct Invite: Codable {
+        /// Empty when the link held no usable code.
+        let code: String
+        let at: Int
+    }
 
     struct Switch: Codable {
         let at: Int
@@ -112,7 +120,9 @@ struct AccountState: Codable {
     var needsRestore = false
     var profile: Profile?
     var social = Social()
+    /// The last code a request was sent with: it is used up, so a second try would look refused.
+    var sentInvite: String?
 
     /// Not `social`: it is saved on its own.
-    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile }
+    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, sentInvite }
 }

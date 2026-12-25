@@ -5,7 +5,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 ## Done in the repository (not yet tried on a real device or hosted server)
 
 - Listing text, privacy answers, review notes, privacy policy, terms and support text (`store/`), with placeholders.
-- Web pages for privacy, terms, support and account deletion (`store/site/`), not published.
+- Web pages for privacy, terms, support, account deletion and invites (`store/site/`), not published.
 - App Store images (`store/screenshots/`): iPhone 1206x2622 and 1320x2868, Apple Watch 416x496, made from simulator captures. Rebuild with `node store/screenshots/make.mjs`.
 - In the app: age screen, consent, privacy, rules and contact, report, block, account deletion, privacy manifests.
 - Daily job that deletes reports older than 12 months (`supabase/migrations/20261226000000_purge_old_reports_daily.sql`).
@@ -30,6 +30,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 - [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`.
 - [ ] 7. Lawyer: privacy policy, terms (including the liability and governing law gap), teen consent and [age assurance laws](https://developer.apple.com/support/age-assurance/), whether entries are sensitive data (lawyer).
 - [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect.
+- [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
 - [ ] 9. Create the Supabase project and an email (SMTP) provider; apply the migrations and the `delete-account` function; paste the code email template; confirm the `purge-old-reports` job runs.
 - [ ] 10. Put the server URL and publishable key in the build you submit, and check it is not running the built-in demo.
 - [ ] 11. Test on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in.
@@ -37,6 +38,23 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 - [ ] 13. In App Store Connect: paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in, upload the images, set price and US storefront, submit.
 - [ ] 14. Every day after launch: read reports and act within 24 hours.
 - [ ] 15. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+
+## Later: invite links that open the app directly
+
+Today the invite page's button uses `ioi://`, which shows an error in Safari when the app isn't installed and may do nothing inside other apps' browsers. A universal link (a normal `https` address that opens the app when installed and the page when not) needs all of these, none of which exists yet. Apple pages read 25 December 2026: [associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains), [universal links](https://developer.apple.com/documentation/xcode/allowing-apps-and-websites-to-link-to-your-content), [debugging them](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
+
+1. A domain you control, served over `https` with a valid certificate. The file below must sit at the root of the host, so a site in a subfolder of someone else's host (such as a GitHub project page) cannot do it.
+2. The paid Apple Developer Program, the real bundle ID and your team ID, with the Associated Domains capability on the App ID.
+3. A file at `https://YOUR-DOMAIN/.well-known/apple-app-site-association`, with no file extension and no redirect. Apple fetches it through its own cache, within about a day:
+
+   ```json
+   {"applinks": {"details": [{"appIDs": ["TEAMID.your.bundle.id"],
+                              "components": [{"/": "/invite.html"}]}]}}
+   ```
+
+4. In `project.yml`, under the `IOIApp` target's entitlement properties: `com.apple.developer.associated-domains: [applinks:YOUR-DOMAIN]`.
+
+The app already reads `https://…/invite.html#CODE` when iOS hands it one; this has never run. Tapping a link while already browsing that same site in Safari stays in Safari, so the page keeps its button.
 
 ## Placeholders, all of them
 

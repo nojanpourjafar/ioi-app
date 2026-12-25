@@ -66,6 +66,10 @@ struct Onboarding: View {
             .accessibilityAddTraits(.isHeader)
             Muted("An IOI is a sign of interest, like a glance or a smile. Log one on your watch or iPhone, then replay your day tonight.")
                 .padding(.vertical, 12)
+            if model.pendingInvite != nil {
+                Muted("You opened an invite. Set up or sign in first, then choose whether to send it.")
+                    .padding(.bottom, 12)
+            }
             ExampleDay()
         } footer: {
             Button("Set up \(appName)", action: setUp).buttonStyle(.app())

@@ -5,22 +5,24 @@ struct RootView: View {
     @Environment(AppModel.self) var model
     @Environment(\.scenePhase) var scenePhase
     @State var started = false
-    /// An opened invite link, kept here so one that arrives signed out is offered after sign-in. Memory only.
-    @State private var invite: Invite?
 
     var body: some View {
         Group {
             if case .ready = model.account {
                 // Ready as soon as the saved profile is read, while the network is still being asked.
-                MainTabs(invite: $invite)
+                MainTabs()
             } else if !started && model.account == .loading && !model.isUnderAge {
                 Color.base.ignoresSafeArea()
             } else {
                 Onboarding()
             }
         }
+        // Kept by the model, so a link that arrives signed out is offered after sign-up.
         .onOpenURL { url in
-            if url.scheme == inviteScheme, url.host() == "invite" { invite = Invite(id: url.lastPathComponent) }
+            let link = url.scheme == inviteScheme && url.host() == "invite"
+            // The web page's address, for when the app is associated with its domain.
+            let page = url.scheme == "https" && url.lastPathComponent == "invite.html"
+            if link || page { model.openInvite(inviteCode(url.absoluteString) ?? "") }
         }
         .task {
             await model.start()
@@ -42,7 +44,6 @@ private struct MainTabs: View {
     @Environment(AppModel.self) private var model
     @State private var tab = Tab.today
     @State private var route: Route?
-    @Binding var invite: Invite?
     @State private var taps = ReactionTaps()
 
     var body: some View {
@@ -67,7 +68,8 @@ private struct MainTabs: View {
         .fullScreenCover(item: $route) { current in
             RouteScreen(route: current) { route = nil }
         }
-        .sheet(item: $invite) { InviteScreen(received: $0.id) }
+        .sheet(item: Binding(get: { model.pendingInvite.map { Invite(id: $0) } },
+                             set: { if $0 == nil { model.closeInvite() } })) { InviteScreen(received: $0.id) }
         .onChange(of: model.openEntry, initial: true) { open() }
     }
 
@@ -92,6 +94,15 @@ private struct MainTabs: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(item == tab ? .isSelected : [])
+                    // Someone is waiting for an answer.
+                    .overlay(alignment: .top) {
+                        if item == .friends && !model.requests.isEmpty {
+                            Circle().fill(Color.ink).frame(width: 6, height: 6).padding(.top, 10)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityValue(item == .friends && !model.requests.isEmpty
+                        ? "Someone is waiting" : "")
                     .accessibilityShowsLargeContentViewer()
                 }
             }

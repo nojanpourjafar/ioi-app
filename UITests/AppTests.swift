@@ -260,6 +260,7 @@ final class AppTests: XCTestCase {
         launch("signedOut", ["-demoFault", "inviteLink"])
         see(app.buttons["Set up IOI"])
         // The link arrives after 2 s. Signed out, nothing opens and nothing claims to have worked.
+        see(starting("You opened an invite."))
         XCTAssertFalse(text("Enter their code").waitForExistence(timeout: 5))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
         shot("invite-link-signed-out")
@@ -603,6 +604,49 @@ final class AppTests: XCTestCase {
         shot("invite-link-sent")
         tap("Done")
         see(app.buttons["Log an IOI"])
+    }
+
+    /// From the link, through sign-up, to a request that waits for the other person.
+    func testSignUpFromAnInviteLink() {
+        launch("signedOut", ["-demoFault", "inviteLink"])
+        see(starting("You opened an invite."))
+        shot("invite-signup-intro")
+        tap("Set up IOI")
+        enterBirthDate(year: "2000")
+        tap("agree")
+        tap("Continue")
+        type("new@example.com", into: "emailField")
+        tap("Send code")
+        type("123456", into: "codeField")
+        type("newname", into: "nameField")
+        tap("Finish setup")
+        see(text("Enter their code"))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists, "signing up sends nothing")
+        shot("invite-signup-offered")
+        tap("Add friend")
+        see(text("Request sent. You're friends once they accept."))
+        tap("Done")
+        tap("Friends")
+        see(text("Request sent. Friends appear here once they accept."))
+        see(app.buttons["I have a code"])
+        shot("invite-signup-waiting")
+    }
+
+    func testInviteCodeThatFails() {
+        launch("friends")
+        tap("Friends")
+        tap("Invite")
+        tap("Enter a friend's code")
+        type("ABC", into: "codeField")
+        tap("Add friend")
+        see(text("A code is 10 letters and numbers. Check it and try again."))
+        shot("invite-mistyped")
+        type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "ZZZZZZZZZZ", into: "codeField")
+        tap("Add friend")
+        see(text("This invite can't be used."))
+        see(starting("A code works once"))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
+        shot("invite-refused")
     }
 
     func testUnderFourteenWithSignInIsStopped() {
