@@ -58,9 +58,10 @@ struct TodayScreen: View {
             Text("\(entries.count)")
                 .figure(entries.isEmpty ? .heroQuiet : .hero)
                 .foregroundStyle(entries.isEmpty ? Color.muted : Color.ink)
+                .padding(.leading, -12)
             VStack(alignment: .leading) {
                 Text(entries.count == 1 ? "IOI today" : "IOIs today").font(.title)
-                if !entries.isEmpty { Muted(counted(approaches, "approach", "approaches")) }
+                if approaches > 0 { Muted(counted(approaches, "approach", "approaches")) }
             }
         }
         .accessibilityElement(children: .combine)

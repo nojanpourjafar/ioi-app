@@ -40,7 +40,10 @@ struct Heading: View {
     }
 
     var body: some View {
-        Text(text).font(font).accessibilityAddTraits(.isHeader)
+        Text(text).font(font)
+            // Only the 44 pt headings get too big to read at the largest sizes.
+            .dynamicTypeSize(...(font == .head ? DynamicTypeSize.accessibility2 : .accessibility5))
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -194,10 +197,14 @@ func dayName(_ day: Int, today: Int) -> String {
     }
 }
 
-func shortDate(_ day: Int) -> String {
+private let shortDateFormat: DateFormatter = {
     let format = DateFormatter()
     format.locale = Locale(identifier: "en_US_POSIX")
     format.timeZone = TimeZone(secondsFromGMT: 0)
     format.dateFormat = "EEE d MMM"
-    return format.string(from: Date(timeIntervalSince1970: Double(day * 86400)))
+    return format
+}()
+
+func shortDate(_ day: Int) -> String {
+    shortDateFormat.string(from: Date(timeIntervalSince1970: Double(day * 86400)))
 }

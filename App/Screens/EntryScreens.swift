@@ -63,6 +63,7 @@ struct RouteScreen: View {
 
 private struct LoggedScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
     let id: IOIID
     let close: () -> Void
     let follow: (Step) -> Void
@@ -82,12 +83,20 @@ private struct LoggedScreen: View {
                         .buttonStyle(.app(.secondary, compact: true))
                     }
                 }
-                Text(entry.mark.clock).figure(.hero).padding(.top, 32)
+                // Proportional digits: this time never changes, so nothing needs to line up.
+                Text(entry.mark.clock).font(.hero).lineLimit(1).minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.leading, -4)
+                    .padding(.top, textSize.isAccessibilitySize ? 0 : 32)
+                    .padding(.bottom, -24)
                 Heading("IOI logged, just now", font: .title)
                 Muted("+1 point")
-                DayLine(marks: model.todayEntries.map(\.mark), axis: true)
-                    .padding(.vertical, 12)
-                Heading("Did you approach?").padding(.top, 24)
+                // At accessibility sizes the line would push the answers off the screen.
+                if !textSize.isAccessibilitySize {
+                    DayLine(marks: model.todayEntries.map(\.mark), axis: true)
+                        .padding(.vertical, 12)
+                }
+                Heading("Did you approach?").padding(.top, textSize.isAccessibilitySize ? 0 : 24)
             } footer: {
                 Button("Yes, I did") {
                     model.answer(id, approached: .yes)
@@ -168,8 +177,11 @@ private struct BackdateScreen: View {
             Muted("Up to 48 hours back. It's marked \"added late\" and still scores.")
             DatePicker("Time", selection: $time, in: date(now - editWindow + 60)...date(now))
                 .environment(\.timeZone, TimeZone(secondsFromGMT: model.device.utcOffset(at: now)) ?? .current)
+                // Day before month and a 24-hour clock, like the rest of the app.
+                .environment(\.locale, Locale(identifier: "en_GB"))
                 .tint(.ink)
                 .field(failed: error != nil)
+                .padding(.top, 12)
             ErrorText(text: error)
             DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark)
                         + [DayMark(occurredAt: picked, utcOffset: offset, approached: false, late: true)],
@@ -206,7 +218,9 @@ private struct DetailScreen: View {
             let contact = model.contact(id)
             Page {
                 Button("Back", action: close).buttonStyle(.app(.quiet, compact: true))
-                Text(entry.mark.clock).figure(.number)
+                Text(entry.mark.clock).font(.number).lineLimit(1).minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.leading, -2)
                 Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged live")")
                     .padding(.bottom, 16)
                 row("Approached", word(entry.approached), "Change", editable ? { follow(.approached) } : nil)

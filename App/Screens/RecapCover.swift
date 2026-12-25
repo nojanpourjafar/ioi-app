@@ -24,13 +24,7 @@ struct RecapCover: View {
             RecapPlayer(script: script, selfies: selfies, onPost: { post() }, onShare: { share(script) },
                         onClose: { exporting?.cancel(); close() })
                 .overlay {
-                    if exporting != nil {
-                        ProgressView("Preparing your video")
-                            .padding(24)
-                            .foregroundStyle(Color.ink)
-                            .tint(.ink)
-                            .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
-                    }
+                    if exporting != nil { preparing }
                 }
                 .sheet(item: $shared, onDismiss: RecapExporter.removeFiles) { ShareSheet(url: $0.url) }
                 .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
@@ -39,6 +33,21 @@ struct RecapCover: View {
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }
+    }
+
+    /// Covers the player, so nothing underneath can be tapped while the video is made.
+    private var preparing: some View {
+        ZStack {
+            Color.base.opacity(0.6).ignoresSafeArea()
+            VStack(spacing: 16) {
+                ProgressView("Preparing your video").tint(.ink)
+                Button("Cancel") { exporting?.cancel() }.buttonStyle(.app(.secondary, compact: true))
+            }
+            .padding(24)
+            .foregroundStyle(Color.ink)
+            .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityAddTraits(.isModal)
     }
 
     private var name: String {
@@ -75,6 +84,8 @@ struct RecapCover: View {
                 // The still picture is the fallback when video can't be written.
                 file = try? RecapExporter.stillImage(script)
             }
+            // Cancelled or closed just as it finished: don't open the share sheet.
+            guard !Task.isCancelled else { return RecapExporter.removeFiles() }
             if let file { shared = SharedFile(url: file) } else { message = "Couldn't make the file. Try again." }
         }
     }

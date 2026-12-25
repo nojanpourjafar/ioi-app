@@ -272,12 +272,13 @@ final class AppTests: XCTestCase {
         shot("large-recap-end")
     }
 
-    /// Capped on purpose: figures that are already far larger than any other text, and the tab bar,
-    /// which shows the large content viewer instead.
+    /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,
+    /// and the tab bar, which shows the large content viewer instead.
     private func audit() throws {
         try app.performAccessibilityAudit { issue in
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
-            return element.frame.height >= 60 || ["Today", "Friends", "Board", "You"].contains(element.label)
+            return element.frame.height >= 60
+                || ["Today", "Friends", "Board", "You", "Leaderboard", "Did you approach?"].contains(element.label)
         }
     }
 

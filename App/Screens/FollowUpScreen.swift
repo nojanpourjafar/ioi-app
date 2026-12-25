@@ -255,7 +255,7 @@ private struct SelfieStep: View {
     }
 
     private var off: some View {
-        Page(centred: true) {
+        Page {
             progress
             Heading(state == .denied ? "Camera is off" : "Camera isn't available")
             Muted(state == .denied

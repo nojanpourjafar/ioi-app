@@ -14,6 +14,8 @@ struct Onboarding: View {
     /// `yyyy-MM-dd`, empty until the birth date screen is passed.
     @State var birthDate = ""
     @State var email = ""
+    /// False after "I have an account", which must not create one.
+    @State var creating = true
     @State var page: LegalPage?
 
     var body: some View {
@@ -28,8 +30,9 @@ struct Onboarding: View {
                     // Someone who already verified their email only lacks a profile.
                     step = model.account == .needsProfile ? .name : .email
                 }
-                case .email: EmailStep(email: $email) { step = .code }
-                case .code: CodeStep(email: email, changeEmail: { step = .email }) {
+                case .email: EmailStep(email: $email, creating: creating) { step = .code }
+                case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
+                                     setUp: setUp) {
                     // "I have an account" skipped the age and consent screens.
                     step = birthDate.isEmpty ? .birth : .name
                 }
@@ -42,7 +45,7 @@ struct Onboarding: View {
 
     private var intro: some View {
         Page(centred: true) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: -12) {
                 Text("Your day,").font(.number)
                 Text("played back.").font(.numberQuiet)
             }
@@ -55,9 +58,18 @@ struct Onboarding: View {
                 DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
             }, label: "Example day")
         } footer: {
-            Button("Set up \(appName)") { step = .birth }.buttonStyle(.app())
-            Button("I have an account") { step = .email }.buttonStyle(.app(.quiet))
+            Button("Set up \(appName)", action: setUp).buttonStyle(.app())
+            Button("I have an account") {
+                creating = false
+                step = .email
+            }
+            .buttonStyle(.app(.quiet))
         }
+    }
+
+    private func setUp() {
+        creating = true
+        step = .birth
     }
 
     private var kept: String {
@@ -98,6 +110,7 @@ private struct BirthDateStep: View {
             Heading("When were you born?")
             Muted("It can't be changed later. Friends never see it.")
             picker("Day", value: day == 0 ? nil : "\(day)", selection: $day, options: (1...31).map { ($0, "\($0)") })
+                .padding(.top, 12)
             picker("Month", value: month == 0 ? nil : Self.months[month - 1], selection: $month,
                    options: Self.months.enumerated().map { ($0.offset + 1, $0.element) })
             picker("Year", value: year == 0 ? nil : String(year), selection: $year,
@@ -120,7 +133,8 @@ private struct BirthDateStep: View {
             HStack {
                 Text(value ?? title).foregroundStyle(value == nil ? Color.muted : Color.ink)
                 Spacer()
-                Text("⌄").foregroundStyle(Color.muted)
+                Image(systemName: "chevron.down").font(.footnote.bold()).foregroundStyle(Color.muted)
+                    .accessibilityHidden(true)
             }
             .field()
             .contentShape(Rectangle())
@@ -155,8 +169,8 @@ private struct ConsentStep: View {
         Page {
             Heading("Before you join")
             VStack(spacing: 0) {
-                Line { TwoLines(title: "Friends always see", detail: "Your name, counts and score") }
-                Line { TwoLines(title: "Friends see only if you post", detail: "That day's times and approaches") }
+                Line { TwoLines(title: "Friends always see", detail: "Your name, score and counts by day, so which days had approaches") }
+                Line { TwoLines(title: "Friends see only if you post", detail: "That day's times") }
                 Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies") }
             }
             Text("Log only what happened to you. A no ends it. Never record, name or describe the other person.")
@@ -173,7 +187,7 @@ private struct ConsentStep: View {
                         .background(agreed ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                         .overlay { if agreed { Text("✓").font(.body.bold()).foregroundStyle(Color.base) } }
                         .frame(width: 24, height: 24)
-                    Text("I agree to the policy and rules")
+                    Text("I agree to the privacy policy, terms and rules")
                     Spacer(minLength: 0)
                 }
                 .frame(minHeight: 44)
@@ -187,7 +201,7 @@ private struct ConsentStep: View {
     }
 
     @ViewBuilder private var links: some View {
-        ForEach([LegalPage.privacy, .rules, .contact]) { page in
+        ForEach([LegalPage.privacy, .terms, .rules, .contact]) { page in
             Button { open(page) } label: {
                 Text(page.rawValue).font(.footnote).underline().frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -199,6 +213,7 @@ private struct ConsentStep: View {
 private struct EmailStep: View {
     @Environment(AppModel.self) private var model
     @Binding var email: String
+    let creating: Bool
     let next: () -> Void
     @State private var busy = false
     @State private var error: String?
@@ -217,13 +232,15 @@ private struct EmailStep: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("emailField")
                 .onTapGesture { typing = true }
+                .padding(.top, 12)
             ErrorText(text: error)
         } footer: {
             Button("Send code") {
                 busy = true
                 Task {
                     do {
-                        try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces))
+                        try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces),
+                                                 creating: creating)
                         next()
                     } catch {
                         self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
@@ -240,7 +257,9 @@ private struct EmailStep: View {
 private struct CodeStep: View {
     @Environment(AppModel.self) private var model
     let email: String
+    let creating: Bool
     let changeEmail: () -> Void
+    let setUp: () -> Void
     let next: () -> Void
     @State private var code = ""
     @State private var busy = false
@@ -250,7 +269,8 @@ private struct CodeStep: View {
     var body: some View {
         Page {
             Heading("Check your email")
-            Muted("We sent a 6-digit code to \(email).")
+            Muted(creating ? "We sent a 6-digit code to \(email)."
+                  : "If there's an account for \(email), we've sent a 6-digit code.")
             if liveServer == nil {
                 Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
             }
@@ -262,6 +282,7 @@ private struct CodeStep: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("codeField")
                 .onTapGesture { typing = true }
+                .padding(.top, 12)
             ErrorText(text: error)
         } footer: {
             Button("Verify", action: verify)
@@ -270,7 +291,7 @@ private struct CodeStep: View {
             Button("Send a new code") {
                 Task {
                     do {
-                        try await model.sendCode(email: email)
+                        try await model.sendCode(email: email, creating: creating)
                         error = nil
                     } catch {
                         self.error = "Couldn't send a code. Wait a minute, then try again."
@@ -279,6 +300,9 @@ private struct CodeStep: View {
             }
             .buttonStyle(.app(.quiet))
             Button("Change email", action: changeEmail).buttonStyle(.app(.quiet))
+            if !creating {
+                Button("Set up a new account", action: setUp).buttonStyle(.app(.quiet))
+            }
         }
     }
 
@@ -317,6 +341,7 @@ private struct NameStep: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("nameField")
                 .onTapGesture { typing = true }
+                .padding(.top, 12)
             Muted("Shown to accepted friends only.", font: .footnote)
             ErrorText(text: error)
         } footer: {
@@ -383,10 +408,15 @@ private struct AgeRangeButton: View {
         nonisolated(unsafe) let request = requestAgeRange
         guard let response = try? await request(ageGates: 14, 18),
               case .sharing(let range) = response else { return nil }
-        if let lower = range.lowerBound {
-            return lower >= 18 ? .adult : lower >= 14 ? .teen : .under14
-        }
-        return range.upperBound.map { $0 < 14 ? .under14 : .teen }
+        return ageBand(lower: range.lowerBound, upper: range.upperBound)
     }
 }
 #endif
+
+/// What a shared age range settles. A range that straddles 14, such as 13 to 15, settles nothing,
+/// so the entered birth date decides.
+func ageBand(lower: Int?, upper: Int?) -> AgeBand? {
+    if let upper, upper < 14 { return .under14 }
+    guard let lower, lower >= 14 else { return nil }
+    return lower >= 18 ? .adult : .teen
+}

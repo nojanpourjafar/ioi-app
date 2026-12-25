@@ -42,15 +42,18 @@ enum RecapExporter {
             let movie = try Movie(url: url)
             let count = Int((script.total * Double(framesPerSecond)).rounded())
             do {
+                var still: CGImage?
                 for index in 0..<count {
                     try Task.checkCancellation()
                     // The last frame is the settled card, the same picture as the still.
                     let t = index == count - 1 ? script.total : Double(index) / Double(framesPerSecond)
                     // ImageRenderer is main-actor only; encoding happens on the movie's actor.
-                    let image = try autoreleasepool {
+                    // Nothing moves once the card has settled, so that picture is drawn once.
+                    let image = try still ?? autoreleasepool {
                         renderer.content = view(script, at: t)
                         return try rendered(renderer)
                     }
+                    if t >= script.settled { still = image }
                     try await movie.append(image, frame: index)
                     await Task.yield()
                 }

@@ -63,6 +63,7 @@ struct InviteScreen: View {
     private var enter: some View {
         Page {
             Heading("Enter their code")
+            Muted("Only add someone you know. If they accept, they see your name and counts.")
             TextField("Code", text: $text)
                 .font(.head)
                 .textInputAutocapitalization(.characters)
@@ -71,6 +72,7 @@ struct InviteScreen: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("codeField")
                 .onTapGesture { typing = true }
+                .padding(.top, 12)
             ErrorText(text: error)
             if sent { Muted("Request sent. You're friends once they accept.") }
         } footer: {

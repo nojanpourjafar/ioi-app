@@ -35,7 +35,11 @@ struct FriendsScreen: View {
                     Muted("Only people you accept can see yours.")
                 }
                 ErrorText(text: error)
-                ForEach(feed, id: \.key) { recap($0) }
+                if !feed.isEmpty {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(feed, id: \.key) { recap($0) }
+                    }
+                }
                 if !feed.isEmpty { Muted("That's every recap.", font: .footnote).frame(maxWidth: .infinity) }
                 friendList
             }
@@ -54,7 +58,8 @@ struct FriendsScreen: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 8)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
             .background(Color.base)
         }
         .task { await model.refreshSocial() }
@@ -85,10 +90,10 @@ struct FriendsScreen: View {
                 }
             }
             HStack(alignment: .lastTextBaseline, spacing: 12) {
-                Text("\(recap.entries.count)").figure(.number)
+                Text("\(recap.entries.count)").figure(.number).padding(.leading, -4)
                 VStack(alignment: .leading) {
                     Text(recap.entries.count == 1 ? "IOI" : "IOIs")
-                    Muted(counted(approaches, "approach", "approaches"), font: .footnote)
+                    if approaches > 0 { Muted(counted(approaches, "approach", "approaches"), font: .footnote) }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -182,7 +187,8 @@ struct MoreButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text("•••").foregroundStyle(Color.muted).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            Text("•••").foregroundStyle(Color.muted).frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Report or block \(name)")

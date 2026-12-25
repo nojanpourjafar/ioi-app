@@ -236,6 +236,8 @@ struct RecapScript: Sendable {
                 // 250 leaves room for "Said Hello" on the left.
                 caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true, maxWidth: 250)
                 text(String(a > 0 ? a : n), 66, 460, p) {
+                    // The figure has a wider side bearing than the words under it.
+                    $0.x = 14
                     $0.scale = Self.mix(1.14, 1, p)
                     $0.anchorY = 0.6
                     $0.tracking = -0.03

@@ -63,9 +63,10 @@ struct AppButton: ButtonStyle {
             .font(kind == .quiet ? .body : .body.bold())
             .multilineTextAlignment(.center)
             .foregroundStyle(isEnabled ? text : .muted)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, kind == .quiet && compact ? 0 : 16)
             .padding(.vertical, 8)
-            .frame(maxWidth: compact ? nil : .infinity, minHeight: compact || kind == .quiet ? 44 : 56)
+            .frame(minWidth: 44, maxWidth: compact ? nil : .infinity,
+                   minHeight: compact || kind == .quiet ? 44 : 56)
             .background(!isEnabled ? .base : (kind == .quiet || kind == .secondary ? .clear : fill), in: shape)
             .overlay { if outlined && kind != .quiet { shape.strokeBorder(Color.edge, lineWidth: 1) } }
             .contentShape(shape)

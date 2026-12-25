@@ -83,7 +83,7 @@ struct RecapFrameView: View {
                 draw(mark, in: layer)
             case .selfie(let id, let opacity):
                 guard let image = selfies[id] else { continue }
-                let box = CGRect(x: 136, y: 368, width: 120, height: 150)
+                let box = CGRect(x: 136, y: 352, width: 120, height: 150)
                 layer.opacity *= opacity
                 layer.clip(to: Path(roundedRect: box, cornerRadius: RecapTheme.photoRadius))
                 let photo = layer.resolve(image)
@@ -119,9 +119,10 @@ struct RecapFrameView: View {
         let font: Font = text.display
             ? .custom(RecapTheme.displayFont, fixedSize: size)
             : .system(size: size)
-        let resolved = context.resolve(Text(text.string)
-            .font(font)
-            .monospacedDigit()
+        var words = Text(text.string).font(font)
+        // Only the running clock needs figures of equal width; a date or a score reads spaced out with them.
+        if text.string.contains(":") { words = words.monospacedDigit() }
+        let resolved = context.resolve(words
             .tracking(CGFloat(text.tracking) * size)
             .foregroundStyle(RecapTheme.colour(text.ink)))
         let room = CGSize(width: 4000, height: 4000)

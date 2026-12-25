@@ -41,7 +41,7 @@ func makeModel() async -> AppModel {
 /// Taylor: no entries yet, one friend (Sam).
 private func newcomer(in world: DemoWorld) async throws -> FakeBackend {
     let backend = FakeBackend(server: world.server)
-    try await backend.sendCode(email: "taylor@example.com")
+    try await backend.sendCode(email: "taylor@example.com", creating: true)
     let id = try await backend.verify(email: "taylor@example.com", code: FakeServer.code)
     _ = try await backend.createProfile(name: "Taylor", birthDate: "2000-03-05", systemBand: nil)
     let sam = world.friends[0]
@@ -58,5 +58,6 @@ private struct FixedDevice: Device {
     func makeID() -> String { UUID().uuidString.lowercased() }
     func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {}
     func notifyNewEntry(_ id: IOIID) {}
+    func removeNotification(_ id: IOIID) {}
     func requestNotifications() async -> Bool { true }
 }

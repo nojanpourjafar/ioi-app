@@ -14,7 +14,8 @@ struct BoardScreen: View {
             if model.sync.offline { Muted(offline, font: .footnote) }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
             if !alone, let leader = rows.first, leader.points > 0 {
-                Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare).padding(.top, 16)
+                Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare)
+                    .padding(.leading, -12).padding(.top, 16).padding(.bottom, -24)
                     .accessibilityHidden(true)
                 Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
             }
@@ -53,7 +54,7 @@ struct BoardScreen: View {
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .accessibilityLabel(counted(row.points, "point"))
         }
-        .background(row.isMe ? Color.surface : Color.clear)
+        .background((row.isMe ? Color.surface : Color.clear).padding(.horizontal, -24))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(row.isMe ? "myRow" : "row")
     }

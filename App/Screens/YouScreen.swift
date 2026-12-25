@@ -2,6 +2,7 @@ import IOICore
 import IOIPrivate
 import IOIWire
 import SwiftUI
+import UIKit
 
 struct YouScreen: View {
     @Environment(AppModel.self) var model
@@ -21,21 +22,24 @@ struct YouScreen: View {
                 .accessibilityElement(children: .combine)
                 Muted("A week with an approach. One empty week is fine, two in a row start over.", font: .footnote)
                 link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
-                Heading("Only on your devices", font: .title).padding(.top, 12)
-                VStack(spacing: 0) {
-                    link("Saved contacts", "\(model.entries.filter { model.contact($0.id) != nil }.count) on this iPhone") {
+                VStack(alignment: .leading, spacing: 0) {
+                    Heading("Only on your devices", font: .title)
+                    link("Saved contacts", contactsDetail) {
                         ContactsScreen()
                     }
                     link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
                 }
-                Heading("Friends can see", font: .title).padding(.top, 12)
-                VStack(spacing: 0) {
+                .padding(.top, 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Heading("Friends can see", font: .title)
                     Line { TwoLines(title: "Scores", detail: "Always, to accepted friends") }
                     Line { TwoLines(title: "Posted recaps", detail: "Only the days you post") }
                 }
+                .padding(.top, 24)
                 VStack(spacing: 0) {
-                    link("Blocked people", "\(model.blocked.count)") { BlockedScreen() }
+                    link("Blocked people", model.blocked.isEmpty ? "Nobody" : "\(model.blocked.count)") { BlockedScreen() }
                     button("Privacy policy", "What we store and why") { page = .privacy }
+                    button("Terms") { page = .terms }
                     button("Community rules") { page = .rules }
                     button("Contact", "How to reach us") { page = .contact }
                     button("Acknowledgements") { page = .licences }
@@ -46,7 +50,7 @@ struct YouScreen: View {
                     }
                     button("Delete account", colour: .danger) { deleting = true }
                 }
-                .padding(.top, 12)
+                .padding(.top, 24)
                 ErrorText(text: error)
             } footer: {
             }
@@ -54,6 +58,11 @@ struct YouScreen: View {
         }
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
+    }
+
+    private var contactsDetail: String {
+        let count = model.entries.filter { model.contact($0.id) != nil }.count
+        return count == 0 ? "None on this iPhone" : "\(count) on this iPhone"
     }
 
     private func link(_ title: String, _ detail: String,
@@ -88,13 +97,20 @@ private struct EntriesScreen: View {
         Page {
             Heading("Your entries")
             if model.entries.isEmpty { Muted("Nothing yet. Noticing counts when it happens.") }
-            VStack(spacing: 0) {
+            // Lazy: a year of logging is thousands of rows.
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(model.entries, id: \.id.raw) { entry in
                     Button { open(.detail(entry.id)) } label: {
                         Line {
                             DayMarkShape(approached: entry.approached == .yes, late: isLate(entry))
-                            TwoLines(title: "\(entry.approached == .yes ? "Approached" : "IOI"), \(entry.mark.clock)",
-                                     detail: dayName(model.day(of: entry), today: model.today))
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(entry.mark.clock).font(.title).monospacedDigit()
+                                    Text(entry.approached == .yes ? "Approached" : "IOI")
+                                }
+                                Muted(dayName(model.day(of: entry), today: model.today), font: .footnote)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .contentShape(Rectangle())
                     }
@@ -115,8 +131,8 @@ private struct ContactsScreen: View {
         let saved = model.entries.compactMap { entry in model.contact(entry.id).map { (entry: entry, contact: $0) } }
         Page {
             Heading("Saved contacts")
-            Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
             if saved.isEmpty { Muted("None saved.") }
+            Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
             VStack(spacing: 0) {
                 ForEach(saved, id: \.entry.id.raw) { item in
                     Line {
@@ -140,7 +156,7 @@ private struct ContactsScreen: View {
         }
         .confirmationDialog("Delete all saved contacts?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete all", role: .destructive) {
-                for item in saved { model.setContact(item.entry.id, item.contact.kind, "") }
+                model.deleteAllContacts()
             }
             Button("Keep them", role: .cancel) {}
         }
@@ -154,17 +170,45 @@ private struct SelfiesScreen: View {
         let taken = model.entries.filter { $0.selfieFile != nil }
         Page {
             Heading("Selfies")
-            Muted("Only on this iPhone, only in your own recap. Delete an entry to delete its selfie.", font: .footnote)
             if taken.isEmpty { Muted("None yet.") }
+            Muted("Only on this iPhone, only in your own recap. Delete an entry to delete its selfie.", font: .footnote)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in
                     VStack(alignment: .leading, spacing: 4) {
-                        SelfieImage(url: model.selfieURL(entry), width: 96)
+                        SelfieThumbnail(url: model.selfieURL(entry))
                         Muted("\(dayName(model.day(of: entry), today: model.today)) \(entry.mark.clock)", font: .footnote)
                     }
                 }
             }
         } footer: {
+        }
+    }
+}
+
+/// Decodes a small copy off the main thread; a year of full-size selfies would stall the grid.
+private struct SelfieThumbnail: View {
+    let url: URL?
+    @State private var image: UIImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Color.surface
+            }
+        }
+        .frame(width: 96, height: 120)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .accessibilityElement()
+        .accessibilityLabel("Your selfie")
+        .accessibilityAddTraits(.isImage)
+        .task(id: url) {
+            guard let url, let full = UIImage(contentsOfFile: url.path), full.size.width > 0 else { return }
+            // Three pixels per point, keeping the shape.
+            let width: CGFloat = 288
+            let size = CGSize(width: width, height: width * full.size.height / full.size.width)
+            image = await full.byPreparingThumbnail(ofSize: size)
         }
     }
 }
