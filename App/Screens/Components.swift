@@ -154,13 +154,23 @@ extension View {
 
 struct ErrorText: View {
     let text: String?
+    // Not private: that would make the memberwise init private too.
+    @State var shown = ""
 
     var body: some View {
         if let text {
             Text(text).font(.footnote).foregroundStyle(Color.danger).accessibilityIdentifier("error")
                 // Spoken, or a button that failed seems to have done nothing.
-                .onAppear { AccessibilityNotification.Announcement(text).post() }
-                .onChange(of: text) { _, new in AccessibilityNotification.Announcement(new).post() }
+                .onAppear {
+                    shown = text
+                    AccessibilityNotification.Announcement(text).post()
+                }
+                .onChange(of: text) { _, new in
+                    shown = new
+                    AccessibilityNotification.Announcement(new).post()
+                }
+                .onDisappear { shown = "" }
+                .sensoryFeedback(trigger: shown) { _, new in new.isEmpty ? nil : .error }
         }
     }
 }
