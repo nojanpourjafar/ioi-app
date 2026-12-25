@@ -321,9 +321,14 @@ final class AppModel {
     // MARK: - Account
 
     func start() async {
+        await resume()
+        await refresh()
+    }
+
+    /// `start()` without asking the server: afterwards `account` is what is saved on this phone.
+    func resume() async {
         await reconcile()
         started = true
-        await refresh()
     }
 
     func refresh() async {

@@ -6,7 +6,7 @@ struct MainWatchApp: App {
     #if HEART_CATCH
     @WKApplicationDelegateAdaptor private var recovery: WorkoutRecovery
     #endif
-    @State private var model = WatchModel()
+    @State private var model = WatchModel.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
