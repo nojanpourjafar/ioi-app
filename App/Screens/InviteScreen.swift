@@ -1,0 +1,144 @@
+import IOIBackend
+import IOIWire
+import SwiftUI
+
+/// The custom scheme an invite link uses; registered in project.yml.
+let inviteScheme = "saidhello"
+
+struct InviteScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.dismiss) var dismiss
+    /// Set when opened from an invite link.
+    var received: String?
+    @State var code: String?
+    @State var entering = false
+    @State var text = ""
+    @State var error: String?
+    @State var sent = false
+    @State var busy = false
+
+    var body: some View {
+        if entering || received != nil {
+            enter
+        } else {
+            mine
+        }
+    }
+
+    private var mine: some View {
+        Page {
+            Heading("Invite a friend")
+            Muted("Works with friends in your age group.")
+            if let code {
+                Text(split(code))
+                    .font(.number)
+                    .tracking(4)
+                    .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.vertical, 48)
+                    .accessibilityLabel("Your invite code: \(code.map(String.init).joined(separator: " "))")
+                    .accessibilityIdentifier("inviteCode")
+                Muted("Works once. Expires in 7 days.", font: .footnote)
+            }
+            ErrorText(text: error)
+        } footer: {
+            if let code {
+                ShareLink(item: "Add me on \(appName). My invite code is \(code): \(inviteScheme)://invite/\(code)") {
+                    Text("Share invite link")
+                }
+                .buttonStyle(.app())
+            }
+            Button("Enter a friend's code") { entering = true }.buttonStyle(.app(.secondary))
+            Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
+        }
+        .task {
+            guard code == nil else { return }
+            do { code = try await model.createInvite() } catch {
+                self.error = "Couldn't make a code. Check your connection."
+            }
+        }
+    }
+
+    private var enter: some View {
+        Page {
+            Heading("Enter their code")
+            TextField("Code", text: $text)
+                .font(.head)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .field(failed: error != nil)
+                .accessibilityIdentifier("codeField")
+            ErrorText(text: error)
+            if sent { Muted("Request sent. You're friends once they accept.") }
+        } footer: {
+            if !sent {
+                Button("Add friend", action: redeem)
+                    .buttonStyle(.app())
+                    .disabled(text.isEmpty || busy)
+            }
+            Button(sent ? "Done" : "Cancel") { dismiss() }.buttonStyle(.app(sent ? .primary : .quiet))
+        }
+        .onAppear { if let received, text.isEmpty { text = received } }
+    }
+
+    private func split(_ code: String) -> String {
+        let half = (code.count + 1) / 2
+        return "\(code.prefix(half))\n\(code.dropFirst(half))"
+    }
+
+    private func redeem() {
+        busy = true
+        Task {
+            do {
+                try await model.redeemInvite(code: text.filter { !$0.isWhitespace })
+                sent = true
+                error = nil
+            } catch BackendError.rejected {
+                error = "This invite can't be used."
+            } catch {
+                self.error = "Couldn't reach \(appName). Try again."
+            }
+            busy = false
+        }
+    }
+}
+
+struct RequestsScreen: View {
+    @Environment(AppModel.self) var model
+    @Environment(\.dismiss) var dismiss
+    @State var person: Person?
+    @State var error: String?
+
+    var body: some View {
+        Page {
+            Heading("Friend requests")
+            Muted("Friends see your name, counts and posted recaps. Never contacts or selfies.")
+            ErrorText(text: error)
+            ForEach(model.requests, id: \.id.raw) { request in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(request.name).font(.body.bold())
+                        Spacer()
+                        MoreButton(name: request.name) { person = Person(user: request, isFriend: false) }
+                    }
+                    HStack(spacing: 12) {
+                        Button("Accept") { answer(request.id, true) }.buttonStyle(.app())
+                        Button("Decline") { answer(request.id, false) }.buttonStyle(.app(.secondary))
+                    }
+                    Rectangle().fill(Color.divider).frame(height: 1)
+                }
+            }
+        } footer: {
+            Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
+        }
+        .sheet(item: $person) { SafetySheet(person: $0) }
+    }
+
+    private func answer(_ user: UserID, _ accept: Bool) {
+        Task {
+            do { try await model.answerRequest(from: user, accept: accept) } catch {
+                self.error = "That didn't go through. Try again."
+            }
+        }
+    }
+}
