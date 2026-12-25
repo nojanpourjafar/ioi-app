@@ -31,7 +31,7 @@ struct YouScreen: View {
                 .padding(.bottom, -8)
                 .accessibilityElement(children: .combine)
                 Muted("A week with an approach. One empty week is fine, two in a row reset it.", font: .footnote)
-                link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
+                link("Your entries", model.entries.isEmpty ? "None yet" : "\(model.entries.count) logged") { EntriesScreen(open: open) }
                 VStack(alignment: .leading, spacing: 0) {
                     Heading("Only on your devices", font: .title)
                     link("Saved contacts", contactsDetail) {
