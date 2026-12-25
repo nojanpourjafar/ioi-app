@@ -535,7 +535,9 @@ private struct AgeCheck: ViewModifier {
     private func check() async {
         guard !isDemoRun, user != nil || model.isAgeHeld else { return }
         if !holding {
-            guard (try? await AgeRangeService.shared.isEligibleForAgeFeatures) == true else { return }
+            // Not marked Sendable either, and only used here.
+            nonisolated(unsafe) let service = AgeRangeService.shared
+            guard (try? await service.isEligibleForAgeFeatures) == true else { return }
         }
         if let band = await sharedBand(requestAgeRange) { await model.systemAnswered(band) }
     }
