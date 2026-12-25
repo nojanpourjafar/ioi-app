@@ -126,8 +126,12 @@ extension Engine {
         guard bytes.count == 50, bytes[0] == Wire.Kind.hello, bytes[1] == Wire.version,
               Data(bytes[2..<18]) != tag  // a relay playing this phone back to itself
         else { throw Wire.Bad() }
+        // The tag is not sealed, so a relay can change it on the way. The key it cannot change and still have
+        // both ends agree, so a key of our own means we are talking to ourselves.
+        let peerKey = Data(bytes[18...])
+        guard !links.contains(where: { $0.key.publicKey.rawRepresentation == peerKey }) else { throw Wire.Bad() }
         let channel = try Channel(
-            own: links[i].key, peerKey: Data(bytes[18...]), peerTag: Data(bytes[2..<18]),
+            own: links[i].key, peerKey: peerKey, peerTag: Data(bytes[2..<18]),
             isCentral: links[i].id.isCentral)
         if !links[i].id.isCentral { write(hello(links[i].key), on: i) }
         links[i].channel = channel
