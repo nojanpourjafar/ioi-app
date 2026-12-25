@@ -49,6 +49,7 @@ final class AppModel {
     }
 
     var isUnderAge: Bool { index.underAge }
+    var isUnderAgeAccountKept: Bool { index.underAgeAccount == true }
 
     /// Signed out after having had an account: nothing of it is shown.
     private var hidden: Bool { index.last != nil && !index.signedIn }
@@ -123,7 +124,7 @@ final class AppModel {
     }
 
     var sync: SyncStatus {
-        SyncStatus(pending: hidden ? 0 : state.dirty.count, refused: hidden ? [] : state.refused.sorted { $0.raw < $1.raw },
+        SyncStatus(waiting: hidden ? [] : state.dirty, refused: hidden ? [] : state.refused.sorted { $0.raw < $1.raw },
                    isSyncing: uploading != nil, offline: offline, saveFailed: saveFailed, lastSynced: lastSynced)
     }
 
@@ -317,6 +318,15 @@ final class AppModel {
             profileChecked = true
             offline = false
             change { $0.profile = profile }
+            if index.underAge {
+                // A sign-in with no profile is all an under-14 can have left behind. Accounts with one stay.
+                keepUnderAgeAccount(profile == nil)
+                if profile == nil {
+                    // A failure leaves the flag, and the next refresh tries again.
+                    try? await deleteAccount()
+                    return
+                }
+            }
         } catch {
             offline = true
         }
@@ -336,6 +346,14 @@ final class AppModel {
     private func markUnderAge() {
         index.underAge = true
         saveIndex()
+        guard me != nil, state.profile == nil else { return }
+        keepUnderAgeAccount(true)
+        Task { await refresh() }
+    }
+
+    private func keepUnderAgeAccount(_ kept: Bool) {
+        index.underAgeAccount = kept ? true : nil
+        saveIndex()
     }
 
     func sendCode(email: String) async throws {
@@ -351,13 +369,23 @@ final class AppModel {
         switching = false
         started = true
         await refresh()
+        // A new phone signing in to an account never passes the screen that asks.
+        if case .ready = account { _ = await device.requestNotifications() }
     }
 
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws {
         if systemBand == .under14 { markUnderAge() }
         guard systemBand != .under14, checkBirthDate(birthDate) else { throw AccountError.underAge }
         let user = me
-        let profile = try await backend.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
+        let profile: Profile
+        do {
+            profile = try await backend.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
+        } catch BackendError.rejected {
+            // A second attempt is always refused, so a lost first answer looks like this.
+            await refresh()
+            if state.profile != nil { return }
+            throw BackendError.rejected
+        }
         guard me == user else { return }
         change { $0.profile = profile }
         await upload()
@@ -451,12 +479,16 @@ final class AppModel {
         await refreshSocial()
     }
 
-    func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
-        try await backend.report(user, entry: entry, reason: reason)
-        if let entry {
-            change { $0.social.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
-        } else {
+    /// Reports a recap's entries, or with none the person. Each is hidden once the server has it;
+    /// after a failure, calling again with the same entries is safe.
+    func report(_ user: UserID, entries: [IOIID], reason: ReportReason) async throws {
+        if entries.isEmpty {
+            try await backend.report(user, entry: nil, reason: reason)
             hide(user, friendship: false)
+        }
+        for entry in entries {
+            try await backend.report(user, entry: entry, reason: reason)
+            change { $0.social.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
         }
         await refreshSocial()
     }

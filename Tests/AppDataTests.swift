@@ -144,7 +144,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.setContact(id, .instagram, "canary_zzz"), .saved)
         await model.postDay(model.today)
         await model.refreshSocial()
-        try await model.report(UserID(raw: "bob"), entry: id, reason: .spam)
+        try await model.report(UserID(raw: "bob"), entries: [id], reason: .spam)
         XCTAssertTrue(phone.backend.upserts.contains { $0.1.approached && $0.1.posted })
         XCTAssertFalse(phone.backend.sent.contains { $0.contains("canary") })
         XCTAssertFalse(String(reflecting: model.recap(day: model.today)).contains("canary"))
@@ -153,6 +153,33 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.disk.kinds["accounts/alice/contacts"], .contacts)
         model.answer(id, approached: .no)
         XCTAssertNil(model.contact(id))
+    }
+
+    func testReportingARecapHidesEveryEntryAndCanBeRetried() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = Profile(id: UserID(raw: "bob"), name: "Bob")
+        let ids = ["b1", "b2"].map { IOIID(raw: $0) }
+        phone.backend.friendList = [bob]
+        phone.backend.feedList = ids.map {
+            FeedItem(owner: bob.id, entry: SharedIOI(id: $0, occurredAt: phone.device.time, loggedAt: phone.device.time,
+                                                     utcOffset: 0, approached: false, posted: true))
+        }
+        await model.refreshSocial()
+        XCTAssertEqual(model.feed.first?.entries.count, 2)
+        phone.backend.unreachable = [ids[1]]
+        do {
+            try await model.report(bob.id, entries: ids, reason: .spam)
+            XCTFail("the second report must fail")
+        } catch {}
+        XCTAssertEqual(model.feed.first?.entries.map(\.id), [ids[1]])
+        phone.backend.unreachable = []
+        // The server leaves reported entries out of the feed.
+        phone.backend.feedList = []
+        try await model.report(bob.id, entries: ids, reason: .spam)
+        XCTAssertTrue(model.feed.isEmpty)
+        XCTAssertEqual(phone.backend.sent.filter { $0 == "report bob b2 spam" }.count, 2)
     }
 
     // A8: IOI 1, approach 3, ties share a rank.
@@ -274,6 +301,7 @@ final class AppDataTests: XCTestCase {
         model.delete(id)
         await model.upload()
         XCTAssertEqual(model.sync.pending, 1)
+        XCTAssertEqual(model.sync.waiting, [id])
         XCTAssertTrue(model.sync.offline)
         phone.backend.offline = false
         await model.upload()
@@ -394,6 +422,77 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.disk.files.keys.contains { $0.hasPrefix("accounts/") })
         model.receive(try phone.watchEntry("old", at: old))
         XCTAssertTrue(model.entries.isEmpty)
+    }
+
+    // Under 14 by way of "I have an account": the sign-in is removed, however long it takes.
+    func testUnderAgeSignInIsDeletedFromTheServer() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        phone.backend.nextUser = UserID(raw: "kid")
+        try await model.verify(email: "kid@example.com", code: "1")
+        XCTAssertEqual(model.account, .needsProfile)
+        phone.backend.offline = true
+        XCTAssertFalse(model.checkBirthDate("2020-01-01"))
+        await model.refresh()
+        XCTAssertTrue(model.isUnderAgeAccountKept)
+        model = await phone.launch()
+        XCTAssertTrue(model.isUnderAge)
+        XCTAssertTrue(model.isUnderAgeAccountKept)
+        XCTAssertNotNil(phone.backend.user)
+        phone.backend.offline = false
+        model = await phone.launch()
+        XCTAssertNil(phone.backend.user)
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertTrue(model.isUnderAge)
+        XCTAssertFalse(model.isUnderAgeAccountKept)
+    }
+
+    func testAnUnderAgeAnswerNeverDeletesAnAccountWithAProfile() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        try await model.signOut()
+        XCTAssertFalse(model.checkBirthDate("2020-01-01"))
+        // The session comes back, as if the app had been closed before the profile loaded.
+        phone.backend.user = UserID(raw: "alice")
+        model = await phone.launch()
+        XCTAssertFalse(phone.backend.sent.contains("deleteAccount"))
+        XCTAssertFalse(model.isUnderAgeAccountKept)
+    }
+
+    func testLostCreateProfileAnswerIsNotARefusal() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await model.verify(email: "alice@example.com", code: "1")
+        XCTAssertEqual(phone.device.permissionRequests, 0)
+        let alice = Profile(id: UserID(raw: "alice"), name: "alice")
+        phone.backend.profiles[alice.id] = alice
+        try await model.createProfile(name: "alice", birthDate: "2000-01-01", systemBand: nil)
+        XCTAssertEqual(model.account, .ready(alice))
+    }
+
+    func testSigningInToAnExistingAccountAsksForNotifications() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        phone.backend.profiles[UserID(raw: "alice")] = Profile(id: UserID(raw: "alice"), name: "alice")
+        try await model.verify(email: "alice@example.com", code: "1")
+        XCTAssertEqual(phone.device.permissionRequests, 1)
+    }
+
+    func testFriendsReactionsToMyRecap() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = Profile(id: UserID(raw: "bob"), name: "Bob")
+        let me = UserID(raw: "alice")
+        phone.backend.friendList = [bob]
+        phone.backend.reactionList = [
+            RecapReaction(owner: me, day: model.today, from: bob.id, kind: .fire),
+            RecapReaction(owner: bob.id, day: model.today, from: me, kind: .clap),
+        ]
+        await model.refreshSocial()
+        XCTAssertEqual(model.reactionsToMe(day: model.today), [ReceivedReaction(from: bob, kind: .fire)])
+        XCTAssertTrue(model.reactionsToMe(day: model.today - 1).isEmpty)
     }
 
     func testLimitsAndAge() async throws {

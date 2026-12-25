@@ -6,8 +6,8 @@ import SwiftUI
 /// Who a report, block or remove is about.
 struct Person: Identifiable {
     let user: Profile
-    /// Set when it came from a recap.
-    var entry: IOIID?
+    /// The recap's entries, when it came from one.
+    var entries: [IOIID] = []
     var isFriend = true
     var id: String { user.id.raw }
 }
@@ -81,7 +81,7 @@ struct FriendsScreen: View {
                 Spacer()
                 Muted(dayName(recap.day, today: model.today), font: .footnote)
                 MoreButton(name: recap.owner.name) {
-                    person = Person(user: recap.owner, entry: recap.entries.last?.id)
+                    person = Person(user: recap.owner, entries: recap.entries.map(\.id))
                 }
             }
             HStack(alignment: .lastTextBaseline, spacing: 12) {
@@ -163,7 +163,7 @@ private extension FriendRecap {
     var key: String { "\(owner.id.raw)-\(day)" }
 }
 
-private extension Reaction {
+extension Reaction {
     var emoji: String {
         switch self {
         case .clap: "👏"
@@ -206,10 +206,10 @@ struct SafetySheet: View {
                 ErrorText(text: error)
                 if reporting {
                     ForEach(ReportReason.allCases, id: \.self) { reason in
-                        button(reason.title) { try await model.report(person.user.id, entry: person.entry, reason: reason) }
+                        button(reason.title) { try await model.report(person.user.id, entries: person.entries, reason: reason) }
                     }
                 } else {
-                    Button(person.entry == nil ? "Report \(person.user.name)" : "Report this recap") { reporting = true }
+                    Button(person.entries.isEmpty ? "Report \(person.user.name)" : "Report this recap") { reporting = true }
                         .buttonStyle(.app(.secondary))
                     button("Block \(person.user.name)") { try await model.block(person.user.id) }
                     if person.isFriend {

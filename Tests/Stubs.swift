@@ -16,6 +16,10 @@ final class StubBackend: Backend {
     var upserts: [(UserID, SharedIOI)] = []
     var deletes: [IOIID] = []
     var friendList: [Profile] = []
+    var feedList: [FeedItem] = []
+    var reactionList: [RecapReaction] = []
+    /// Reporting one of these fails as if offline.
+    var unreachable: Set<IOIID> = []
     var statList: [FriendStats] = []
     /// Runs while an upload is in flight.
     var duringUpsert: (@MainActor @Sendable () async -> Void)?
@@ -48,6 +52,7 @@ final class StubBackend: Backend {
     func myProfile() async throws -> Profile? { try call("myProfile"); return profiles[try me()] }
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         try call("createProfile \(name) \(birthDate)")
+        if profiles[try me()] != nil { throw BackendError.rejected }
         let profile = Profile(id: try me(), name: name)
         profiles[profile.id] = profile
         return profile
@@ -75,18 +80,19 @@ final class StubBackend: Backend {
     func answerRequest(from user: UserID, accept: Bool) async throws { try call("answer \(user.raw)") }
     func friends() async throws -> [Profile] { try call("friends"); return friendList }
     func removeFriend(_ user: UserID) async throws { try call("remove \(user.raw)") }
-    func feed(fromDay: Int) async throws -> [FeedItem] { try call("feed"); return [] }
+    func feed(fromDay: Int) async throws -> [FeedItem] { try call("feed"); return feedList }
     func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
         try call("stats \(fromDay) \(toDay)")
         return statList
     }
     func react(owner: UserID, day: Int, with reaction: Reaction?) async throws { try call("react \(owner.raw)") }
-    func reactions(fromDay: Int) async throws -> [RecapReaction] { try call("reactions"); return [] }
+    func reactions(fromDay: Int) async throws -> [RecapReaction] { try call("reactions"); return reactionList }
     func block(_ user: UserID) async throws { try call("block \(user.raw)") }
     func unblock(_ user: UserID) async throws { try call("unblock \(user.raw)") }
     func blocked() async throws -> [Profile] { try call("blocked"); return [] }
     func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
         try call("report \(user.raw) \(entry?.raw ?? "") \(reason.rawValue)")
+        if let entry, unreachable.contains(entry) { throw Offline() }
     }
 }
 
@@ -130,6 +136,7 @@ final class StubDevice: Device, @unchecked Sendable {
     /// The confirmations sent with the latest of those.
     var confirmed: [String] = []
     var notified: [IOIID] = []
+    var permissionRequests = 0
 
     func now() -> Int { time }
     func utcOffset(at: Int) -> Int { 0 }
@@ -142,5 +149,8 @@ final class StubDevice: Device, @unchecked Sendable {
         confirmed = saved
     }
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
-    func requestNotifications() async -> Bool { true }
+    func requestNotifications() async -> Bool {
+        permissionRequests += 1
+        return true
+    }
 }

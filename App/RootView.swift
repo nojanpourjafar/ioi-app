@@ -8,10 +8,11 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if !started {
-                Color.base.ignoresSafeArea()
-            } else if case .ready = model.account {
+            if case .ready = model.account {
+                // Ready as soon as the saved profile is read, while the network is still being asked.
                 MainTabs()
+            } else if !started && model.account == .loading && !model.isUnderAge {
+                Color.base.ignoresSafeArea()
             } else {
                 Onboarding()
             }

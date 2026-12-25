@@ -23,7 +23,9 @@ enum LogResult: Equatable {
 enum ContactResult: Equatable { case saved, invalid, unavailable }
 
 struct SyncStatus: Equatable {
-    var pending: Int
+    /// Entries the server doesn't have the latest of.
+    var waiting: Set<IOIID>
+    var pending: Int { waiting.count }
     /// Entries the server refused for good; they stay on this phone.
     var refused: [IOIID]
     var isSyncing, offline, saveFailed: Bool
@@ -49,6 +51,8 @@ struct PhoneIndex: Codable {
     var last: UserID?
     var signedIn = false
     var underAge = false
+    /// Someone under 14 signed in by email and the server still has that sign-in.
+    var underAgeAccount: Bool?
     /// When an account was last deleted; older watch entries are dropped.
     var wipedAt: Int?
     /// Watch entries that are saved or refused for good, newest last.

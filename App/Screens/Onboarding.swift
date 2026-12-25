@@ -29,7 +29,7 @@ struct Onboarding: View {
                     step = model.account == .needsProfile ? .name : .email
                 }
                 case .email: EmailStep(email: $email) { step = .code }
-                case .code: CodeStep(email: email) {
+                case .code: CodeStep(email: email, changeEmail: { step = .email }) {
                     // "I have an account" skipped the age and consent screens.
                     step = birthDate.isEmpty ? .birth : .name
                 }
@@ -60,11 +60,22 @@ struct Onboarding: View {
         }
     }
 
+    private var kept: String {
+        if !model.isUnderAgeAccountKept { return "We didn't keep your details." }
+        // Signed out without a deletion: the app can no longer do it.
+        return model.account == .signedOut
+            ? "Your email may still be on our server. Ask us to delete it."
+            : "Your email is still on our server. We'll keep trying to delete it."
+    }
+
     private var notYet: some View {
         Page(centred: true) {
             Heading("Not yet.")
-            Muted("\(appName) is for people 14 and older. We didn't keep your details.")
+            Muted("\(appName) is for people 14 and older. \(kept)")
         } footer: {
+            if model.isUnderAgeAccountKept {
+                Button("Contact") { page = .contact }.buttonStyle(.app(.secondary))
+            }
         }
     }
 }
@@ -229,6 +240,7 @@ private struct EmailStep: View {
 private struct CodeStep: View {
     @Environment(AppModel.self) private var model
     let email: String
+    let changeEmail: () -> Void
     let next: () -> Void
     @State private var code = ""
     @State private var busy = false
@@ -266,6 +278,7 @@ private struct CodeStep: View {
                 }
             }
             .buttonStyle(.app(.quiet))
+            Button("Change email", action: changeEmail).buttonStyle(.app(.quiet))
         }
     }
 
@@ -333,7 +346,7 @@ private struct NameStep: View {
                 try await model.createProfile(name: trimmed, birthDate: birthDate, systemBand: band)
                 _ = await model.requestNotifications()
             } catch BackendError.rejected {
-                error = "That name can't be used. Try another."
+                error = "That name can't be used, or the birth date doesn't match. Try another name."
             } catch AccountError.underAge {
                 // The stop screen takes over.
             } catch {
