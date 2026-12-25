@@ -32,6 +32,10 @@ jobs:
           test -f "Packages/${{ matrix.package }}/Package.swift"
           find "Packages/${{ matrix.package }}/Tests" -name '*.swift' | grep -q .
       - run: swift test --package-path "Packages/${{ matrix.package }}"
+      # Uses IOICore and SpikeDetector, and no Xcode target builds it.
+      - name: Check the watch log
+        if: matrix.package == 'IOICore'
+        run: bash scripts/check-watch-log.sh
 
   privacy:
     runs-on: ubuntu-latest
