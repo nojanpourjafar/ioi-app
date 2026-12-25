@@ -49,6 +49,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIUserInterfaceStyle: Dark
         NSCameraUsageDescription: Takes a selfie for your own recap. It stays on this iPhone.
+        NSPhotoLibraryAddUsageDescription: Saves your recap video or picture to your photos.
         UIAppFonts:
           - SofiaSansExtraCondensed-Bold.ttf
           - SofiaSansExtraCondensed-Light.ttf
