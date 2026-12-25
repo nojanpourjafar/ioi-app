@@ -100,7 +100,8 @@ struct RecapScript: Sendable {
             Beat(id: entry.id, hour: Self.hour(of: entry),
                         approached: entry.approached, late: entry.late)
         }.sorted { $0.hour < $1.hour }
-        let unit = min(1.8, 8.4 / beats.reduce(0) { $0 + ($1.approached ? 1.5 : 1) })
+        // Never under a second, or a full day's marks are gone before they can be read.
+        let unit = min(1.8, max(1, 8.4 / beats.reduce(0) { $0 + ($1.approached ? 1.5 : 1) }))
         var t = Self.intro
         for i in beats.indices {
             beats[i].start = t

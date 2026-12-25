@@ -43,8 +43,9 @@ final class RecapScriptTests: XCTestCase {
 
     func testTenEntries() throws {
         let script = try RecapDays.script(RecapDays.ten)
-        XCTAssertEqual(script.pull, 10, accuracy: 1e-9)
-        XCTAssertEqual(script.total, 14, accuracy: 1e-9)
+        // A second for each IOI and 1.5 for each approach: the film gets longer, not faster.
+        XCTAssertEqual(script.pull, 13.6, accuracy: 1e-9)
+        XCTAssertEqual(script.total, 17.6, accuracy: 1e-9)
         XCTAssertEqual(script.summary, "Recap: 10 IOIs, 4 approaches, 22 points.")
         // 196 + (hour - 12) x 14.4, then each pushed at least 20 past the one before.
         assertClose(RecapScript.spread(script.beats),
@@ -132,7 +133,7 @@ final class RecapScriptTests: XCTestCase {
                        utcOffset: 0, approached: false, late: false)
         }
         let script = try XCTUnwrap(RecapScript(entries: entries, date: "Thu 24 Dec", name: "sam.k"))
-        XCTAssertEqual(script.total, 14, accuracy: 1e-9)
+        XCTAssertEqual(script.total, 15.6, accuracy: 1e-9)
         let x = RecapScript.spread(script.beats)
         XCTAssertTrue(zip(x, x.dropFirst()).allSatisfy { $1 - $0 >= 20 - 1e-9 })
     }

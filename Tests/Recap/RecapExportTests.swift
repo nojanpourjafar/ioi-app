@@ -45,7 +45,7 @@ final class RecapExportTests: XCTestCase {
             ("1", RecapDays.one, [3.18, 1.75, 4.7, 8.3]),
             ("1i", RecapDays.oneQuiet, [2.82, 3.8, 8]),
             ("3", RecapDays.three, [0.5, 1.2, 2.82, 4.98, 7.68, 3.55, 9.2, 9.7, 12.8]),
-            ("10", RecapDays.ten, [2.13, 2.83, 3.79, 4.58, 10.4, 14]),
+            ("10", RecapDays.ten, [2.24, 3.24, 4.52, 5.73, 14, 17.6]),
             ("quiet", RecapDays.quiet, [4.62, 7.4, 11]),
         ]
         for (name, day, times) in sheet {
