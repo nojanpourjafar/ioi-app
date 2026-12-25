@@ -43,6 +43,14 @@ final class AppDataTests: XCTestCase {
         return IOIID(raw: "")
     }
 
+    func testPastedNumbersAreCleaned() async throws {
+        // As iPhone's Contacts copies them: direction marks around, no-break spaces inside.
+        XCTAssertEqual(validContact(.number, "\u{202D}+1\u{A0}(604)\u{A0}555\u{2011}0142\u{202C}"), "+16045550142")
+        XCTAssertEqual(validContact(.instagram, "\u{2068}@sam.example\u{2069}"), "sam.example")
+        XCTAssertNil(validContact(.number, "\u{202D}call me\u{202C}"))
+        XCTAssertNil(validContact(.number, "+1 604 555 0142 5"  + "000000"))
+    }
+
     func testAnInviteLinkIsKeptThroughSignUpAndOfferedOnce() async throws {
         let phone = Phone()
         let model = await phone.launch()

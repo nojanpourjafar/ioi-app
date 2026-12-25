@@ -4,7 +4,10 @@ import IOIWire
 
 /// The cleaned contact, or nil when the text can't be one.
 func validContact(_ kind: Contact.Kind, _ text: String) -> String? {
-    var value = Substring(text)
+    // Numbers copied from Contacts come wrapped in invisible direction marks.
+    var visible = String.UnicodeScalarView()
+    visible.append(contentsOf: text.unicodeScalars.filter { $0.properties.generalCategory != .format })
+    var value = Substring(String(visible))
     while value.first?.isWhitespace == true { value.removeFirst() }
     while value.last?.isWhitespace == true { value.removeLast() }
     switch kind {
@@ -14,7 +17,7 @@ func validContact(_ kind: Contact.Kind, _ text: String) -> String? {
         let dots = value.first == "." || value.last == "." || zip(value, value.dropFirst()).contains { $0 == "." && $1 == "." }
         return (1...30).contains(value.count) && allowed && !dots ? String(value) : nil
     case .number:
-        let compact = String(value.filter { !" -().".contains($0) })
+        let compact = String(value.filter { !$0.isWhitespace && !"-\u{2010}\u{2011}\u{2013}().".contains($0) })
         let digits = compact.first == "+" ? compact.dropFirst() : compact[...]
         // 15 is the longest international number.
         return (7...15).contains(digits.count) && digits.allSatisfy { $0.isASCII && $0.isNumber } ? compact : nil
