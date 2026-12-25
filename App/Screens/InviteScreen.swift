@@ -43,9 +43,10 @@ struct InviteScreen: View {
             Muted("For friends in your age group: 14 to 17, or 18 and over.")
             if let code {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(split(code))
+                    Text(code)
                         .font(.number)
-                        .tracking(4)
+                        .tracking(2)
+                        .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                         .accessibilityLabel("Your invite code: \(code.map(String.init).joined(separator: " "))")
@@ -127,11 +128,6 @@ struct InviteScreen: View {
             // Nothing to check in an empty field, so the keyboard comes up ready.
             if text.isEmpty { typing = true }
         }
-    }
-
-    private func split(_ code: String) -> String {
-        let half = (code.count + 1) / 2
-        return "\(code.prefix(half))\n\(code.dropFirst(half))"
     }
 
     private var refused: String { "This invite can't be used." }
