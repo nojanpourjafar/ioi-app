@@ -193,6 +193,7 @@ private struct LogRefusedScreen: View {
     let at: Int?
     let close: () -> Void
     let retried: (LogResult) -> Void
+    @State private var shown = false
 
     var body: some View {
         Page(centred: true) {
@@ -206,6 +207,9 @@ private struct LogRefusedScreen: View {
                 Button("OK", action: close).buttonStyle(.app(.secondary))
             }
         }
+        // Log was pressed for the usual thump; say by touch that nothing was added.
+        .onAppear { shown = true }
+        .sensoryFeedback(result == .unavailable ? .error : .warning, trigger: shown)
     }
 
     private var title: String {
