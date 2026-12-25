@@ -1,3 +1,4 @@
+import Accessibility
 import Foundation
 import IOICore
 import IOIWire
@@ -214,7 +215,11 @@ final class WatchModel {
     private func notice(_ text: String) {
         WKInterfaceDevice.current().play(.retry)
         // A second log from Siri or the Action button must not take the first one's Undo away.
-        if case .logged = screen { return }
+        // It is still said aloud, or VoiceOver has only the tap.
+        if case .logged = screen {
+            AccessibilityNotification.Announcement(text).post()
+            return
+        }
         noticeShownAt = now
         // VoiceOver needs longer than 2 s to get there; OK closes it.
         show(.notice(text), for: WKAccessibilityIsVoiceOverRunning() ? nil : 2)
