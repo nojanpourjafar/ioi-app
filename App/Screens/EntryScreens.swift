@@ -180,6 +180,10 @@ private struct LoggedScreen: View {
                 // Once the cover is up.
                 do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
                 withAnimation(reduceMotion ? nil : .quick) { landed = true }
+                // The question is read first, which would leave this until after every button.
+                if model.sync.saveFailed {
+                    AccessibilityNotification.Announcement("Not saved yet. Free some space on this iPhone.").post()
+                }
             }
             .sensoryFeedback(trigger: landed) { [failed = model.sync.saveFailed] _, _ in
                 failed ? .error : .impact(weight: .medium)

@@ -402,14 +402,14 @@ struct SafetySheet: View {
                 if reporting {
                     Muted("Why are you reporting?")
                     ForEach(ReportReason.allCases, id: \.self) { reason in
-                        button(reason.title) { try await model.report(person.user.id, entries: person.entries, reason: reason) }
+                        button(reason.title, done: "Reported") { try await model.report(person.user.id, entries: person.entries, reason: reason) }
                     }
                 } else {
                     Button(person.entries.isEmpty ? "Report \(person.user.name)" : "Report this recap") { reporting = true }
                         .buttonStyle(.app(.secondary))
-                    button("Block \(person.user.name)") { try await model.block(person.user.id) }
+                    button("Block \(person.user.name)", done: "Blocked") { try await model.block(person.user.id) }
                     if person.isFriend {
-                        button("Remove friend") { try await model.removeFriend(person.user.id) }
+                        button("Remove friend", done: "Removed") { try await model.removeFriend(person.user.id) }
                     }
                 }
                 Button("Cancel") { dismiss() }.buttonStyle(.app(.quiet))
@@ -423,13 +423,15 @@ struct SafetySheet: View {
         .onChange(of: reporting) { AccessibilityNotification.LayoutChanged().post() }
     }
 
-    private func button(_ title: String, work: @escaping @MainActor () async throws -> Void) -> some View {
+    private func button(_ title: String, done: String, work: @escaping @MainActor () async throws -> Void) -> some View {
         Button(title) {
             busy = true
             error = nil
             Task {
                 do {
                     try await work()
+                    // Spoken, or the sheet just closes.
+                    AccessibilityNotification.Announcement(done).post()
                     dismiss()
                 } catch {
                     self.error = "That didn't go through. Try again."

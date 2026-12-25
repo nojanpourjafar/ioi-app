@@ -1,3 +1,4 @@
+import Accessibility
 import IOICore
 import IOIPrivate
 import IOIWire
@@ -285,7 +286,10 @@ private struct BlockedScreen: View {
                         Button("Unblock") {
                             error = nil
                             Task {
-                                do { try await model.unblock(person.id) } catch {
+                                do {
+                                    try await model.unblock(person.id)
+                                    AccessibilityNotification.Announcement("Unblocked \(person.name)").post()
+                                } catch {
                                     self.error = "That didn't go through. Try again."
                                 }
                             }

@@ -210,6 +210,8 @@ struct RequestsScreen: View {
         Task {
             do {
                 try await model.answerRequest(from: user, accept: accept)
+                // Spoken, or the row just vanishes.
+                AccessibilityNotification.Announcement(accept ? "Accepted" : "Declined").post()
             } catch BackendError.rejected {
                 error = "That request can't be answered any more."
                 await model.refreshSocial()
