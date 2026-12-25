@@ -405,6 +405,24 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(cleared, [])
     }
 
+    func testEndingAFriendshipRemovesItsReactionsForGood() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1"))
+        try await b.upsert(ioi("b1"))
+        for end in [{ try await a.removeFriend(bID) }, { try await b.block(aID); try await b.unblock(aID) }] {
+            try await a.react(owner: aID, day: today, with: .strong)
+            try await a.react(owner: bID, day: today, with: .fire)
+            try await b.react(owner: aID, day: today, with: .clap)
+            try await end()
+            try await befriend(a, b, bID)
+            let left = try await a.reactions(fromDay: 0)
+            XCTAssertEqual(left, [RecapReaction(owner: aID, day: today, from: aID, kind: .strong)])
+        }
+    }
+
     func testReactionsNeedAPostedDay() async throws {
         let world = World()
         let (a, aID) = try await world.user("Ana")

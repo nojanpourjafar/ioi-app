@@ -350,6 +350,11 @@ func everyRefusal(on stage: any Stage) async throws {
     let reactions = try await a.reactions(fromDay: day)
     let order = [bob.id, cat.id].sorted { $0.raw < $1.raw }
     XCTAssertEqual(reactions.map(\.from), order)
+    // A reaction ends with the friendship, and befriending again does not bring it back.
+    try await a.removeFriend(bob.id)
+    try await befriend(a, b, bob)
+    let kept = try await a.reactions(fromDay: day)
+    XCTAssertEqual(kept.map(\.from), [cat.id])
     let feed = try await c.feed(fromDay: day)
     XCTAssertEqual(feed.map(\.entry.id), [posted], "friends of a friend stay unseen")
     let both = try await a.feed(fromDay: day)

@@ -346,10 +346,13 @@ public actor FakeServer {
         if canRead(me, user) { unlink(me, user) }
     }
 
-    /// The ticks go with the friendship, as the database's cascade does.
+    /// Ticks and the two people's reactions go with the friendship, as in the database.
     private func unlink(_ a: UserID, _ b: UserID) {
         friendships[[a, b]] = nil
         cardRows = cardRows.filter { $0.key.pair != [a, b] }
+        reactionRows = reactionRows.filter {
+            !($0.key.owner == a && $0.key.from == b) && !($0.key.owner == b && $0.key.from == a)
+        }
     }
 
     // MARK: Feed, stats, reactions
