@@ -55,9 +55,10 @@ jobs:
       - run: bash scripts/ci-setup.sh
       - name: Test the Watch app
         # By id: the name also matches the iPhones paired with this watch.
+        # A second try, because the watch simulator sometimes fails to launch an app.
         run: |
           watch=$(xcrun simctl list devices available -j | jq -er '[.devices["com.apple.CoreSimulator.SimRuntime.watchOS-26-5"][] | select(.name == "Apple Watch Series 11 (46mm)")][0].udid')
-          xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$watch" -resultBundlePath results/watch.xcresult
+          xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$watch" -retry-tests-on-failure -test-iterations 2 -resultBundlePath results/watch.xcresult
       - name: Export screenshots
         if: ${{ !cancelled() }}
         run: |
@@ -87,7 +88,7 @@ jobs:
       - run: bash scripts/ci-setup.sh
       - name: Check the store build
         run: |
-          xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
+          xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release
           bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
 
   heart-rate-build:

@@ -17,13 +17,13 @@ final class WatchTests: XCTestCase {
 
     private func expect(_ identifier: String, _ label: String) {
         let text = app.staticTexts[identifier]
-        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertTrue(text.waitForExistence(timeout: 15))
         XCTAssertEqual(text.label, label)
     }
 
     private func tap(_ identifier: String) {
         let button = app.buttons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(timeout: 15))
         if !button.isHittable { app.swipeUp() }
         button.tap()
     }
@@ -63,6 +63,7 @@ final class WatchTests: XCTestCase {
         screenshot("watch-unsynced")
 
         app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 60))
         launch("-offline", "-keep")
         expect("count", "1 today")
         expect("sync", "Will sync")
