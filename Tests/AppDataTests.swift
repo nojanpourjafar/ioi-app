@@ -978,7 +978,7 @@ final class AppDataTests: XCTestCase {
         phone.backend.revoked = true
         await model.refresh()
         XCTAssertEqual(model.account, .signedOut)
-        XCTAssertFalse(model.offline)
+        XCTAssertFalse(model.sync.offline)
         phone.backend.revoked = false
         try await phone.signIn(model)
         XCTAssertEqual(model.entries.map(\.id), [id])
