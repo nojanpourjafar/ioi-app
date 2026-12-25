@@ -93,6 +93,7 @@ jobs:
         # A second try, because the watch simulator sometimes fails to launch an app.
         run: |
           xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-warm.sh
           bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM" -retry-tests-on-failure -test-iterations 2 $TIMEOUTS -resultBundlePath results/watch.xcresult
       - name: Export screenshots
         if: ${{ !cancelled() }}
@@ -167,6 +168,7 @@ jobs:
         timeout-minutes: 25
         run: |
           xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-warm.sh
           bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -only-testing:IOIWatchUITests/WatchTests/testHeartPromptYes -only-testing:IOIWatchUITests/WatchTests/testHeartPromptNo -retry-tests-on-failure -test-iterations 2 $TIMEOUTS -resultBundlePath results/heart.xcresult
       - name: Export screenshots
         if: ${{ !cancelled() }}
