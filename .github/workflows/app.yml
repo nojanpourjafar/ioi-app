@@ -2,71 +2,103 @@ name: App
 on:
   push:
     branches: [main]
-    paths-ignore: [supabase/**, design/*.html, design/*.md, design/shots/**, .github/workflows/db.yml]
+    paths-ignore: ["**.md", supabase/**, design/*.html, design/shots/**, .github/workflows/db.yml]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_SIM: platform=iOS Simulator,name=iPhone 17,OS=26.5
   XCODEGEN_VERSION: 2.49.1
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
 jobs:
-  build-and-test:
+  iphone-tests:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Install XcodeGen
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
-          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: xcodebuild -version
-      - run: xcodegen generate
+      - run: bash scripts/ci-setup.sh
       - name: Test the iPhone app
         run: xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "$IOS_SIM" -resultBundlePath results/ios.xcresult
-      - name: Test the Watch app
+      - name: Export screenshots
         if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path results/ios.xcresult --output-path screenshots
+          python3 scripts/rename-screenshots.py screenshots
+          ls screenshots/*.png
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-ios
+          path: screenshots
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-ios
+          path: results
+          if-no-files-found: ignore
+
+  watch-tests:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - name: Test the Watch app
         # By id: the name also matches the iPhones paired with this watch.
         run: |
           watch=$(xcrun simctl list devices available -j | jq -er '[.devices["com.apple.CoreSimulator.SimRuntime.watchOS-26-5"][] | select(.name == "Apple Watch Series 11 (46mm)")][0].udid')
           xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$watch" -resultBundlePath results/watch.xcresult
-      - name: Check the store build
-        if: ${{ !cancelled() }}
-        run: |
-          xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
-          bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
-      - name: Build the heart-rate version
-        if: ${{ !cancelled() }}
-        run: |
-          xcodebuild build -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "generic/platform=watchOS Simulator" -derivedDataPath build/development
-          plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
       - name: Export screenshots
         if: ${{ !cancelled() }}
         run: |
-          status=0
-          for platform in ios watch; do
-            xcrun xcresulttool export attachments --path "results/$platform.xcresult" --output-path "screenshots/$platform" || status=1
-            ls "screenshots/$platform"/*.png || status=1
-          done
-          exit $status
+          xcrun xcresulttool export attachments --path results/watch.xcresult --output-path screenshots
+          python3 scripts/rename-screenshots.py screenshots
+          ls screenshots/*.png
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: screenshots
+          name: screenshots-watch
           path: screenshots
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: test-results
+          name: test-results-watch
           path: results
           if-no-files-found: ignore
+
+  store-build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - name: Check the store build
+        run: |
+          xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
+          bash scripts/check-privacy.sh --app build/release/Build/Products/Release-iphonesimulator/IOIApp.app
+
+  heart-rate-build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - name: Build the heart-rate version
+        run: |
+          xcodebuild build -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "generic/platform=watchOS Simulator" -derivedDataPath build/development
+          plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
