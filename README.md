@@ -46,6 +46,8 @@ Pick the `IOIApp` scheme and an iPhone simulator, then run. There are two ways i
 - **Start fresh:** tap "Set up Said Hello" and use any made up email. The demo shows you the code on screen.
 - **See a full week:** tap "I have an account" and sign in with `alex@example.com` and the code `123456`.
 
+To put it on your own iPhone and Apple Watch, follow [the device guide](docs/device-testing.md). It covers which Xcode you need, signing and what to test.
+
 ## Tests
 
 ```sh
