@@ -102,7 +102,7 @@ final class RecapExportTests: XCTestCase {
         }
         for (got, want) in zip(pixel, expected) {
             // Loose enough for H.264 and colour conversion.
-            XCTAssertEqual(Double(got), Double(want), accuracy: 10, file: file, line: line)
+            XCTAssertEqual(Double(got), Double(want), accuracy: 6, file: file, line: line)
         }
     }
 
