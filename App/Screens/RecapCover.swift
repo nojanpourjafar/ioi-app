@@ -97,6 +97,7 @@ struct RecapCover: View {
             .foregroundStyle(Color.ink)
             .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
         }
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .onAppear { AccessibilityNotification.ScreenChanged().post() }
     }
