@@ -29,6 +29,17 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(phone.device.widget?.marks, [])
     }
 
+    func testEndsAtFourOnANightTheClockChanges() async throws {
+        for (before, after) in [(0, 3600), (3600, 0)] {
+            let (phone, model) = try await signedIn()
+            phone.device.offset = before
+            let midnight = phone.device.time - phone.device.time % 86400 + 86400
+            phone.device.clockChange = (at: midnight + 3600, offset: after)
+            model.log()
+            XCTAssertEqual(phone.device.widget?.until, midnight + 4 * 3600 - after)
+        }
+    }
+
     func testAFullDayIsSaid() async throws {
         let (phone, model) = try await signedIn()
         for _ in 0..<10 {

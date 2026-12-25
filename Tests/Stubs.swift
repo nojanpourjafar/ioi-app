@@ -177,7 +177,9 @@ final class StubDevice: Device, @unchecked Sendable {
 
     func now() -> Int { time }
     var offset = 0
-    func utcOffset(at: Int) -> Int { offset }
+    /// A clock change: the offset from this moment on.
+    var clockChange: (at: Int, offset: Int)?
+    func utcOffset(at: Int) -> Int { clockChange.map { at >= $0.at ? $0.offset : offset } ?? offset }
     func makeID() -> String {
         ids += 1
         return "id-\(ids)"

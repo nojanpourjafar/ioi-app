@@ -369,8 +369,10 @@ final class AppModel {
         let marks = todayEntries.reversed().map {
             DayMark(occurredAt: $0.occurredAt, utcOffset: $0.utcOffset, approached: $0.approached == .yes, late: isLate($0))
         }
-        // The next 04:00.
-        device.showOnWidget(WidgetDay(until: (today + 1) * 86400 + 4 * 3600 - device.utcOffset(at: now),
+        // The next 04:00, by the clock as it will be then: it may change in the night.
+        let roll = (today + 1) * 86400 + 4 * 3600
+        let until = roll - device.utcOffset(at: roll - device.utcOffset(at: now))
+        device.showOnWidget(WidgetDay(until: until,
                                       marks: marks, full: marks.count >= dailyLimit))
     }
 
