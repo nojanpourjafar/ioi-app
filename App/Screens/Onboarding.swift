@@ -385,6 +385,8 @@ private struct CodeStep: View {
                     do {
                         try await model.sendCode(email: email, creating: creating)
                         error = nil
+                        // The old code no longer works. A spent one stays: Verify retries the loading.
+                        if !accepted { code = "" }
                         let note = creating ? "New code sent. Check your spam folder too."
                             : "If there's an account, a new code is on its way. Check your spam folder too."
                         resent = note
@@ -423,11 +425,11 @@ private struct CodeStep: View {
                 if model.account == .loading { error = "Couldn't load your account. Check your connection, then tap Verify." }
             } catch BackendError.rejected {
                 // Still typing a longer code: the first six digits failing means nothing.
-                if code == sent { self.error = "That code didn't match. Check it, or send a new one." }
+                if code == sent { self.error = "That code didn't match. It may have expired: check it, or send a new one." }
             } catch AccountError.underAge {
                 // The stop screen takes over.
             } catch {
-                self.error = "Couldn't connect. Check your connection, then tap Verify."
+                self.error = "Couldn't check the code. Check your connection, or wait a minute, then tap Verify."
             }
             busy = false
             // Corrected while the first one was being checked.
