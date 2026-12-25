@@ -7,21 +7,18 @@ import Foundation
 import WalkBy
 import Testing
 
-// Everything the engine sends after both pressed: one empty confirmation, and only as the peripheral.
+// Everything the engine sends after both pressed: one confirmation with its half, and only as the peripheral.
 @Test(arguments: [true, false])
 func aMatchSendsNothingAboutAnyone(engineIsCentral: Bool) throws {
     var peer = try RawPeer(engineIsCentral: engineIsCentral)
     peer.feed(.press)
     try peer.hello()
-    let z = try peer.check(yes: true).ours
+    try peer.check(yes: true)
     if engineIsCentral {
         #expect(!peer.hasMore && peer.engine.matches.isEmpty)  // not before the other phone is sure
-        try peer.say(6, Data())
-    } else {
-        #expect(try peer.hear() == Data([6]))
     }
-    let sign = Data(SHA256.hash(data: Data("WalkBy-sign".utf8) + z).prefix(16))
-    #expect(peer.engine.matches.map(\.id) == [sign])
+    try peer.confirm()
+    #expect(peer.engine.matches.map(\.id) == [peer.sign])
     #expect(!peer.hasMore && !peer.isClosed)
 }
 
@@ -39,7 +36,7 @@ func sayingNoGetsOnlyTheCheck(engineIsCentral: Bool) throws {
 func aConfirmationBeforeAMatchClosesTheLink(engineIsCentral: Bool) throws {
     var peer = try RawPeer(engineIsCentral: engineIsCentral)
     try peer.hello()
-    try peer.say(6, Data())
+    try peer.say(6, Data(repeating: 1, count: 32))
     #expect(peer.isClosed)
 }
 
@@ -47,32 +44,58 @@ func aConfirmationBeforeAMatchClosesTheLink(engineIsCentral: Bool) throws {
 func anAllZeroKeyIsRefused(engineIsCentral: Bool) throws {
     var peer = try RawPeer(engineIsCentral: engineIsCentral)
     if engineIsCentral { _ = try peer.nextFrame() }
-    peer.deliver(Data([1, 1]) + peer.tag + Data(count: 32))
+    peer.deliver(Data([1, 2]) + peer.tag + Data(count: 32))
     #expect(peer.isClosed && !peer.hasMore)
 }
 
 @Test func anAllZeroCheckValueIsRefused() throws {
     var peer = try RawPeer(engineIsCentral: false)
     try peer.hello()
-    try peer.say(2, Data(count: 32))
+    try peer.say(2, Data(count: 32) + Data(repeating: 1, count: 32))
     #expect(peer.isClosed && !peer.hasMore)
 }
 
-@Test func aWrongCommitmentStopsTheCentralFromOpening() throws {
-    var peer = try RawPeer(engineIsCentral: true)
-    peer.feed(.press)
+@Test func anOpeningThatDoesNotFitTheCommitmentClosesTheLink() throws {
+    var peer = try RawPeer(engineIsCentral: false)
     try peer.hello()
-    _ = try peer.hear()  // OFFER
-    try peer.say(3, Key().publicKey.rawRepresentation + Data(repeating: 1, count: 32))
-    _ = try peer.hear()  // COMMIT
-    try peer.say(5, Data(repeating: 2, count: 32))
+    try peer.say(2, Key().publicKey.rawRepresentation + Data(repeating: 1, count: 32))
+    _ = try peer.hear()  // ANSWER
+    try peer.say(4, Data(repeating: 1, count: 32))
+    _ = try peer.hear()  // OPEN
+    try peer.say(5, Data(repeating: 2, count: 64))
     #expect(peer.isClosed && !peer.hasMore)
 }
 
 @Test(arguments: [true, false])
+func aPeerThatPicksItsHalfAfterSeeingOursIsRefused(engineIsCentral: Bool) throws {
+    var peer = try RawPeer(engineIsCentral: engineIsCentral)
+    peer.feed(.press)
+    try peer.hello()
+    try peer.check(yes: true, swapHalf: true)
+    // A central's half is in its opening, a peripheral's in its confirmation.
+    if engineIsCentral { try peer.confirm() }
+    #expect(peer.isClosed && !peer.hasMore && peer.engine.matches.isEmpty)
+}
+
+// A peripheral sees the sign before it confirms, so it could keep quiet until it likes one.
+@Test func aCentralStopsSayingYesAfterTwoUnconfirmedChecks() throws {
+    var peer = try RawPeer(engineIsCentral: true)
+    peer.feed(.press)
+    for attempt in 1...3 {
+        try peer.hello()
+        let values = try peer.check(yes: true)
+        #expect((values.theirs == values.ours) == (attempt < 3), "attempt \(attempt)")
+        peer.feed(.linkClosed(peer.link))
+        if attempt < 3 { peer = try RawPeer(engineIsCentral: true, engine: peer.engine) }
+    }
+    #expect(peer.engine.matches.isEmpty)
+}
+
+@Test(arguments: [true, false])
 func badHellosCloseTheLink(engineIsCentral: Bool) throws {
-    for frame in [Data(), Data([1, 2]) + Data(repeating: 5, count: 48), Data([1, 1]) + Data(repeating: 5, count: 47),
-                  Data([1, 1]) + Data(repeating: 5, count: 49), Data([2, 1]) + Data(repeating: 5, count: 48)] {
+    // The second is the greeting of a build on the previous wire version.
+    for frame in [Data(), Data([1, 1]) + Data(repeating: 5, count: 48), Data([1, 2]) + Data(repeating: 5, count: 47),
+                  Data([1, 2]) + Data(repeating: 5, count: 49), Data([2, 2]) + Data(repeating: 5, count: 48)] {
         var peer = try RawPeer(engineIsCentral: engineIsCentral)
         peer.deliver(frame)
         #expect(peer.isClosed, "\(frame.count) bytes")
@@ -93,7 +116,7 @@ enum BadFrame: CaseIterable { case corrupted, truncated, replayed, short, plainH
 func aBadFrameClosesTheLink(kind: BadFrame) throws {
     var peer = try RawPeer(engineIsCentral: false)
     try peer.hello()
-    var frame = try peer.seal(Data([2]) + Key().publicKey.rawRepresentation)
+    var frame = try peer.seal(Data([2]) + Key().publicKey.rawRepresentation + Data(repeating: 1, count: 32))
     switch kind {
     case .corrupted: frame[frame.startIndex + 5] ^= 1
     case .truncated: frame = frame.dropLast()
@@ -121,7 +144,7 @@ func aBadFrameClosesTheLink(kind: BadFrame) throws {
 func aConfirmationNobodyAskedForClosesTheLink(engineIsCentral: Bool) throws {
     // A second one to a central, any to a peripheral.
     var peer = try RawPeer.matched(engineIsCentral: engineIsCentral)
-    try peer.say(6, Data())
+    try peer.say(6, Data(repeating: 1, count: 32))
     #expect(peer.isClosed && peer.engine.matches.count == 1)
 }
 

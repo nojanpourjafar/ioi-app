@@ -103,6 +103,10 @@ public struct Engine {
         try PrivateKey(rawRepresentation: random.bytes(32))
     }
 
+    mutating func newHalf() -> Data {
+        random.bytes(32)
+    }
+
     private mutating func expire(at now: Date) {
         // Also over when it lies further ahead than it can: the clock was moved back. Twice the span leaves room
         // for the small corrections phones make all the time.
@@ -190,6 +194,8 @@ struct Press {
     let isPractice: Bool
     /// Session tag of the first phone that said yes to it.
     var peerTag: Data?
+    /// Times a central sent a matching opening for it.
+    var unconfirmed = 0
 }
 
 extension RandomNumberGenerator {

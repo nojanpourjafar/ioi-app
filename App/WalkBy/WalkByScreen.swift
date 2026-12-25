@@ -96,7 +96,7 @@ private struct PressPage: View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Two people walk past each other and each presses \"I like them\". If both did, both iPhones show it. If only one did, the other iPhone shows nothing.")
                 .padding(.bottom, 12)
-            Line { TwoLines(title: "A match shows", detail: "The same colour and word on both iPhones. No names are sent.") }
+            Line { TwoLines(title: "A match shows", detail: "The same colour and word on both iPhones. Now and then only one shows it. No names are sent.") }
             Line { TwoLines(title: "Keep this screen open", detail: "Both of you. A locked iPhone matches no one.") }
             Line { TwoLines(title: "A press isn't aimed", detail: "If someone else near you presses too, you could match them. A nearby Bluetooth program could find out that you pressed.") }
         }

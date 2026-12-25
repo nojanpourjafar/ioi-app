@@ -12,9 +12,9 @@ typealias PublicKey = Curve25519.KeyAgreement.PublicKey
 enum Wire {
     struct Bad: Error {}
 
-    /// The longest frame, an answer, is well under this.
+    /// The longest frame is well under this.
     static let maxFrame = 256
-    static let version: UInt8 = 1
+    static let version: UInt8 = 2
     enum Kind {
         static let hello: UInt8 = 1, offer: UInt8 = 2, answer: UInt8 = 3, commit: UInt8 = 4
         static let open: UInt8 = 5, confirm: UInt8 = 6
@@ -36,13 +36,17 @@ enum Wire {
         return bytes
     }
 
-    static func commitment(byCentral: Bool, _ z: Data) -> Data {
-        Data(SHA256.hash(data: Data("WalkBy-commit".utf8) + Data([byCentral ? 0 : 1]) + z))
+    static func commitment(_ z: Data) -> Data {
+        Data(SHA256.hash(data: Data("WalkBy-commit".utf8) + z))
     }
 
-    /// What a match is made of: the value both phones opened, which a listener never sees.
-    static func sign(_ z: Data) -> Data {
-        Data(SHA256.hash(data: Data("WalkBy-sign".utf8) + z).prefix(16))
+    static func halfHash(_ half: Data) -> Data {
+        Data(SHA256.hash(data: Data("WalkBy-half".utf8) + half))
+    }
+
+    /// What a match is made of: the value both phones opened, which a listener never sees, and a half from each.
+    static func sign(_ z: Data, central: Data, peripheral: Data) -> Data {
+        Data(SHA256.hash(data: Data("WalkBy-sign".utf8) + z + central + peripheral).prefix(16))
     }
 }
 

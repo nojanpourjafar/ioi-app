@@ -24,12 +24,19 @@ struct Round {
     /// Central only, until ANSWER arrives.
     var secret: PrivateKey?
     var z: Data?
+    /// Our half of the sign, hidden from the peer until it can no longer change its answer.
+    let half: Data
+    /// What the peer's half must hash to.
+    var peerHalfHash: Data?
+    /// Peripheral only: the central's commitment to its z.
     var peerCommit: Data?
 }
 
 struct LinkMatch {
     let press: Press
     let z: Data
+    let half: Data
+    let peerHalfHash: Data
     var confirmed = false
 }
 
@@ -81,8 +88,8 @@ extension Engine {
                   median(links[i].rssi) >= Double(tuning.nearRSSI) else { continue }
             do {
                 let mine = try choose(on: i)
-                try send(Wire.Kind.offer, mine.x, on: i)
-                links[i].round = Round(started: now, said: mine.said, secret: mine.secret)
+                try send(Wire.Kind.offer, mine.x + Wire.halfHash(mine.half), on: i)
+                links[i].round = Round(started: now, said: mine.said, secret: mine.secret, half: mine.half)
                 links[i].nextRound = now.addingTimeInterval(tuning.beat)
             } catch { continue }  // cannot happen with our own keys; try again next time
         }
@@ -157,8 +164,8 @@ extension Engine {
         write(try links[i].channel!.seal(Data([kind]) + body), on: i)
     }
 
-    /// Our half of a round. Yes and no look alike: the decoy is made either way, and only the base differs.
-    private mutating func choose(on i: Int) throws -> (said: Press?, secret: PrivateKey, x: Data) {
+    /// Our side of a round. Yes and no look alike: the decoy is made either way, and only the base differs.
+    private mutating func choose(on i: Int) throws -> (said: Press?, secret: PrivateKey, x: Data, half: Data) {
         let secret = try privateKey()
         let decoy = try privateKey().publicKey.rawRepresentation
         let channel = links[i].channel!
@@ -166,68 +173,104 @@ extension Engine {
         // One press is one match. Tags travel in the clear and can be copied, so no second yes after it.
         let yes = pressUntil != nil && !pressMatched && (press?.peerTag ?? channel.peerTag) == channel.peerTag
             && press?.isPractice == isPractice && practiceOn == isPractice
-        return (yes ? press : nil, secret, try Wire.x25519(secret, yes ? channel.yesBase : decoy))
+        // A peripheral sees the sign before it confirms, and could keep quiet to try for another one.
+        // One lost packet is retried; after two the answer is no.
+        let say = yes && (press?.unconfirmed ?? 0) < 2
+        return (say ? press : nil, secret, try Wire.x25519(secret, say ? channel.yesBase : decoy), newHalf())
     }
 
+    // The sign is made of z and one random half from each phone. Each half is fixed by its hash before the other
+    // one is known, and stays hidden until its receiver has shown or committed to a z, so neither side can pick
+    // the sign, or see it in time to answer no instead:
+    //   OFFER    central     x, hash(half)
+    //   ANSWER   peripheral  x, hash(half)
+    //   COMMIT   central     hash(z)
+    //   OPEN     peripheral  z
+    //   OPEN     central     z, half
+    //   CONFIRM  peripheral  half        (only when both said yes)
+    // A changed app can still say yes to everyone, learn that the other side pressed, or pass both phones' bytes
+    // along from far away. The answering side also has no signal reading for its central, so only the central
+    // checks that the two are near: CoreBluetooth gives a peripheral none.
     private mutating func message(_ plain: Data, on i: Int, at now: Date) throws {
         let body = Data(plain.dropFirst())
         let isCentral = links[i].id.isCentral
         switch (plain.first, body.count) {
-        case (Wire.Kind.offer, 32) where !isCentral && links[i].round == nil:
-            let (said, secret, x) = try choose(on: i)
-            let z = try Wire.x25519(secret, body)
-            links[i].round = Round(started: now, said: said, z: z)
-            try send(Wire.Kind.answer, x + Wire.commitment(byCentral: false, z), on: i)
+        case (Wire.Kind.offer, 64) where !isCentral && links[i].round == nil:
+            let (said, secret, x, half) = try choose(on: i)
+            let z = try Wire.x25519(secret, Data(body.prefix(32)))
+            links[i].round = Round(started: now, said: said, z: z, half: half, peerHalfHash: Data(body.suffix(32)))
+            try send(Wire.Kind.answer, x + Wire.halfHash(half), on: i)
 
         case (Wire.Kind.answer, 64) where isCentral:
             guard var round = links[i].round, let secret = round.secret, round.z == nil else { throw Wire.Bad() }
             let z = try Wire.x25519(secret, Data(body.prefix(32)))
             round.z = z
-            round.peerCommit = Data(body.suffix(32))
+            round.peerHalfHash = Data(body.suffix(32))
             links[i].round = round
-            try send(Wire.Kind.commit, Wire.commitment(byCentral: true, z), on: i)
+            try send(Wire.Kind.commit, Wire.commitment(z), on: i)
 
         case (Wire.Kind.commit, 32) where !isCentral:
             guard let round = links[i].round, let z = round.z, round.peerCommit == nil else { throw Wire.Bad() }
             links[i].round!.peerCommit = body
             try send(Wire.Kind.open, z, on: i)
 
-        case (Wire.Kind.open, 32):
-            guard let round = links[i].round, let z = round.z,
-                  round.peerCommit == Wire.commitment(byCentral: !isCentral, body) else { throw Wire.Bad() }
-            links[i].round = nil
-            let yes = body == z ? round.said : nil
-            // This press matched, or bound to another phone, while the round was in flight: leave.
-            if let yes, yes.start == press?.start,
-               pressMatched || (press?.peerTag ?? links[i].channel!.peerTag) != links[i].channel!.peerTag {
+        case (Wire.Kind.open, 32) where isCentral:
+            guard let round = links[i].round, let z = round.z, let peerHalfHash = round.peerHalfHash else {
                 throw Wire.Bad()
             }
-            if isCentral { try send(Wire.Kind.open, z, on: i) }
+            links[i].round = nil
+            let yes = body == z ? round.said : nil
+            try leaveIfTaken(yes, on: i)
+            try send(Wire.Kind.open, z + round.half, on: i)
             guard let yes else { return }
-            if yes.start == press?.start { press!.peerTag = links[i].channel!.peerTag }
-            links[i].match = LinkMatch(press: yes, z: z)
+            bind(yes, on: i)
+            if yes.start == press?.start { press!.unconfirmed += 1 }
+            links[i].match = LinkMatch(press: yes, z: z, half: round.half, peerHalfHash: peerHalfHash)
             links[i].nextRound = now.addingTimeInterval(tuning.pressWindow)
-            // The peripheral has seen both openings, so it is sure. The central waits to hear that.
-            if !isCentral {
-                try send(Wire.Kind.confirm, Data(), on: i)
-                store(z, press: yes, at: now)
-            }
 
-        case (Wire.Kind.confirm, 0) where isCentral:
-            guard let match = links[i].match, !match.confirmed else { throw Wire.Bad() }
+        case (Wire.Kind.open, 64) where !isCentral:
+            let z = Data(body.prefix(32)), peerHalf = Data(body.suffix(32))
+            guard let round = links[i].round, let mine = round.z, let peerHalfHash = round.peerHalfHash,
+                  round.peerCommit == Wire.commitment(z), peerHalfHash == Wire.halfHash(peerHalf)
+            else { throw Wire.Bad() }
+            links[i].round = nil
+            let yes = z == mine ? round.said : nil
+            try leaveIfTaken(yes, on: i)
+            guard let yes else { return }
+            bind(yes, on: i)
+            links[i].match = LinkMatch(press: yes, z: mine, half: round.half, peerHalfHash: peerHalfHash)
+            // This side has seen everything, so it is sure. The central waits to hear that.
+            try send(Wire.Kind.confirm, round.half, on: i)
+            store(Wire.sign(mine, central: peerHalf, peripheral: round.half), press: yes, at: now)
+
+        case (Wire.Kind.confirm, 32) where isCentral:
+            guard let match = links[i].match, !match.confirmed, match.peerHalfHash == Wire.halfHash(body) else {
+                throw Wire.Bad()
+            }
             links[i].match!.confirmed = true
-            store(match.z, press: match.press, at: now)
+            store(Wire.sign(match.z, central: match.half, peripheral: body), press: match.press, at: now)
 
         default:
             throw Wire.Bad()
         }
     }
 
-    private mutating func store(_ z: Data, press: Press, at now: Date) {
+    /// Hang up if this press matched, or bound to another phone, while the round was in flight.
+    private func leaveIfTaken(_ yes: Press?, on i: Int) throws {
+        guard let yes, yes.start == press?.start else { return }
+        let peerTag = links[i].channel!.peerTag
+        if pressMatched || (press?.peerTag ?? peerTag) != peerTag { throw Wire.Bad() }
+    }
+
+    private mutating func bind(_ yes: Press, on i: Int) {
+        if yes.start == press?.start { press!.peerTag = links[i].channel!.peerTag }
+    }
+
+    private mutating func store(_ sign: Data, press: Press, at now: Date) {
         // A press that found its match does not count against the hourly limit, and can't find another.
         guard let used = saved.presses.firstIndex(of: press.start) else { return }
         saved.presses.remove(at: used)
-        let match = Match(id: Wire.sign(z), at: now, isPractice: press.isPractice)
+        let match = Match(id: sign, at: now, isPractice: press.isPractice)
         saved.matches.insert(match, at: 0)
         dirty = true
         effects.append(.matched(match))

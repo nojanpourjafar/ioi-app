@@ -36,7 +36,7 @@ public struct Match: Codable, Equatable, Identifiable, Sendable {
         "Piano", "Rocket", "Shell", "Spoon", "Teapot", "Tiger", "Umbrella", "Wheel",
     ]
 
-    /// 16 bytes made from the value only the two phones of that check hold, new for every match.
+    /// 16 bytes that only the two phones of that check can make, new for every match and chosen by neither.
     public var id: Data
     public var at: Date
     public var isPractice: Bool

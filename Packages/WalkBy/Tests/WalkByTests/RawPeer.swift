@@ -26,7 +26,10 @@ struct RawPeer {
     private var read = 0
     private var secret = Key()
     private var z = Data()
-    private var peerCommit = Data()
+    private var half = Data()
+    private var peerHalfHash = Data()
+    /// The engine's half, once it has shown it.
+    private var peerHalf = Data()
 
     /// `engineIsCentral` is the engine's role; we take the other one.
     init(engineIsCentral: Bool, engine phone: Engine? = nil, tag: Data? = nil) throws {
@@ -67,12 +70,12 @@ struct RawPeer {
     private var centralKey: Data { link.isCentral ? engineKey : publicKey }
     private var peripheralKey: Data { link.isCentral ? publicKey : engineKey }
 
-    var helloFrame: Data { Data([1, 1]) + tag + publicKey }
+    var helloFrame: Data { Data([1, 2]) + tag + publicKey }
 
     mutating func hello() throws {
         if !link.isCentral { deliver(helloFrame) }
         let theirs = try nextFrame()
-        #expect(theirs.count == 50 && theirs.prefix(2) == Data([1, 1]))
+        #expect(theirs.count == 50 && theirs.prefix(2) == Data([1, 2]))
         engineKey = Data(theirs.suffix(32))
         let shared = try key.sharedSecretFromKeyAgreement(with: .init(rawRepresentation: engineKey))
         let salt = centralKey + peripheralKey
@@ -116,40 +119,65 @@ struct RawPeer {
         return try Key(rawRepresentation: scalar).publicKey.rawRepresentation
     }
 
-    private func commitment(role: UInt8, _ z: Data) -> Data {
-        Data(SHA256.hash(data: Data("WalkBy-commit".utf8) + Data([role]) + z))
+    private func hashed(_ label: String, _ data: Data) -> Data {
+        Data(SHA256.hash(data: Data(label.utf8) + data))
     }
 
     /// One whole check. Returns the value the engine opened, and ours.
+    /// With `swapHalf` we pick our half again after seeing what the engine sent.
     @discardableResult
-    mutating func check(yes: Bool) throws -> (theirs: Data, ours: Data) {
+    mutating func check(yes: Bool, swapHalf: Bool = false) throws -> (theirs: Data, ours: Data) {
         secret = Key()
+        half = Key().rawRepresentation
         let theirs: Data
         if link.isCentral {  // we are the peripheral
             let offer = try hear()
-            #expect(offer.count == 33 && offer.first == 2)
-            z = try x25519(secret, Data(offer.dropFirst()))
-            try say(3, x25519(secret, base(yes: yes)) + commitment(role: 1, z))
+            #expect(offer.count == 65 && offer.first == 2)
+            z = try x25519(secret, Data(offer.dropFirst().prefix(32)))
+            peerHalfHash = Data(offer.suffix(32))
+            try say(3, x25519(secret, base(yes: yes)) + hashed("WalkBy-half", half))
             let commit = try hear()
             #expect(commit.count == 33 && commit.first == 4)
             try say(5, z)
             let open = try hear()
-            #expect(open.count == 33 && open.first == 5)
-            theirs = Data(open.dropFirst())
-            #expect(commit.dropFirst() == commitment(role: 0, theirs))
+            #expect(open.count == 65 && open.first == 5)
+            theirs = Data(open.dropFirst().prefix(32))
+            peerHalf = Data(open.suffix(32))
+            #expect(commit.dropFirst() == hashed("WalkBy-commit", theirs))
+            #expect(peerHalfHash == hashed("WalkBy-half", peerHalf))
+            if swapHalf { half = Key().rawRepresentation }
         } else {
-            try say(2, x25519(secret, base(yes: yes)))
+            try say(2, x25519(secret, base(yes: yes)) + hashed("WalkBy-half", half))
             let answer = try hear()
             #expect(answer.count == 65 && answer.first == 3)
             z = try x25519(secret, Data(answer.dropFirst().prefix(32)))
-            try say(4, commitment(role: 0, z))
+            peerHalfHash = Data(answer.suffix(32))
+            try say(4, hashed("WalkBy-commit", z))
             let open = try hear()
             #expect(open.count == 33 && open.first == 5)
             theirs = Data(open.dropFirst())
-            #expect(answer.suffix(32) == commitment(role: 1, theirs))
-            try say(5, z)
+            if swapHalf { half = Key().rawRepresentation }
+            try say(5, z + half)
         }
         return (theirs, z)
+    }
+
+    /// The end of a check where both said yes: whichever of us is the peripheral shows its half.
+    mutating func confirm() throws {
+        if link.isCentral {
+            try say(6, half)
+        } else {
+            let confirm = try hear()
+            #expect(confirm.count == 33 && confirm.first == 6)
+            peerHalf = Data(confirm.dropFirst())
+            #expect(peerHalfHash == hashed("WalkBy-half", peerHalf))
+        }
+    }
+
+    /// The sign as we work it out, after `confirm`.
+    var sign: Data {
+        let halves = link.isCentral ? peerHalf + half : half + peerHalf
+        return Data(hashed("WalkBy-sign", z + halves).prefix(16))
     }
 
     /// Connect, press on the engine's side, and pass a check that says yes.
@@ -159,8 +187,7 @@ struct RawPeer {
         try peer.hello()
         let values = try peer.check(yes: true)
         #expect(values.theirs == values.ours)
-        // Whichever of us is the peripheral confirms.
-        if engineIsCentral { try peer.say(6, Data()) } else { #expect(try peer.hear() == Data([6])) }
+        try peer.confirm()
         return peer
     }
 }
