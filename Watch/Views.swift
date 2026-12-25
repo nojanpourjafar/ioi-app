@@ -182,7 +182,7 @@ private struct HomeView: View {
                 Button("Log an IOI") { model.record() }
                     .buttonStyle(LogButtonStyle(minHeight: 48))
                     .handGestureShortcut(.primaryAction)
-                Text("Heart-rate catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
+                Text("Catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
                     .privacySensitive()
                 // The frame is inside the label so that all 44 points take the tap.
                 Button(action: model.endSession) {

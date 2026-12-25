@@ -111,7 +111,7 @@ final class WatchTests: XCTestCase {
     }
 
     private func expectSession(count: Int) {
-        XCTAssertTrue(app.staticTexts["Heart-rate catch on · \(count) today"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Catch on · \(count) today"].waitForExistence(timeout: 15))
     }
 
     func testHeartPromptYes() {
