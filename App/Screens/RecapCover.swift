@@ -1,0 +1,110 @@
+import IOIWire
+import SwiftUI
+import UIKit
+import SwiftUI
+import UIKit
+
+/// A friend's posted day, to play back. Their entries carry no contact or selfie.
+struct FriendPlayback: Identifiable {
+    let recap: FriendRecap
+    var id: String { "\(recap.owner.id.raw)-\(recap.day)" }
+}
+
+/// My own recap: play, post and share.
+struct RecapCover: View {
+    @Environment(AppModel.self) var model
+    let day: Int
+    let close: () -> Void
+    @State var shared: SharedFile?
+    @State var exporting: Task<Void, Never>?
+    @State var message: String?
+
+    var body: some View {
+        if let script = RecapScript(entries: model.recap(day: day), day: day, name: name) {
+            RecapPlayer(script: script, selfies: selfies, onPost: { post() }, onShare: { share(script) },
+                        onClose: { exporting?.cancel(); close() })
+                .overlay {
+                    if exporting != nil {
+                        ProgressView("Preparing your video")
+                            .padding(24)
+                            .foregroundStyle(Color.ink)
+                            .tint(.ink)
+                            .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+                .sheet(item: $shared, onDismiss: RecapExporter.removeFiles) { ShareSheet(url: $0.url) }
+                .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+                    Button("OK") {}
+                }
+        } else {
+            Color.base.ignoresSafeArea().onAppear(perform: close)
+        }
+    }
+
+    private var name: String {
+        if case .ready(let profile) = model.account { profile.name } else { "" }
+    }
+
+    private var selfies: [IOIID: Image] {
+        var images: [IOIID: Image] = [:]
+        for entry in model.entries where model.day(of: entry) == day {
+            if let url = model.selfieURL(entry), let image = UIImage(contentsOfFile: url.path) {
+                images[entry.id] = Image(uiImage: image)
+            }
+        }
+        return images
+    }
+
+    private func post() {
+        Task {
+            await model.postDay(day)
+            message = model.sync.pending == 0 ? "Posted to friends" : "It posts when you're back online"
+        }
+    }
+
+    private func share(_ script: RecapScript) {
+        guard exporting == nil else { return }
+        exporting = Task {
+            defer { exporting = nil }
+            var file: URL?
+            do {
+                file = try await RecapExporter.video(script)
+            } catch is CancellationError {
+                return
+            } catch {
+                // The still picture is the fallback when video can't be written.
+                file = try? RecapExporter.stillImage(script)
+            }
+            if let file { shared = SharedFile(url: file) } else { message = "Couldn't make the file. Try again." }
+        }
+    }
+}
+
+struct SharedFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+struct FriendRecapCover: View {
+    let playback: FriendPlayback
+    let close: () -> Void
+
+    var body: some View {
+        if let script = RecapScript(entries: playback.recap.entries, day: playback.recap.day,
+                                    name: playback.recap.owner.name) {
+            RecapPlayer(script: script, onPost: nil, onShare: nil, onClose: close)
+        } else {
+            Color.base.ignoresSafeArea().onAppear(perform: close)
+        }
+    }
+}
