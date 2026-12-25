@@ -23,6 +23,19 @@ enum RecapExporter {
     /// If it throws for any other reason, offer `stillImage` instead.
     @MainActor
     static func video(_ script: RecapScript) async throws -> URL {
+        do {
+            return try await encode(script)
+        } catch where !(error is CancellationError) {
+            // Leaving the app breaks the video encoder, so try once more when it is back.
+            while UIApplication.shared.applicationState == .background {
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            return try await encode(script)
+        }
+    }
+
+    @MainActor
+    private static func encode(_ script: RecapScript) async throws -> URL {
         let url = try freshFile("Said Hello recap.mp4")
         let renderer = makeRenderer(script, at: 0)
         do {

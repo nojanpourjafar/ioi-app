@@ -25,6 +25,8 @@ struct RecapText: Equatable, Sendable {
     var anchorY = 0.0
     var dy = 0.0
     var tracking = -0.01
+    /// Trailing text wider than this shrinks to fit.
+    var maxWidth: Double?
 }
 
 struct RecapRect: Equatable, Sendable {
@@ -75,6 +77,8 @@ struct RecapScript: Sendable {
     }
 
     static let width = 393.0, height = 699.0
+    /// The lowest thing on the end card: the hour labels under its line.
+    private static let cardBottom = 645.0
     private static let intro = 1.6, pullBack = 1.2, minHold = 2.8
     private static let wide = 14.4, near = 120.0, endLineY = 610.0, nightY = 668.0
     private static let logNearOverWide = 2.1202635362000911
@@ -112,6 +116,17 @@ struct RecapScript: Sendable {
     }
 
     // MARK: What the player needs besides the picture
+
+    /// Where the canvas sits in a view. It scales to fit, and further if needed to keep
+    /// the end card clear of `foot`, the height the buttons take. Short screens have no
+    /// island to clear, so they drop the space above.
+    static func layout(width viewWidth: Double, height viewHeight: Double, top: Double,
+                       foot: Double) -> (scale: Double, left: Double, top: Double) {
+        let top = viewHeight < 700 ? 0 : top
+        let scale = min(viewWidth / width, (viewHeight - top) / height,
+                        (viewHeight - top - foot) / cardBottom)
+        return (scale, (viewWidth - width * scale) / 2, top)
+    }
 
     /// The end-card buttons fade in once the card has settled.
     func actionsOpacity(at t: Double) -> Double { Self.ramp(t - (settled + 0.4), 0.25) }
@@ -193,13 +208,14 @@ struct RecapScript: Sendable {
                 items.append(.text(value))
             }
             func caption(_ string: String, _ x: Double, _ top: Double, _ opacity: Double,
-                         _ colour: RecapInk, trailing: Bool = false) {
+                         _ colour: RecapInk, trailing: Bool = false, maxWidth: Double? = nil) {
                 text(string, top, 13, opacity) {
                     $0.x = x
                     $0.ink = colour
                     $0.display = false
                     $0.trailing = trailing
                     $0.tracking = 0
+                    $0.maxWidth = maxWidth
                 }
             }
             func mark(_ x: Double, _ y: Double, _ d: Double, _ beat: Beat) {
@@ -217,7 +233,8 @@ struct RecapScript: Sendable {
             if t >= pull + 0.4 && lit { // end card
                 let p = ease(t - (pull + 0.4), 0.7)
                 text("Said Hello", 32, 28, p)
-                caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true)
+                // 250 leaves room for "Said Hello" on the left.
+                caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true, maxWidth: 250)
                 text(String(a > 0 ? a : n), 66, 460, p) {
                     $0.scale = Self.mix(1.14, 1, p)
                     $0.anchorY = 0.6

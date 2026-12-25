@@ -87,6 +87,45 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertTrue(playerHasOne)
     }
 
+    func testCanvasStaysAboveTheButtons() {
+        // A tall phone: full width, 44 down.
+        let tall = RecapScript.layout(width: 393, height: 852, top: 44, foot: 96)
+        XCTAssertEqual(tall.scale, 1, accuracy: 1e-9)
+        XCTAssertEqual(tall.top, 44)
+        // iPhone SE with both rows of buttons: the card shrinks and its last line clears them.
+        let small = RecapScript.layout(width: 375, height: 667, top: 44, foot: 164)
+        XCTAssertEqual(small.top, 0)
+        XCTAssertEqual(small.scale, 503.0 / 645, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(645 * small.scale, 667 - 164 + 1e-9)
+        XCTAssertEqual(small.left, (375 - 393 * small.scale) / 2, accuracy: 1e-9)
+        // The exported file.
+        XCTAssertEqual(RecapScript.layout(width: 1080, height: 1920, top: 0, foot: 0).scale,
+                       1080.0 / 393, accuracy: 1e-9)
+    }
+
+    func testEntriesEitherSideOfTheDayBoundary() throws {
+        // 04:00 opens the day; 00:30 and 03:59 close it.
+        let day: [RecapDays.Sample] = [("03:59", false, false), ("00:30", false, false),
+                                       ("04:00", false, false), ("23:59", false, false)]
+        let script = try RecapDays.script(day)
+        XCTAssertEqual(script.beats.map(\.id), ["2", "3", "1", "0"])
+        let clocks = script.beats.map { beat in
+            texts(script.frame(at: beat.land + 0.3).items).first { $0.contains(":") }
+        }
+        XCTAssertEqual(clocks, ["04:00", "23:59", "00:30", "03:59"])
+    }
+
+    func testEntriesSecondsApartStayCountable() throws {
+        let entries = (0..<10).map {
+            RecapEntry(id: "\($0)", occurredAt: 20811 * 86400 + 64_800 + $0,
+                       utcOffset: 0, approached: false, late: false)
+        }
+        let script = try XCTUnwrap(RecapScript(entries: entries, date: "Thu 24 Dec", name: "sam.k"))
+        XCTAssertEqual(script.total, 14, accuracy: 1e-9)
+        let x = RecapScript.spread(script.beats)
+        XCTAssertTrue(zip(x, x.dropFirst()).allSatisfy { $1 - $0 >= 20 - 1e-9 })
+    }
+
     func testNothingToPlay() {
         XCTAssertNil(RecapScript(entries: [], date: "Thu 24 Dec", name: "sam.k"))
     }

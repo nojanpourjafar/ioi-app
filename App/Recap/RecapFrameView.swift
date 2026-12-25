@@ -27,13 +27,15 @@ struct RecapFrameView: View {
     let state: RecapFrame
     /// Space above the canvas.
     var top: CGFloat = 0
+    /// Height at the bottom that the end card must stay above.
+    var foot: CGFloat = 0
     var selfies: [String: Image] = [:]
 
     var body: some View {
         Canvas { context, size in
-            let width = CGFloat(RecapScript.width), height = CGFloat(RecapScript.height)
-            let scale = min(size.width / width, (size.height - top) / height)
-            let left = (size.width - width * scale) / 2
+            let fit = RecapScript.layout(width: Double(size.width), height: Double(size.height),
+                                         top: Double(self.top), foot: Double(self.foot))
+            let scale = CGFloat(fit.scale), left = CGFloat(fit.left), top = CGFloat(fit.top)
             let bleed = CGRect(x: -left / scale, y: -top / scale,
                                width: size.width / scale, height: size.height / scale)
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RecapTheme.base))
@@ -127,13 +129,18 @@ struct RecapFrameView: View {
         let (box, ascender, descender): (CGFloat, CGFloat, CGFloat) =
             text.display ? (0.9, 0.9, 0.3) : (1.45, 0.952, 0.241)
         let baseline = top + size * (box + ascender - descender) / 2
-        let x = CGFloat(text.x) - (text.trailing ? resolved.measure(in: room).width : 0)
+        var fit: CGFloat = 1, x = CGFloat(text.x)
+        if text.trailing {
+            let width = resolved.measure(in: room).width
+            if let limit = text.maxWidth { fit = min(1, CGFloat(limit) / width) }
+            x -= width * fit
+        }
 
         var layer = context
         layer.opacity *= text.opacity
         let anchor = top + CGFloat(text.anchorY) * box * size
         layer.translateBy(x: x, y: anchor)
-        layer.scaleBy(x: CGFloat(text.scale), y: CGFloat(text.scale))
+        layer.scaleBy(x: CGFloat(text.scale) * fit, y: CGFloat(text.scale) * fit)
         layer.translateBy(x: -x, y: -anchor + CGFloat(text.dy))
         layer.draw(resolved, at: CGPoint(x: x, y: baseline - resolved.firstBaseline(in: room)),
                    anchor: .topLeading)

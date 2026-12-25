@@ -10,7 +10,12 @@ struct RecapPlayer: View {
     private let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var start: Date?
+    /// Set while the app is not active, so the film waits.
+    @State private var paused: Date?
+    /// What the buttons cover, so the end card can stay above them.
+    @State private var foot: CGFloat = 0
     @State private var finished = false
     /// The last mark that landed during playback, for its haptic. Zero is none.
     @State private var landed = 0
@@ -28,21 +33,26 @@ struct RecapPlayer: View {
     }
 
     var body: some View {
-        TimelineView(.animation(paused: finished)) { timeline in
-            let t = finished ? script.total : max(0, start.map { timeline.date.timeIntervalSince($0) } ?? 0)
+        TimelineView(.animation(paused: finished || paused != nil)) { timeline in
+            let t = finished ? script.total
+                : max(0, start.map { (paused ?? timeline.date).timeIntervalSince($0) } ?? 0)
             let now = script.landed(at: t, reduceMotion: reduceMotion)
             let actions = script.actionsOpacity(at: t)
             ZStack(alignment: .bottom) {
-                RecapFrameView(state: script.frame(at: t, reduceMotion: reduceMotion), top: 44,
+                RecapFrameView(state: script.frame(at: t, reduceMotion: reduceMotion), top: 44, foot: foot,
                                selfies: Dictionary(uniqueKeysWithValues: selfies.map { ($0.key.raw, $0.value) }))
                     .contentShape(Rectangle())
                     .onTapGesture { finished = true }
                     .accessibilityElement()
                     .accessibilityLabel(script.summary)
+                    .accessibilityHint(finished ? "" : "Skips to the end.")
                     .accessibilityAction { finished = true }
-                if actions > 0 {
-                    buttons.opacity(actions)
-                }
+                // Laid out from the start so the canvas can be sized around them.
+                buttons
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 + 8 }
+                    .opacity(actions)
+                    .allowsHitTesting(actions > 0)
+                    .accessibilityHidden(actions == 0)
             }
             .onChange(of: now) { _, new in
                 // Skipping jumps to the end without a burst of haptics.
@@ -66,9 +76,17 @@ struct RecapPlayer: View {
             // Reduce Motion opens on the end card.
             if reduceMotion { finished = true } else { play() }
         }
-        .task(id: start) {
-            guard start != nil else { return }
-            try? await Task.sleep(for: .seconds(script.total))
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                paused = paused ?? .now
+            } else if let since = paused {
+                start = start?.addingTimeInterval(Date.now.timeIntervalSince(since))
+                paused = nil
+            }
+        }
+        .task(id: paused == nil ? start : nil) {
+            guard paused == nil, let start else { return }
+            try? await Task.sleep(for: .seconds(script.total - Date.now.timeIntervalSince(start)))
             if !Task.isCancelled { finished = true }
         }
     }
@@ -76,6 +94,7 @@ struct RecapPlayer: View {
     private func play() {
         landed = 0
         finished = false
+        paused = nil
         start = .now
     }
 
@@ -85,24 +104,34 @@ struct RecapPlayer: View {
             if let onPost {
                 button("Post to friends", filled: true) { onPost() }
             }
-            HStack(spacing: 12) {
-                button("Replay", action: play)
-                if let onShare {
-                    button("Share") { onShare() }
-                }
-                button("Close") { onClose() }
+            // Side by side while every word fits on one line with room inside its border.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { row }
+                VStack(spacing: 12) { row }
             }
         }
+        // Past this the buttons would squeeze the card off a small phone.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .padding(.horizontal, 24)
         .padding(.bottom, 32)
     }
 
-    private func button(_ title: String, filled: Bool = false,
+    @ViewBuilder private var row: some View {
+        button("Replay", oneLine: true, action: play)
+        if let onShare {
+            button("Share", oneLine: true) { onShare() }
+        }
+        button("Close", oneLine: true) { onClose() }
+    }
+
+    private func button(_ title: String, filled: Bool = false, oneLine: Bool = false,
                         action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.body.bold())
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: oneLine, vertical: false)
+                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .foregroundStyle(filled ? RecapTheme.ink : RecapTheme.base)
                 .background {

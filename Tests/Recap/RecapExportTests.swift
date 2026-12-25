@@ -61,6 +61,19 @@ final class RecapExportTests: XCTestCase {
         }
     }
 
+    /// The end card on an iPhone SE, above its buttons, with the longest display name.
+    func testSmallPhoneAndLongNameScreenshot() throws {
+        let script = try XCTUnwrap(RecapScript(
+            entries: [RecapEntry(id: "a", occurredAt: 20811 * 86400 + 67_200, utcOffset: 0,
+                                 approached: true, late: false)],
+            date: "Wed 30 Sep", name: String(repeating: "W", count: 24)))
+        let renderer = ImageRenderer(content: RecapFrameView(state: script.frame(at: script.total),
+                                                             top: 44, foot: 164)
+            .frame(width: 375, height: 667))
+        renderer.scale = 2
+        attach(try XCTUnwrap(renderer.cgImage), "recap-se-long-name")
+    }
+
     /// A plain block where the person's own photo goes.
     private func selfies(_ script: RecapScript) -> [String: Image] {
         let block = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 150)).image { context in
