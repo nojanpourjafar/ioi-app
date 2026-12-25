@@ -14,7 +14,11 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Other User Content | entry time, time zone, time logged, approached yes/no, posted flag; invites, friend requests, friends, blocks, reactions, reports, wrong-code times |
 | Other Data Types | birth date |
 
-**Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, location, health or heart rate, address book, photo library, diagnostics.
+**Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, how awkward they expected and found an approach, the recap video and its tune, what the widget shows, location, health or heart rate, address book, photo library, diagnostics.
+
+The report alert email holds only a count and a time. The invite web page sends nothing: the code sits after the `#`, which browsers do not send to the server.
+
+Privacy manifests: the app declares UserDefaults (`CA92.1`); the widget and watch code use none of the required reason APIs (searched 25 December 2026). Check the built archive too.
 
 Checked 2026-12-25 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
 
@@ -38,7 +42,7 @@ Answer the App Store Connect questionnaire like this, and check each answer agai
 | Shared location | No |
 | Dating and relationships | No |
 | Contests | Frequent (the leaderboard is always there). A judgement call |
-| Mature or suggestive themes | Infrequent |
+| Mature or suggestive themes | Infrequent (it is about approaching strangers). A judgement call |
 | Health or wellness topics | No (it logs, it gives no advice) |
 | Gambling and everything else | No / None |
 

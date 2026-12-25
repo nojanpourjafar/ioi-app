@@ -4,26 +4,30 @@ Do not paste this until every line is true in the build you submit (see launch-c
 
 ---
 
-The app, IOI, is a self-reflection log for social confidence, named after what it logs. Users record that they noticed interest (an "indicator of interest", or IOI) and whether they went over to say hello. It is not a dating app: there is no matching, no discovery, no messaging and no profile of the other person.
+IOI is a private log that helps shy people get braver about saying a kind hello. Users note that someone showed interest (a smile, a glance: an "indicator of interest") and whether they went over. Points reflect only the user's own actions. It has no pick-up techniques or scripts, is not a dating app, and has no matching, discovery, messaging, location or profile of anyone else. Other people are never rated, named or photographed, and nothing about them is uploaded. The rules say a no ends it: never follow, pressure or record anyone.
 
-Privacy of third parties: nothing about the other person is uploaded (no name, photo, description or location). A contact the user chooses to save for themselves stays on the iPhone, as do selfies, which show only the user.
+Ages: 14+. Date of birth is asked first; under 14 cannot continue. On iOS 26 and later the app also asks for the Declared Age Range. Users 14-17 and 18+ cannot connect; the server enforces this.
 
-Ages: 14+. The first screens ask for date of birth; under 14 cannot continue. Users aged 14-17 and 18+ cannot connect with each other. This is enforced by the server.
+Sign in (no inbox needed): 1. Tap "I have an account". 2. Enter [REVIEW EMAIL], tap "Send code". 3. Type [REVIEW CODE] in the code field (longer than 6 digits, expected), tap "Verify". Everyone else signs in with an emailed 6-digit code; only this account has a password. It has a test friend with a posted day (Friends tab) to try reactions, report and block.
 
-Social features: friends join only by invite code (or an ioi:// link carrying one) and must be accepted. Friends see name and counts by day, and a leaderboard compares them; entry times only for days the user posts. Reactions are four fixed emoji. There is no free text apart from the display name, which is filtered. Every friend, friend request and posted recap has report and block ("•••"). Reporting a person also blocks them; reporting a recap hides it. Friends can work out roughly when a user logs by watching the daily count; the consent text and privacy policy say what friends see. An email alerts us to new reports; we read them within 24 hours and remove content or close accounts. Contact details are in the app under You > Contact. Account deletion: You > Delete account.
+Logging:
+- "Log an IOI" on iPhone; "Add an earlier one" (up to 48 hours back).
+- Siri, Shortcuts, Action button, Lock Screen and Control Center button, Home Screen widget. Logging while locked only adds an entry and says no names or counts. The widget is blank while locked.
+- Apple Watch: the app button, Siri, or a watch face / Smart Stack complication that opens the app and logs in one tap, with Undo.
+- A local notification may ask to finish an entry logged away from the app.
 
-Recap: the day plays as a short animation that can be saved or shared as a video. The saved or shared video contains no selfie or contact; a user's own selfies show only in the on-screen recap on their phone.
+Features:
+- Follow-up: did you approach, an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types for themselves and an optional selfie of the user. Contact and selfie never leave the iPhone.
+- Recap: the day as a short animation with a tune made in the app (silent switch respected). Save or share as video. No selfie or contact in the file. A past day with nothing shows a quiet card.
+- Friends tab: "Play last week" replays my week, with friends' posted days; the shared video has only my own.
+- Board: weekly and all-time points among accepted friends.
+- Brave weeks, under You.
+- Invites: a one-time 10-character code, shared as text with an ioi:// link (or a web page showing the code). The other person must accept.
 
-An account is needed because friends and scores are the core of the app and teens and adults must be kept apart.
+Safety (1.2): no free text except the display name, which the server filters. Reactions are four fixed emoji. Each friend, request and posted recap has report and block ("•••"). Reporting a person also blocks them; reporting a recap hides it. An email alerts us to new reports; we review within 24 hours and remove content or close accounts. Contact: You > Contact.
 
-Age: on iOS 26 and later the app asks for the Declared Age Range; otherwise the date of birth decides.
+Privacy: friends see name and counts by day even without posting, and can infer roughly when a user logs; consent screen and policy say so. Exact times only for posted days.
 
-Logging: the Log button on iPhone, "Add an earlier one" (up to 48 hours back), and "Log an IOI" through Siri, Shortcuts or the iPhone Action button. The App Shortcut also runs from a locked iPhone: it only adds an entry and replies without names or counts.
-
-Apple Watch: one tap logs an entry, which is sent to the paired iPhone. Siri/Shortcuts work on the watch, and a watch face complication logs an entry in one tap, with Undo on the next screen.
-
-Sign-in uses a 6-digit code sent by email; users have no passwords. So you need no inbox, the review account alone has a password: type it into the same code field. The server accepts a password for no other account.
+Account: needed for friends, the board and keeping teens and adults apart. Delete in app: You > Delete account (this removes the review account).
 
 This build has no heart-rate features and no HealthKit code or entitlement.
-
-Sign in (no inbox needed): 1. Tap "I have an account". 2. Enter [REVIEW EMAIL], tap "Send code". 3. Type [REVIEW CODE] in the code field (longer than 6 digits, this is expected), tap "Verify". 4. The account has a test friend with a posted day (Friends tab) to try reactions, report and block. Account deletion: You > Delete account (this removes the review account).

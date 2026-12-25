@@ -6,19 +6,43 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 
 - Listing text, privacy answers, review notes, privacy policy, terms and support text (`store/`), with placeholders.
 - Web pages for privacy, terms, support, account deletion and invites (`store/site/`), not published.
-- App Store images (`store/screenshots/`): iPhone 1206x2622 and 1320x2868, Apple Watch 416x496, made from simulator captures. Rebuild with `node store/screenshots/make.mjs`.
+- App Store images (`store/screenshots/`): iPhone 1206x2622 and 1320x2868, Apple Watch 416x496, made from simulator captures. Rebuild with `node store/screenshots/make.mjs`. All are [accepted sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+- App preview video: the `preview` job makes 886x1920, 30 fps, H.264 with a silent stereo track, 15 to 30 seconds, which fits Apple's [preview rules](https://developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications/) for 6.3" and 6.9". Watch it before uploading.
 - In the app: age screen, consent, privacy, rules and contact, report, block, account deletion, privacy manifests.
-- Daily job that deletes reports older than 12 months (`supabase/migrations/20261226000000_purge_old_reports_daily.sql`).
+- Daily job that deletes reports older than 12 months, and an email alert for new reports (needs setting up).
 
 ## Still to build before submission
 
-- [ ] Retake every file in `store/screenshots/captures/` from a current store build, then run `make.mjs`. They still show the old name, "saved on this phone", the old watch button and 12-hour watch time.
-- [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range".
-- [ ] Ask for the age range again at launch where Apple says age checks are required (it is only asked at sign-up).
-- [ ] Set up the review sign-in and a test friend with a posted day: "App Review account" in `supabase/README.md`. Apple [requires demo account details](https://developer.apple.com/app-store/review/guidelines/) (2.1(a)).
-- [ ] Say in the report sheet that reporting a person also blocks them.
-- [ ] Show a note when the app erased its copy before the server confirmed an account deletion (the privacy policy says to sign in again or write to us).
+- [ ] Retake every file in `store/screenshots/captures/` from the build you submit, then run `make.mjs`. `store-approach.png` is smaller than the rest (786x1704) and the board's footnote has since changed.
+- [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range". Needed before release: Texas and, from 1 January 2027, California accounts share age through it.
+- [ ] Ask for the age range again at each launch and at sign-in (it is only asked at sign-up), and use Apple's [`isEligibleForAgeFeatures`](https://developer.apple.com/documentation/declaredagerange) to know where it is required. See "Age laws" below.
+- [ ] Keep the demo world out of the store build (`App/Screens/Demo.swift` and the fake server are compiled into Release), and fail the release build if the server address or key is empty. Guidelines 2.1(a) and 2.5.19.
+- [ ] Set up the review sign-in and a test friend with a posted day: "App Review account" in `supabase/README.md`. Apple [requires demo account details](https://developer.apple.com/app-store/review/guidelines/#app-completeness) (2.1(a)).
 - [ ] Set up the email alert for new reports: "Set up the alert" in `supabase/README.md`. The terms promise a look within 24 hours.
+
+## How a reviewer may read the app
+
+The biggest risk. "IOI" and "indicator of interest" are also pick-up artist words, and an app that counts looks from strangers and awards points for walking over can read as a pick-up or dating game ([1.1](https://developer.apple.com/app-store/review/guidelines/#objectionable-content), [1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content) on objectifying real people, [4.3(b)](https://developer.apple.com/app-store/review/guidelines/#spam) on dating apps), with teenagers in it. What lowers it: nobody else is named, rated, photographed or located; no lines or techniques; "a no ends it" in the consent screen and rules; points count only the user's own actions; teens and adults kept apart; the listing and notes say so. None of this guarantees approval. If it is rejected on this, the first things to offer are no points for noticing, or no leaderboard for 14 to 17.
+
+Also possible: [5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage) if the reviewer thinks a personal log should work without an account. The notes give the reason (friends and keeping ages apart).
+
+## Age laws where the store sells it (United States)
+
+Read 25 December 2026. Nothing here is legal advice.
+
+Confirmed from official pages:
+
+- Apple's [age assurance page](https://developer.apple.com/support/age-assurance/): where the law requires it, apps must check age through the Declared Age Range. Texas accounts made since 4 June 2026 share it now. California accounts made from 1 January 2027 will. Apple has paused Alabama. Utah and Louisiana are "coming soon". It also covers asking a parent again before a significant change, and apps stopping when a parent withdraws consent.
+- [Texas SB 2420](https://capitol.texas.gov/tlodocs/89R/billtext/html/SB02420F.htm): developers check the age category and parental consent through the store, give the store an age rating, tell it before significant changes to the terms or privacy policy, use the data only for that and delete it after the check.
+- [Utah HB 498](https://le.utah.gov/Session/2026/bills/enrolled/HB0498.xml): developer duties from 6 May 2027, and parents can sue.
+- [Louisiana R.S. 51:1773](https://legis.la.gov/legis/Law.aspx?d=1428945): developer duties from 1 July 2027.
+
+For a lawyer (from news and law firm summaries, or not read):
+
+- Whether the Texas law is still in force: courts let it take effect while the appeal goes on.
+- [California AB 1043](https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=202520260AB1043), amended by AB 1856, from 1 January 2027: ask for the age signal and treat it as the main sign of age. The official text was not read.
+- Alabama HB 161: dated 1 January 2027 and challenged in court.
+- Other states' teen social media laws, and whether this app counts as social media under any of them.
 
 ## Only you can do
 
@@ -28,7 +52,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 - [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
 - [ ] 5. Set up a support email.
 - [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`.
-- [ ] 7. Lawyer: privacy policy, terms (including the liability and governing law gap), teen consent and [age assurance laws](https://developer.apple.com/support/age-assurance/), whether entries are sensitive data (lawyer).
+- [ ] 7. Lawyer: privacy policy, terms (including the liability and governing law gap), teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
 - [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect.
 - [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
 - [ ] 9. Create the Supabase project and an email (SMTP) provider; apply the migrations and the `delete-account` function; paste the code email template; confirm the `purge-old-reports` job runs.
