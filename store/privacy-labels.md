@@ -9,20 +9,20 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Apple data type | What it is here |
 |---|---|
 | Email Address | sign-in codes |
-| Name | display name shown to friends; also kept in blocks and safety reports |
+| Name | display name shown to friends. Also kept in blocks and safety reports |
 | User ID | account id |
-| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag; invites, friend requests, friends, blocks, reactions, weekly card ticks (week, card, friend), reports, wrong-code times |
+| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag. Invites, friend requests, friends, blocks, reactions, weekly card ticks (week, card, friend), reports, wrong-code times |
 | Other Data Types | birth date, and whether the age range from iOS matches it |
 
 **Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, how awkward they expected and found an approach, the recap video and its tune, what the widget shows, location, health or heart rate, address book, photo library, diagnostics.
 
 The report alert email holds only a count and a time. The invite web page sends nothing: the code sits after the `#`, which browsers do not send to the server.
 
-Privacy manifests: the app declares UserDefaults (`CA92.1`); the widget and watch code use none of the required reason APIs (searched 25 December 2026). Check the built archive too.
+Privacy manifests: the app declares UserDefaults (`CA92.1`). The widget and watch code use none of the required reason APIs (searched 25 December 2026). Check the built archive too.
 
 Checked 2026-12-25 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
 
-**IP address:** the host's sign-in records and logs can hold it and the device type. It is used only to run and protect the service, not to locate or follow anyone, so no extra data type is listed. Apple says to declare by how you use it; a judgement call (lawyer).
+**IP address:** the host's sign-in records and logs can hold it and the device type. It is used only to run and protect the service, not to locate or follow anyone, so no extra data type is listed. Apple says to declare by how you use it. A judgement call (lawyer).
 
 Before submitting: check the hosting and email providers' terms for any logging that changes these answers, and check the privacy report Xcode makes from the archive (includes the Supabase library).
 
@@ -46,7 +46,7 @@ Answer the App Store Connect questionnaire like this, and check each answer agai
 | Health or wellness topics | No (it logs, it gives no advice) |
 | Gambling and everything else | No / None |
 
-Then override to **16+**. The terms require 14+; Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/). Checked 2026-12-25: social media or frequent contests calculate to 13+, so the override is still needed.
+Then override to **16+**. The terms require 14+. Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/). Checked 2026-12-25: social media or frequent contests calculate to 13+, so the override is still needed.
 
 ## Export compliance
 The app uses only the standard encryption built into iOS (HTTPS).

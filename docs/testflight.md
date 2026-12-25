@@ -208,7 +208,7 @@ Open the red run, then the red job and its red step. If the build itself failed 
 | `BUNDLE_ID is not a bundle ID` | No spaces, quotes or underscores. Something like `com.yourname.ioi`. |
 | `set both SERVER_URL and SERVER_KEY` | Add both variables. For a demo build, remove both and leave **For the App Store** unticked. |
 | `SERVER_URL is not a real server's address` or `SERVER_KEY looks like a placeholder` | Copy both again from your Supabase project. |
-| `demo data in a build with a server` | Something compiled the demo in anyway. Don't submit that build; it's a bug to fix. |
+| `demo data in a build with a server` | Something compiled the demo in anyway. Don't submit that build. It's a bug to fix. |
 | `SERVER_KEY is not the publishable key` | Use the `sb_publishable_...` one. If you pasted a secret key, replace it in Supabase too. |
 | Both jobs are skipped | You ran it from a branch other than `main`. |
 | The upload job is skipped | **Dry run** was still ticked. |

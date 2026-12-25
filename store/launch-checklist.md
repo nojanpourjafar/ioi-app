@@ -1,6 +1,6 @@
 # Launch checklist, in order
 
-Any open box means do not submit. (lawyer) marks items for a lawyer; nothing here is legal advice. Apple pages checked 2026-12-25.
+Any open box means do not submit. (lawyer) marks items for a lawyer. Nothing here is legal advice. Apple pages checked 2026-12-25.
 
 ## Done in the repository (not yet tried on a real device or hosted server)
 
@@ -14,7 +14,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 ## Still to build before submission
 
 - [ ] Retake every file in `store/screenshots/captures/` from the build you submit, then run `make.mjs`. `store-approach.png` is smaller than the rest (786x1704) and the board's footnote has since changed.
-- [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range". Needed before release: Texas and, from 1 January 2027, California accounts share age through it.
+- [ ] Declared Age Range entitlement in `project.yml`. Without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range". Needed before release: Texas and, from 1 January 2027, California accounts share age through it.
 - [x] Ask for the age range again at launch and at sign-in, where `isEligibleForAgeFeatures` says it is required. Still to do for Texas: parental consent, significant changes and revoked consent. See "Age laws" below.
 - [ ] Demo world out of the store build (2.1(a), 2.5.19). In place: a build with a server compiles out `App/Screens/Demo.swift`, CI looks for demo people in one, and a TestFlight run ticked **For the App Store** stops without a real server address and publishable key. Left: the fake server's code in `Packages/IOIBackend` may still be compiled in, unreachable.
 - [ ] Set up the review sign-in and a test friend with a posted day: "App Review account" in `supabase/README.md`. Apple [requires demo account details](https://developer.apple.com/app-store/review/guidelines/#app-completeness) (2.1(a)).
@@ -22,7 +22,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 
 ## How a reviewer may read the app
 
-The biggest risk. "IOI" and "indicator of interest" are also pick-up artist words, and an app that counts looks from strangers and awards points for walking over can read as a pick-up or dating game ([1.1](https://developer.apple.com/app-store/review/guidelines/#objectionable-content), [1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content) on objectifying real people, [4.3(b)](https://developer.apple.com/app-store/review/guidelines/#spam) on dating apps), with teenagers in it. What lowers it: nobody else is named, rated, photographed or located; no lines or techniques; "a no ends it" in the consent screen and rules; points count only the user's own actions; teens and adults kept apart; the listing and notes say so. None of this guarantees approval. If it is rejected on this, the first things to offer are no points for noticing, or no leaderboard for 14 to 17.
+The biggest risk. "IOI" and "indicator of interest" are also pick-up artist words, and an app that counts looks from strangers and awards points for walking over can read as a pick-up or dating game ([1.1](https://developer.apple.com/app-store/review/guidelines/#objectionable-content), [1.2](https://developer.apple.com/app-store/review/guidelines/#user-generated-content) on objectifying real people, [4.3(b)](https://developer.apple.com/app-store/review/guidelines/#spam) on dating apps), with teenagers in it. What lowers it: nobody else is named, rated, photographed or located. No lines or techniques. "a no ends it" in the consent screen and rules. Points count only the user's own actions. Teens and adults kept apart. The listing and notes say so. None of this guarantees approval. If it is rejected on this, the first things to offer are no points for noticing, or no leaderboard for 14 to 17.
 
 Also possible: [5.1.1(v)](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage) if the reviewer thinks a personal log should work without an account. The notes give the reason (friends and keeping ages apart).
 
@@ -46,7 +46,7 @@ For a lawyer (from news and law firm summaries, or not read):
 
 ## Only you can do
 
-- [ ] 1. Decide who is the seller. A company is recommended. An individual's legal name is shown on the store; a minor needs a parent, guardian or company to [enrol](https://developer.apple.com/help/account/membership/program-enrollment/).
+- [ ] 1. Decide who is the seller. A company is recommended. An individual's legal name is shown on the store. A minor needs a parent, guardian or company to [enrol](https://developer.apple.com/help/account/membership/program-enrollment/).
 - [ ] 2. Confirm: the name "IOI" (no app has exactly this name in the US or Canadian store on 25 Dec 2026, but IOI Properties Group and IOI Corporation publish many "IOI ..." apps, and I.O.I is a music group: search the USPTO and CIPO trademark databases first), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
 - [ ] 3. Join the Apple Developer Program ($99 a year), accept the agreements, declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
 - [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
@@ -55,7 +55,7 @@ For a lawyer (from news and law firm summaries, or not read):
 - [ ] 7. Lawyer: privacy policy, terms (including the liability and governing law gap), teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
 - [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect.
 - [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
-- [ ] 9. Create the Supabase project and an email (SMTP) provider; apply the migrations and the `delete-account` function; paste the code email template; confirm the `purge-old-reports` job runs.
+- [ ] 9. Create the Supabase project and an email (SMTP) provider. Apply the migrations and the `delete-account` function. Paste the code email template. Confirm the `purge-old-reports` job runs.
 - [ ] 10. Set `SERVER_URL` and `SERVER_KEY`, and make the build you submit with **For the App Store** ticked (`docs/testflight.md`).
 - [ ] 11. Test on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in.
 - [ ] 12. Retake the captures from that build into `store/screenshots/captures/` and rebuild the images.
@@ -78,7 +78,7 @@ Today the invite page's button uses `ioi://`, which shows an error in Safari whe
 
 4. In `project.yml`, under the `IOIApp` target's entitlement properties: `com.apple.developer.associated-domains: [applinks:YOUR-DOMAIN]`.
 
-The app already reads `https://…/invite.html#CODE` when iOS hands it one; this has never run. Tapping a link while already browsing that same site in Safari stays in Safari, so the page keeps its button.
+The app already reads `https://…/invite.html#CODE` when iOS hands it one. This has never run. Tapping a link while already browsing that same site in Safari stays in Safari, so the page keeps its button.
 
 ## Placeholders, all of them
 

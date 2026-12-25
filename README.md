@@ -75,7 +75,7 @@ The first one taps through the app like a person would. It takes a while, go get
 
 - **There's no server.** Sign up works, but only on fake data. [Here's how to hook up a real one](supabase/README.md).
 - **It's never been on a real wrist.** Simulators only so far.
-- **Walk-by is switched off.** Two people 18 or over walk past each other and each presses; only if both did do both iPhones show the same colour and word. Only the Development build has it. It has never run between two real phones, and any nearby Bluetooth program could find out that you pressed.
+- **Walk-by is switched off.** Two people 18 or over walk past each other and each presses. Only if both did do both iPhones show the same colour and word. Only the Development build has it. It has never run between two real phones, and any nearby Bluetooth program could find out that you pressed.
 - **The heart rate thing is a guess.** If your heart rate goes up while you're still and stays up for about a minute, a test build asks if you just caught one. We checked it against public heart recordings, not Apple Watches: it asked a couple of times a day about nothing, and missed most stressful moments. It can't tell a crush from coffee or stairs.
 - **No lawyer has read our policies.** We'll get to it before launch.
 
