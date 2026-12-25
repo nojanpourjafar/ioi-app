@@ -23,7 +23,7 @@ const SHOTS = [
   ["store-today", "Your day on one line.", "Ring: you noticed. Filled: you said hi."],
   ["store-approach", "You walked over.", "3 extra points, whatever the answer."],
   ["store-recap-end", "Your day, the movie.", "A short recap to keep, share or post."],
-  ["store-board", "Friendly bragging rights.", "1 point for noticing, 3 more for walking over."],
+  ["store-board", "Your week, with friends.", "1 point for noticing, 3 more for walking over."],
   ["store-feed", "Friends, by invite.", "They see your counts and the days you post."],
 ];
 const WATCH_SHOTS = ["watch-home", "watch-logged"];

@@ -1,42 +1,51 @@
 # App Store listing (US storefront first)
 
+Limits from Apple's [app information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information) and [version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information) pages, checked 25 December 2026. Keywords are limited in bytes, the rest in characters.
+
 ## Name (limit 30)
 IOI
 
 ## Subtitle (limit 30)
-Caught a look? Log it.
+A little braver about hello
 
 ## Promotional text (limit 170)
-Caught a second look? Tap your watch, own up to whether you said hi, and play your day back later. Not saying hi is allowed. We've all done it.
+Caught a smile? Tap your watch, say hi if the moment is right, and play your day back later. Not saying hi is fine too. We have all been there.
 
 ## Keywords (limit 100)
-confidence,social,courage,journal,recap,friends,streak,approach,hello,talk,watch,shy,habit
+confidence,courage,shy,social,journal,hello,talk,brave,kindness,recap,friends,watch,habit
 
 ## Description (limit 4000)
-You know when someone looks at you for a second too long? This app is for that.
+You know when someone smiles at you and you only think of what to say an hour later? This app is for that.
 
-An IOI is an indicator of interest: a glance, a smile, whatever you count. The app is where you keep score of the ones you noticed, and the times you actually walked over.
+It is a small private log for people who are a bit shy. An IOI is a sign of interest, like a glance or a smile. Note the ones you caught and whether you said hello.
 
-- One tap on Apple Watch or iPhone logs it. Siri, Shortcuts and the iPhone Action button work too, even while the iPhone is locked.
-- Later, tell it whether you said hi. Noticing is worth 1 point. Walking over adds 3, however it goes.
-- Play your day back as a short recap, a tiny movie about you. Save it or share it as a video.
-- Stack up brave weeks: weeks where you said hi at least once.
-- Invite friends in your age group, compare scores and react to the days they post.
+• One tap on Apple Watch or iPhone logs it. There is also a watch face button, a Lock Screen and Control Center button, a Home Screen widget, Siri, Shortcuts and the Action button.
+• Later, say whether you went over. If you like, guess how awkward it will feel, then note how it really was. That stays on your iPhone.
+• Play your day back as a short recap with its own little tune, and save or share it as a video.
+• Keep track of brave weeks, meaning weeks where you said hello at least once.
+• Add friends you know with a one time invite code, cheer on the days they post and play your week back.
 
-An entry is your own note. It doesn't prove what anyone else was thinking. Maybe they were reading the sign behind you.
+Your points are about what you did: 1 for noticing and 3 more for walking over, however it goes. A weekly board shows yours next to your friends'. Nobody you meet is rated or named.
+
+An entry is your own note. It does not prove what anyone else was thinking. Maybe they were reading the sign behind you.
 
 WHO SEES WHAT
-- Contacts you save and selfies you take are never uploaded.
-- Accepted friends see your name, your score and your counts for each day, including which days you approached. By checking often, they can work out roughly when you logged.
-- They see the exact times only for days you post.
-- No public profiles, no matching, no messages.
-- No ads, no tracking.
-- You can delete your entries and your account inside the app.
+• Contacts you save and selfies you take are never uploaded.
+• Friends you accept see your name, your score and your counts for each day, including which days you went over. By checking often, they can work out roughly when you logged.
+• They see exact times only for days you post.
+• No public profiles, no matching, no messages.
+• No ads, no tracking.
+• You can delete your entries and your account inside the app.
 
 HOUSE RULES
-A no is a normal answer. Leave it there. Don't follow, pressure, record or name anyone.
+A no is a normal answer. Leave it there. Never follow, pressure, record or name anyone.
 
-For ages 14 and over. Teens and adults can't add each other.
+For ages 14 and over. Teens and adults cannot add each other.
+
+## What's new (limit 4000)
+App Store Connect only asks for this from the second version. For the first one, use it as TestFlight's "What to test".
+
+The first version. Log from your watch, Lock Screen or Home Screen, play your day and your week back, and invite a friend. Tell us what feels off.
 
 ## Other fields
 - Category: Lifestyle (secondary: Social Networking)
