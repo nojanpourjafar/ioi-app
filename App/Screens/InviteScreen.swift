@@ -22,13 +22,18 @@ struct InviteScreen: View {
     @FocusState var typing: Bool
 
     var body: some View {
-        Group {
-            if entering || received != nil {
-                enter
-            } else {
-                mine
+        // A step forward, so it comes in from the right like the others.
+        ZStack {
+            Group {
+                if entering || received != nil {
+                    enter
+                } else {
+                    mine
+                }
             }
+            .transition(.push(from: .trailing))
         }
+        .motion(entering)
         .onChange(of: entering) { AccessibilityNotification.ScreenChanged().post() }
     }
 
