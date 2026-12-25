@@ -133,6 +133,7 @@ private struct LoggedScreen: View {
                     DayLine(marks: model.todayEntries.filter { landed || still || $0.id != id }.map(\.mark), axis: true)
                         .padding(.vertical, 12)
                 }
+                ExpectedScale(entry: entry).padding(.top, tight ? 0 : 12)
                 Heading("Did you approach?").padding(.top, tight ? 0 : 24)
             } footer: {
                 Button("Yes, I did") {

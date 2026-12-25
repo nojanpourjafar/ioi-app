@@ -55,7 +55,7 @@ public struct ContactBook: Sendable {
         contacts[id] = contact
     }
 
-    private static func escape(_ text: String) -> String {
+    static func escape(_ text: String) -> String {
         var out = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
             switch scalar {
@@ -69,7 +69,7 @@ public struct ContactBook: Sendable {
         return String(out)
     }
 
-    private static func unescape(_ text: Substring.UnicodeScalarView) -> String? {
+    static func unescape(_ text: Substring.UnicodeScalarView) -> String? {
         var out = String.UnicodeScalarView()
         var escaped = false
         for scalar in text {

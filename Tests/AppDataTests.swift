@@ -612,6 +612,113 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.backend.sent.contains("block bob"))
     }
 
+    private func guessedAndRated(_ model: AppModel, _ expected: Int, _ was: Int) -> IOIID {
+        let id = logged(model.log())
+        XCTAssertTrue(model.guess(id, expected: expected))
+        model.answer(id, approached: .yes)
+        XCTAssertTrue(model.rate(id, was: was))
+        return id
+    }
+
+    func testExpectedAgainstActualNeedsEnoughAndStaysOnThePhone() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        var ids: [IOIID] = []
+        for (expected, was) in [(4, 2), (5, 5), (3, 4), (4, 3)] {
+            ids.append(guessedAndRated(model, expected, was))
+            phone.device.time += 60
+        }
+        XCTAssertNil(model.awkwardnessAverages)
+        // A fifth with no rating, and one with no approach, count for nothing.
+        let fifth = logged(model.log())
+        model.guess(fifth, expected: 2)
+        model.answer(fifth, approached: .yes)
+        phone.device.time += 60
+        let stayed = logged(model.log())
+        model.guess(stayed, expected: 5)
+        model.answer(stayed, approached: .no)
+        XCTAssertFalse(model.rate(stayed, was: 1))
+        XCTAssertNil(model.awkwardnessAverages)
+        XCTAssertTrue(model.rate(fifth, was: 3))
+        // Worse than expected shows as it is: 18 and 17 over 5.
+        var average = try XCTUnwrap(model.awkwardnessAverages)
+        XCTAssertEqual([average.count, average.expected, average.was], [5, 36, 34])
+        model.rate(fifth, was: 5)
+        average = try XCTUnwrap(model.awkwardnessAverages)
+        XCTAssertEqual([average.expected, average.was], [36, 38])
+
+        await model.postDay(model.today)
+        XCTAssertFalse(phone.backend.sent.contains { $0.lowercased().contains("awkward") || $0.contains("expected") })
+        XCTAssertEqual(phone.disk.kinds["accounts/alice/awkwardness"], .sealed)
+        XCTAssertFalse(String(decoding: phone.disk.files["accounts/alice/state"]!, as: UTF8.self).contains("expected"))
+        model = await phone.launch()
+        XCTAssertEqual(model.awkwardness(ids[0]), Awkwardness(expected: 4, was: 2))
+
+        // "Not this time" keeps the guess and drops how it was.
+        model.answer(ids[0], approached: .no)
+        XCTAssertEqual(model.awkwardness(ids[0]), Awkwardness(expected: 4))
+        XCTAssertNil(model.awkwardnessAverages)
+        model.delete(ids[1])
+        XCTAssertNil(model.awkwardness(ids[1]))
+
+        try await model.signOut()
+        XCTAssertNil(model.awkwardness(ids[2]))
+        try await phone.signIn(model, "carol")
+        XCTAssertNil(model.awkwardness(ids[2]))
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertNotNil(model.awkwardness(ids[2]))
+        try await model.deleteAccount()
+        XCTAssertFalse(phone.disk.files.keys.contains { $0.contains("awkwardness") })
+    }
+
+    func testAGuessIsOnlyTakenBeforehand() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let late = logged(model.log(at: phone.device.time - 3600))
+        XCTAssertFalse(model.guess(late, expected: 3))
+        let id = logged(model.log())
+        XCTAssertFalse(model.guess(id, expected: 6))
+        XCTAssertFalse(model.rate(id, was: 3))
+        XCTAssertTrue(model.guess(id, expected: 3))
+        XCTAssertTrue(model.guess(id, expected: nil))
+        XCTAssertNil(model.awkwardness(id))
+        model.answer(id, approached: .yes)
+        XCTAssertFalse(model.guess(id, expected: 3))
+        XCTAssertFalse(model.rate(id, was: 3))
+        phone.device.time += 60
+        let old = logged(model.log())
+        phone.device.time += 601
+        XCTAssertFalse(model.guess(old, expected: 3))
+    }
+
+    func testAnswersDeletedWhileLockedAreErasedLaterAndOldFilesStillLoad() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        // Files from before there were answers.
+        XCTAssertNil(phone.disk.files["accounts/alice/awkwardness"])
+        model = await phone.launch()
+        XCTAssertEqual(model.entries.map(\.id), [id])
+        XCTAssertEqual(model.contact(id)?.value, "5550100200")
+        XCTAssertNil(model.awkwardness(id))
+        XCTAssertNil(model.awkwardnessAverages)
+
+        phone.device.time += 60
+        let other = logged(model.log())
+        model.guess(other, expected: 4)
+        phone.disk.locked = ["accounts/alice/awkwardness"]
+        model.delete(other)
+        phone.disk.locked = []
+        await model.upload()
+        XCTAssertNil(model.awkwardness(other))
+    }
+
     func testDeleteAllContacts() async throws {
         let phone = Phone()
         let model = await phone.launch()

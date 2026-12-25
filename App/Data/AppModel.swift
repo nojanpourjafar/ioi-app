@@ -26,6 +26,8 @@ final class AppModel {
     @ObservationIgnored private var deletionsAsked = 0
     /// For `contact(_:)` only, which screens call once per row. Writes always read the file.
     @ObservationIgnored private var contacts: ContactBook?
+    /// The answers are read from their file each time; this tells screens it changed.
+    private var awkwardnessSaves = 0
     private var uploading: Task<Void, Never>?
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     /// Bumped by each change friends' data must reflect; an answer asked for before it is dropped.
@@ -203,7 +205,11 @@ final class AppModel {
     @discardableResult
     func answer(_ id: IOIID, approached: Answer) -> Bool {
         guard let entry = editable(id), canEdit(entry) else { return false }
-        if approached != .yes { setContact(nil, for: id) }
+        if approached != .yes {
+            setContact(nil, for: id)
+            // The guess was made beforehand and stays; how it was no longer applies.
+            if let old = awkwardnessBook()?.get(id) { setAwkwardness(Awkwardness(expected: old.expected), for: id) }
+        }
         update(id, upload: true) {
             $0.approached = approached
             if approached != .yes { $0.gotContact = .unanswered }
@@ -248,6 +254,45 @@ final class AppModel {
         return .saved
     }
 
+    // MARK: - Expected and actual. Stays on this phone.
+
+    func awkwardness(_ id: IOIID) -> Awkwardness? {
+        _ = awkwardnessSaves
+        return hidden ? nil : awkwardnessBook()?.get(id)
+    }
+
+    /// A guess counts only before the approach is answered for, and on an entry just logged:
+    /// later than that it is mostly memory.
+    func canGuess(_ entry: Entry) -> Bool {
+        !hidden && !entry.deleted && entry.approached == .unanswered && !isLate(entry)
+            && device.now() - entry.occurredAt <= 600
+    }
+
+    /// nil takes it back.
+    @discardableResult
+    func guess(_ id: IOIID, expected: Int?) -> Bool {
+        guard let entry = editable(id), canGuess(entry),
+              expected.map(AwkwardnessBook.scale.contains) ?? true else { return false }
+        return setAwkwardness(expected.map { Awkwardness(expected: $0) }, for: id)
+    }
+
+    /// Only beside a guess: one without the other says nothing. nil takes it back.
+    @discardableResult
+    func rate(_ id: IOIID, was: Int?) -> Bool {
+        guard let entry = editable(id), canEdit(entry), entry.approached == .yes,
+              was.map(AwkwardnessBook.scale.contains) ?? true,
+              var answer = awkwardnessBook()?.get(id) else { return false }
+        answer.was = was
+        return setAwkwardness(answer, for: id)
+    }
+
+    /// My two averages, or nil until there are enough answers.
+    var awkwardnessAverages: (count: Int, expected: Int, was: Int)? {
+        _ = awkwardnessSaves
+        let approached = entries.filter { $0.approached == .yes }.map(\.id)
+        return hidden ? nil : awkwardnessBook()?.averages(of: approached)
+    }
+
     /// `jpeg` must already be stripped of metadata. It is never uploaded.
     @discardableResult
     func setSelfie(_ id: IOIID, jpeg: [UInt8]) -> Bool {
@@ -273,6 +318,7 @@ final class AppModel {
         guard let entry = editable(id) else { return }
         removeSelfie(entry)
         setContact(nil, for: id)
+        setAwkwardness(nil, for: id)
         update(id, upload: true) {
             $0.deleted = true
             $0.selfieFile = nil
@@ -335,8 +381,11 @@ final class AppModel {
         if undone, let before {
             removeSelfie(before, in: home)
             device.removeNotification(before.id)
-            // Another account's contact goes at its next sign-in (`purge`).
-            if current { setContact(nil, for: before.id) }
+            // Another account's contact and answers go at its next sign-in (`purge`).
+            if current {
+                setContact(nil, for: before.id)
+                setAwkwardness(nil, for: before.id)
+            }
         }
         let apply = { (state: inout AccountState) in
             state.entries = merge(state.entries, entry)
@@ -952,16 +1001,34 @@ final class AppModel {
 
     /// nil while the file can't be read (phone locked).
     private func contactBook() -> ContactBook? {
-        let path = "\(folder)/contacts"
+        book("contacts", empty: ContactBook(), parse: ContactBook.init(fileContents:))
+    }
+
+    private func awkwardnessBook() -> AwkwardnessBook? {
+        book("awkwardness", empty: AwkwardnessBook(), parse: AwkwardnessBook.init(fileContents:))
+    }
+
+    private func book<Book>(_ name: String, empty: Book, parse: (String) -> Book?) -> Book? {
+        let path = "\(folder)/\(name)"
         do {
-            guard let bytes = try disk.read(path) else { return ContactBook() }
+            guard let bytes = try disk.read(path) else { return empty }
             let text = String(decoding: bytes, as: UTF8.self)
-            if text.utf8.elementsEqual(bytes), let book = ContactBook(fileContents: text) { return book }
+            if text.utf8.elementsEqual(bytes), let book = parse(text) { return book }
             try disk.move(path, to: "\(path).damaged-\(device.now())")
-            return ContactBook()
+            return empty
         } catch {
             return nil
         }
+    }
+
+    @discardableResult
+    private func setAwkwardness(_ answer: Awkwardness?, for id: IOIID) -> Bool {
+        guard var book = awkwardnessBook() else { return false }
+        if book.get(id) == answer { return true }
+        book.set(answer, for: id)
+        do { try disk.write("\(folder)/awkwardness", Array(book.fileContents.utf8), .sealed) } catch { return false }
+        awkwardnessSaves += 1
+        return true
     }
 
     @discardableResult
@@ -978,11 +1045,12 @@ final class AppModel {
         if let name = entry.selfieFile { disk.remove("\(home ?? folder)/selfies/\(name)") }
     }
 
-    /// Contacts of entries deleted while the phone was locked.
+    /// Contacts and answers of entries deleted while the phone was locked.
     private func purge() {
-        guard let book = contactBook() else { return }
-        for entry in state.entries where entry.deleted && book.get(entry.id) != nil {
-            setContact(nil, for: entry.id)
+        guard let contacts = contactBook(), let answers = awkwardnessBook() else { return }
+        for entry in state.entries where entry.deleted {
+            if contacts.get(entry.id) != nil { setContact(nil, for: entry.id) }
+            if answers.get(entry.id) != nil { setAwkwardness(nil, for: entry.id) }
         }
     }
 

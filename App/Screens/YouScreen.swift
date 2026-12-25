@@ -30,6 +30,12 @@ struct YouScreen: View {
                         ContactsScreen()
                     }
                     link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
+                    if let average = model.awkwardnessAverages {
+                        Line {
+                            TwoLines(title: "Expected \(tenths(average.expected)), was \(tenths(average.was))",
+                                     detail: "Average awkwardness out of 5, over \(average.count) approaches you guessed first")
+                        }
+                    }
                 }
                 .padding(.top, 24)
                 VStack(alignment: .leading, spacing: 0) {
@@ -61,6 +67,8 @@ struct YouScreen: View {
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
     }
+
+    private func tenths(_ value: Int) -> String { "\(value / 10).\(value % 10)" }
 
     private var contactsDetail: String {
         let count = model.entries.filter { model.contact($0.id) != nil }.count

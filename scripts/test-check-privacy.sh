@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # A minimal clean tree, so the test does not depend on what the repo currently holds.
 base=$tmp/base
-mkdir -p "$base/App" "$base/Shared" "$base/Widget" "$base/Watch" "$base/WatchWidget" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
+mkdir -p "$base/App" "$base/Shared" "$base/Widget" "$base/Watch" "$base/WatchWidget" "$base/App/Recap" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
 cp "$root/project.yml" "$base/"
 echo '// swift-tools-version: 6.0' > "$base/Packages/IOIBackend/Package.swift"
 printf '#if HEART_CATCH\nimport HealthKit\n#endif\n// import PhotosUI\n' > "$base/Watch/Gated.swift"
@@ -25,6 +25,8 @@ wire=Packages/IOICore/Sources/IOIWire/A.swift
 plant "IOIPrivate in IOIWire" "IOIWire refers" "$wire" 'import IOIPrivate'
 plant "IOIPrivate in IOIBackend" "IOIBackend refers" Packages/IOIBackend/Sources/A.swift '@testable import struct IOIPrivate.Contact'
 plant "IOIPrivate in backend manifest" "IOIBackend refers" Packages/IOIBackend/Package.swift '.product(name: "IOIPrivate", package: "IOICore")'
+plant "IOIPrivate on the watch" "IOIPrivate outside" Watch/A.swift 'import IOIPrivate'
+plant "IOIPrivate in the recap" "IOIPrivate outside" App/Recap/A.swift 'import IOIPrivate'
 plant "PhotosUI" "photo-library" App/A.swift 'import PhotosUI'
 plant "library read key" "photo-library" project.yml '        NSPhotoLibraryUsageDescription: x'
 plant "ungated HealthKit" "HealthKit code" Watch/A.swift 'import HealthKit'

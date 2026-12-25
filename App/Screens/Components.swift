@@ -1,5 +1,6 @@
 import Accessibility
 import IOICore
+import IOIPrivate
 import IOIWire
 import SwiftUI
 
@@ -195,6 +196,54 @@ struct Segments<Value: Hashable>: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(value == selection ? .isSelected : [])
+        }
+    }
+}
+
+/// An optional 1 to 5, one tap; tapping the chosen one again takes it back. Never a step of its own.
+struct AwkwardScale: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let question: String
+    let detail: String
+    let value: Int?
+    /// Starts each button's identifier.
+    let name: String
+    let choose: (Int?) -> Void
+
+    var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        VStack(alignment: .leading, spacing: 8) {
+            Text(question).fixedSize(horizontal: false, vertical: true)
+            layout {
+                ForEach(Array(AwkwardnessBook.scale), id: \.self) { number in
+                    Button { choose(value == number ? nil : number) } label: {
+                        Text("\(number)").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.app(value == number ? .primary : .secondary, compact: true))
+                    .accessibilityLabel("\(number) out of 5")
+                    .accessibilityAddTraits(value == number ? .isSelected : [])
+                    .accessibilityIdentifier("\(name)\(number)")
+                }
+            }
+            Muted(detail, font: .footnote)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The guess, offered only while it can still be one.
+struct ExpectedScale: View {
+    @Environment(AppModel.self) private var model
+    let entry: Entry
+
+    var body: some View {
+        if model.canGuess(entry) {
+            let value = model.awkwardness(entry.id)?.expected
+            AwkwardScale(question: "Not gone over yet? How awkward do you expect it to be?",
+                         detail: value == nil ? "Optional. 1 not at all, 5 very. Stays on this iPhone."
+                             : "Saved. Finish this from Today afterwards.",
+                         value: value, name: "expected") { model.guess(entry.id, expected: $0) }
         }
     }
 }

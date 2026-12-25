@@ -87,6 +87,7 @@ struct FollowUpScreen: View {
         Page {
             moment(entry, 1)
         } footer: {
+            ExpectedScale(entry: entry).padding(.bottom, 12)
             question("Did you approach?", "An approach adds 3 points, however it goes.")
             Button("Yes, I did") {
                 model.answer(id, approached: .yes)
@@ -108,6 +109,12 @@ struct FollowUpScreen: View {
         Page {
             moment(entry, 2)
         } footer: {
+            // Only beside a guess, and on this screen so that it adds no step.
+            if let answer = model.awkwardness(entry.id), model.canEdit(entry) {
+                AwkwardScale(question: "How awkward was it?", detail: "Optional. 1 not at all, 5 very.",
+                             value: answer.was, name: "was") { model.rate(entry.id, was: $0) }
+                    .padding(.bottom, 12)
+            }
             question("Did you get their contact?", "A no is a normal answer. Leave it there.")
             Button("Yes") {
                 model.answer(id, gotContact: .yes)

@@ -56,6 +56,13 @@ else
   echo "note: IOIBackend is not part of the project yet"
 fi
 
+# Nor do the targets and files that send, show to friends or draw outside the app.
+outside=()
+for dir in Shared Widget Watch WatchWidget App/Recap App/Intents; do
+  if [ -d "$dir" ]; then outside+=("$dir"); fi
+done
+report "IOIPrivate outside the phone app's own screens" "$(search 'IOIPrivate' "${outside[@]}")"
+
 # 2. No photo-library access (saving from the share sheet, the add-only key, is allowed).
 report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Shared Widget Watch WatchWidget Packages)"
 

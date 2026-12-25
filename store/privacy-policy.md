@@ -19,6 +19,7 @@ On iOS 26 or later, Apple may share your age range with the app. We use it to ch
 ## What stays on your devices
 - Contacts you save, and whether you got one.
 - Selfies.
+- Your answers about how awkward you expected an approach to be and how it was, which are also left out of device backups.
 
 We never receive these. Saved contacts and selfies are left out of device backups, so they do not move to a new phone. Your entries may be included in your own iPhone or Apple Watch backup (for example iCloud Backup), which we cannot read.
 

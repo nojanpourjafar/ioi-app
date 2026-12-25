@@ -413,6 +413,35 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
     }
 
+    func testExpectedOnAFreshAccount() {
+        launch("fresh")
+        tap("Log an IOI")
+        see(app.buttons["expected4"])
+        shot("awkward-expected")
+        tap("expected4")
+        see(starting("Saved. Finish this"))
+        shot("awkward-expected-saved")
+        tap("Yes, I did")
+        see(app.buttons["was2"])
+        tap("was2")
+        shot("awkward-was")
+        tap("No")
+        skipSelfie()
+        // One answer says nothing yet.
+        tap("You")
+        see(text("Only on your devices"))
+        XCTAssertFalse(containing("Average awkwardness").exists)
+        shot("awkward-none-yet")
+    }
+
+    func testExpectedAgainstActual() {
+        launch("guessed")
+        tap("You")
+        see(containing("Expected 3.8, was 2.4"))
+        app.swipeUp()
+        shot("awkward-result")
+    }
+
     func testLastWeek() {
         launch("lastWeek")
         tap("Friends")
