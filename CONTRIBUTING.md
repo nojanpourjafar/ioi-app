@@ -50,7 +50,7 @@ gh pr create --fill
 
 The last command prints a link to your pull request.
 
-**8. Wait for the checks.** They can take half an hour. If it says there are no checks yet, run it again in a minute.
+**8. Wait for the checks.** They can take half an hour. From a fork, GitHub may hold your first run until the owner approves it. If it says there are no checks yet, run it again in a minute.
 
 ```sh
 gh pr checks --watch
@@ -60,7 +60,7 @@ A red one? Open its link, read the failing step, fix it, then `git add -A`, `git
 
 **9. That's it.** Once it's green, the repo owner has a look and merges it.
 
-If `main` moved while you were working, bring it into your branch with `git pull --no-rebase --no-edit origin main`, then `git push`.
+If `main` moved while you were working, bring it into your branch with `git pull --no-rebase --no-edit origin main`, then `git push`. Working from a fork, say `upstream` instead of `origin` there, and in step 5 use `git pull upstream main`.
 
 Keep it small: one change per pull request. Don't push straight to `main`, because every push there cancels the test run that's going.
 

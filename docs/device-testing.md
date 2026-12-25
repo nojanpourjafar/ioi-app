@@ -63,7 +63,7 @@ With 8 GB of memory, close your browser and other apps while building, and run o
 
 ## 2. Get the project and test it
 
-No copy of the code yet? Run `git clone https://github.com/nojanpourjafar/ioi-app.git`. Then `cd` into the folder; every command below runs from there. The first block installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once. It ends with a line saying the project was created.
+No copy of the code yet? Run `git clone https://github.com/nojanpourjafar/ioi-app.git`. Then `cd` into the folder; every command below runs from there. The block below installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once. It ends with a line saying the project was created.
 
 ```sh
 mkdir -p ~/ioi-tools
@@ -74,7 +74,7 @@ RUNNER_TEMP=~/ioi-tools bash scripts/ci-setup.sh
 
 Later, regenerate with `~/ioi-tools/xcodegen/bin/xcodegen generate`.
 
-Only want it on your phone? Skip to section 3. The tests below take a long while.
+Only want it on your phone? Skip to section 3. The tests below take a long while: GitHub splits the iPhone ones in two and each half takes about 25 minutes, so allow most of an hour.
 
 Package tests and privacy checks (GitHub runs these on Linux, so they are untried on a Mac):
 
@@ -108,7 +108,9 @@ xcodebuild build -project IOI.xcodeproj -scheme IOIWatch -configuration Developm
 plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
 ```
 
-**A pass:** every `swift test` reports no failures; the scripts print no `FAIL`; both test runs end with `** TEST SUCCEEDED **`; both builds end with `** BUILD SUCCEEDED **`; the store check says `built app: ok (3 binaries)`; the last command prints two matching lines.
+On a Mac you can also run `bash scripts/ci-test-xcodebuild.sh && bash scripts/testflight-test.sh`, which GitHub runs to check the build scripts. Each ends with `ok`.
+
+**A pass:** every `swift test` reports no failures (skipped tests are normal: some want a local server, and the store pictures only run when asked); the scripts print no `FAIL`; both test runs end with `** TEST SUCCEEDED **`; both builds end with `** BUILD SUCCEEDED **`; the store check says `built app: ok (3 binaries)`; the last command prints two matching lines.
 
 ## 3. Install on your iPhone and Watch
 
@@ -178,10 +180,11 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 ### The 10-minute check
 
 - [ ] **Watch to phone, phone locked.** Lock the iPhone, wait a minute, tap **Log an IOI** on the Watch. The Watch buzzes and says "Logged". Within a minute or so "Finish your entry?" shows up. Unlock: one entry on Today, with the time you tapped.
-- [ ] **Haptics.** Turn silent mode on. Tap **Log an IOI** on the Watch twice in a row: a success buzz, then a different one with "Already logged". Tap **Log an IOI** on the iPhone: you feel a tap when the mark lands.
+- [ ] **Haptics.** Turn silent mode on. Tap **Log an IOI** on the Watch, tap **OK**, and straight away tap **Log an IOI** again: a success buzz, then a different one with "Already logged". Tap **Log an IOI** on the iPhone: you feel a tap when the mark lands.
+- [ ] **Double tap** (Series 9, Ultra 2 and newer watches that have the gesture; otherwise skip). On the Watch app's first screen, pinch finger and thumb twice: it logs. Do it again on the "Logged" screen: it closes it, and never undoes.
 - [ ] **Siri on iPhone.** Say "Hey Siri, log an IOI" (Siri in English; say the letters). It answers "Logged." and the entry is on Today. If it doesn't know the app, open the app, wait a few minutes and retry.
 - [ ] **Siri on Watch.** Same words to your wrist. It answers "Logged." and the entry reaches the iPhone.
-- [ ] **Action button** (iPhone 15 Pro or any newer model that has one; otherwise skip). **Settings > Action Button**, swipe to **Shortcut**, tap to choose one and pick the IOI app's **Log IOI** shortcut. Lock the phone and hold the button: "Logged." On an Apple Watch Ultra, try **Settings > Action Button** there too and note whether Log IOI is offered; we don't know yet.
+- [ ] **Action button** (iPhone 15 Pro or any newer model that has one; otherwise skip). **Settings > Action Button**, swipe to **Shortcut**, tap to choose one and pick the IOI app's **Log an IOI** shortcut. Lock the phone and hold the button: "Logged." On an Apple Watch Ultra, try **Settings > Action Button** there too and note whether Log an IOI is offered; we don't know yet.
 - [ ] **Camera.** On Today tap **Finish** on an entry, then **Yes, I did**, **No**, **Take selfie**. It asks for the camera once and uses the front one. The selfie is **not** in the Photos app.
 - [ ] **Save the video.** Tap **Play your day**, and at the end **Share > Save Video**. Allow adding to Photos. The video is in Photos, plays, and has no selfie or contact in it.
 - [ ] **VoiceOver** (the screen reader) on the iPhone: ask Siri to "turn on VoiceOver". Swipe right to move, double-tap to press. Log one entry and finish it: every button says what it does, and nothing traps you. Then "Hey Siri, turn off VoiceOver".
