@@ -146,7 +146,7 @@ final class AppTests: XCTestCase {
 
     func testDemoScript() {
         launch("fresh")
-        see(text("Nothing yet. Noticing counts when it happens."))
+        see(text("Nothing yet."))
         shot("today-empty")
 
         tap("Log an IOI")
@@ -660,12 +660,12 @@ final class AppTests: XCTestCase {
         tap("Done")
         see(app.buttons["Switch off"])
         tap("Close")
-        see(text("Nothing yet. Noticing counts when it happens."))
+        see(text("Nothing yet."))
     }
 
     func testATeenIsNeverOfferedWalkBy() {
         launch("teen")
-        see(text("Nothing yet. Noticing counts when it happens."))
+        see(text("Nothing yet."))
         XCTAssertFalse(app.buttons["Open walk-by"].waitForExistence(timeout: 5))
     }
     #endif

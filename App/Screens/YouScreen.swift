@@ -138,7 +138,7 @@ private struct EntriesScreen: View {
     var body: some View {
         Page {
             Heading("Your entries")
-            if model.entries.isEmpty { Muted("Nothing yet. Noticing counts when it happens.").padding(.top, 12) }
+            if model.entries.isEmpty { Muted("Nothing yet.").padding(.top, 12) }
             // Lazy: a year of logging is thousands of rows.
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(model.entries, id: \.id.raw) { entry in

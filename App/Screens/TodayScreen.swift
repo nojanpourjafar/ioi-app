@@ -43,7 +43,7 @@ struct TodayScreen: View {
             playButton(offer, today)
             if today.isEmpty {
                 Muted(offer == .lastWeek && day == weekStart(ofDay: day)
-                    ? "Last week is ready to play." : "Nothing yet. Noticing counts when it happens.")
+                    ? "Last week is ready to play." : "Nothing yet.")
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
