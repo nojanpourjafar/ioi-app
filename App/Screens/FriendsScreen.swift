@@ -304,6 +304,7 @@ struct MoreButton: View {
 struct CardSheet: View {
     @Environment(AppModel.self) var model
     @Environment(\.dismiss) var dismiss
+    @Environment(\.dynamicTypeSize) var textSize
     let friend: Profile
     @State var busy = false
     @State var problem: String?
@@ -317,6 +318,8 @@ struct CardSheet: View {
                     Heading(weekCards[card.number], font: .title)
                     Muted("Only with people you know. A no is a normal answer. Leave it there.",
                           font: .footnote)
+                    // What shows was saved earlier: the friend may have ticked since.
+                    if model.sync.offline { Muted("Couldn't check for updates.", font: .footnote) }
                     ErrorText(text: problem)
                     if card.both {
                         Text("You both did it.")
@@ -326,9 +329,11 @@ struct CardSheet: View {
                         Muted("\(friend.name) has the same card. They only see your tick if they have ticked it too.",
                               font: .footnote)
                         Button("I did this") { tick(card, done: true) }.buttonStyle(.app(.secondary))
+                            .disabled(busy)
                     }
                     if card.mine {
                         Button("Undo") { tick(card, done: false) }.buttonStyle(.app(.quiet))
+                            .disabled(busy)
                     }
                 } else {
                     Text("This card isn't available any more.")
@@ -340,9 +345,9 @@ struct CardSheet: View {
             .padding(24)
         }
         .foregroundStyle(Color.ink)
-        .presentationDetents([.medium, .large])
+        // Half a screen holds only a few words at the largest sizes.
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationBackground(Color.surface)
-        .disabled(busy)
         .task { await model.refreshSocial() }
     }
 
