@@ -240,7 +240,7 @@ struct ExpectedScale: View {
     var body: some View {
         if model.canGuess(entry) {
             let value = model.awkwardness(entry.id)?.expected
-            AwkwardScale(question: "How awkward do you expect it to be?",
+            AwkwardScale(question: "Haven't gone over? How awkward would it be?",
                          detail: value == nil ? "Optional. 1 not at all, 5 very. Stays on this iPhone."
                              : "Saved. Finish this from Today afterwards.",
                          value: value, name: "expected") { model.guess(entry.id, expected: $0) }
