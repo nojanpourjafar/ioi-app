@@ -85,6 +85,17 @@ final class WatchTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["sync"].exists)
     }
 
+    /// Both must show at the usual text size, not only where there is room to spare.
+    func testWhatThePhoneSaidAboutAnEntry() {
+        for (argument, words) in [("-uncounted", "Not counted on your iPhone. Open IOI there."),
+                                  ("-under14", "IOI is for ages 14 and up.")] {
+            launch(argument)
+            log.tap()
+            XCTAssertTrue(app.staticTexts[words].waitForExistence(timeout: 15), words)
+            screenshot("watch\(argument)")
+        }
+    }
+
     func testAlreadyLogged() {
         launch("-recentLog")
         log.tap()

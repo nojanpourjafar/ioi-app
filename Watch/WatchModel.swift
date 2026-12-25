@@ -102,9 +102,13 @@ final class WatchModel {
         now = clock()
 
         #if DEBUG
-        (transport as? FakeTransport)?.onSaved = { [weak self] in self?.log.receive(saved: $0) }
         // Day 0 is never today, so this says nothing but that the phone has been heard from.
         if synced { log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: 0)) }
+        // The phone's answer to a new entry lists none: it refused it, or its person is under 14.
+        let under14 = arguments.contains("-under14")
+        let answer = under14 || arguments.contains("-uncounted")
+            ? PhoneStatus(count: 0, lastLoggedAt: 0, day: today, times: [], under14: under14) : nil
+        (transport as? FakeTransport)?.onSaved = { [weak self] in self?.log.receive(answer, saved: $0) }
         for seed in seeds {
             _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
         }
