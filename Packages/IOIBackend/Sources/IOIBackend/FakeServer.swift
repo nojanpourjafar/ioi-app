@@ -1,0 +1,382 @@
+import IOIWire
+
+// The in-memory counterpart of supabase/migrations, for development, demos and tests.
+// Its access rules mirror the database: change both together.
+// Not mirrored: the database's word list for display names.
+
+/// Server state shared by every `FakeBackend` attached to it.
+public actor FakeServer {
+    /// The sign-in code that `verify` accepts after `sendCode`.
+    public static let code = "123456"
+
+    public struct Report: Equatable, Sendable {
+        public let reporter, target: UserID
+        public let entry: IOIID?
+        public let reason: ReportReason
+    }
+
+    private struct Person {
+        let name: String
+        let birth: Int  // yyyymmdd
+    }
+    private struct Invite {
+        let owner: UserID
+        let expiresAt: Int
+    }
+    private struct Link: Hashable {
+        let from, to: UserID
+    }
+    private struct ReactionKey: Hashable {
+        let owner: UserID
+        let day: Int
+        let from: UserID
+    }
+
+    private let now: @Sendable () -> Int
+    private var lastUser = 0
+    private var accounts: [String: UserID] = [:]  // by email
+    private var users: Set<UserID> = []
+    private var pendingCodes: Set<String> = []
+    private var people: [UserID: Person] = [:]
+    private var rows: [IOIID: (owner: UserID, entry: SharedIOI)] = [:]
+    private var friendships: [Set<UserID>: AgeBand] = [:]
+    private var pending: Set<Link> = []
+    private var blocks: Set<Link> = []  // blocker -> blocked
+    private var invites: [String: Invite] = [:]  // a used invite is removed
+    private var failedRedeems: [UserID: [Int]] = [:]
+    private var reactionRows: [ReactionKey: Reaction] = [:]
+    /// What the founder would read. Reports outlive blocks and account deletion.
+    public private(set) var reports: [Report] = []
+
+    /// `now` returns epoch seconds.
+    public init(now: @escaping @Sendable () -> Int) {
+        self.now = now
+    }
+
+    // MARK: Accounts
+
+    func sendCode(_ email: String) throws {
+        guard email.contains("@") else { throw BackendError.rejected }
+        pendingCodes.insert(email.lowercased())
+    }
+
+    func verify(_ email: String, _ code: String) throws -> UserID {
+        let email = email.lowercased()
+        guard code == Self.code, pendingCodes.remove(email) != nil else { throw BackendError.rejected }
+        if let id = accounts[email] { return id }
+        lastUser += 1
+        let digits = String(lastUser)
+        let id = UserID(raw: "00000000-0000-4000-8000-" + String(repeating: "0", count: 12 - digits.count) + digits)
+        accounts[email] = id
+        users.insert(id)
+        return id
+    }
+
+    func deleteAccount(_ me: UserID) {
+        // Safe to repeat: a second call finds nothing left.
+        users.remove(me)
+        accounts = accounts.filter { $0.value != me }
+        people[me] = nil
+        rows = rows.filter { $0.value.owner != me }
+        friendships = friendships.filter { !$0.key.contains(me) }
+        pending = pending.filter { $0.from != me && $0.to != me }
+        blocks = blocks.filter { $0.from != me && $0.to != me }
+        invites = invites.filter { $0.value.owner != me }
+        failedRedeems[me] = nil
+        reactionRows = reactionRows.filter { $0.key.owner != me && $0.key.from != me }
+    }
+
+    /// Every call made for a signed-in user starts here.
+    private func check(_ me: UserID) throws {
+        guard users.contains(me) else { throw BackendError.signedOut }
+    }
+
+    private func requireProfile(_ me: UserID) throws {
+        try check(me)
+        guard people[me] != nil else { throw BackendError.rejected }
+    }
+
+    // MARK: Profiles and age
+
+    private static func floorDay(_ seconds: Int) -> Int {
+        seconds >= 0 ? seconds / 86400 : (seconds - 86399) / 86400
+    }
+
+    /// Same rule as `dayNumber` in IOICore, which this module does not depend on.
+    private static func day(of entry: SharedIOI) -> Int {
+        floorDay(entry.occurredAt + entry.utcOffset - 4 * 3600)
+    }
+
+    /// The UTC calendar date of an epoch day, as yyyymmdd.
+    private static func date(ofDay day: Int) -> Int {
+        let z = day + 719_468
+        let era = (z >= 0 ? z : z - 146_096) / 146_097
+        let doe = z - era * 146_097
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let d = doy - (153 * mp + 2) / 5 + 1
+        let m = mp < 10 ? mp + 3 : mp - 9
+        return (yoe + era * 400 + (m <= 2 ? 1 : 0)) * 10_000 + m * 100 + d
+    }
+
+    private static func parseDate(_ text: String) -> Int? {
+        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].count == 4, parts[1].count == 2, parts[2].count == 2,
+              parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }),
+              let y = Int(parts[0]), let m = Int(parts[1]), let d = Int(parts[2]),
+              (1...12).contains(m) else { return nil }
+        let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+        let days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+        return (1...days).contains(d) ? y * 10_000 + m * 100 + d : nil
+    }
+
+    /// nil means under 14.
+    private func band(bornOn birth: Int) -> AgeBand? {
+        let age = (Self.date(ofDay: Self.floorDay(now())) - birth) / 10_000
+        return age < 14 ? nil : age < 18 ? .teen : .adult
+    }
+
+    /// Recomputed on every access, so a birthday takes effect at once.
+    private func band(_ user: UserID) -> AgeBand? {
+        people[user].flatMap { band(bornOn: $0.birth) }
+    }
+
+    func myProfile(_ me: UserID) throws -> Profile? {
+        try check(me)
+        return profile(me)
+    }
+
+    private func profile(_ user: UserID) -> Profile? {
+        people[user].map { Profile(id: user, name: $0.name) }
+    }
+
+    private func profiles(_ ids: [UserID]) -> [Profile] {
+        ids.compactMap(profile).sorted { ($0.name, $0.id.raw) < ($1.name, $1.id.raw) }
+    }
+
+    func createProfile(_ me: UserID, name: String, birthDate: String, systemBand: AgeBand?) throws -> Profile {
+        try check(me)
+        let trimmed = String(name.drop { $0 == " " }.reversed().drop { $0 == " " }.reversed())
+        // The birth date is written once: a second profile is refused. So is a system
+        // age range that disagrees with the date.
+        guard people[me] == nil,
+              (1...24).contains(trimmed.unicodeScalars.count),
+              trimmed.unicodeScalars.allSatisfy({ $0.properties.generalCategory != .control }),
+              let birth = Self.parseDate(birthDate), birth >= 19_000_101,
+              let band = band(bornOn: birth), systemBand == nil || systemBand == band
+        else { throw BackendError.rejected }
+        people[me] = Person(name: trimmed, birth: birth)
+        return Profile(id: me, name: trimmed)
+    }
+
+    // MARK: Access
+
+    private func isBlocked(_ a: UserID, _ b: UserID) -> Bool {
+        blocks.contains(Link(from: a, to: b)) || blocks.contains(Link(from: b, to: a))
+    }
+
+    private func canRead(_ me: UserID, _ owner: UserID) -> Bool {
+        guard people[me] != nil else { return false }
+        if me == owner { return true }
+        guard let linked = friendships[[me, owner]] else { return false }
+        return band(me) == linked && band(owner) == linked && !isBlocked(me, owner)
+    }
+
+    private func hasReported(_ me: UserID, person: UserID) -> Bool {
+        reports.contains { $0.reporter == me && $0.target == person && $0.entry == nil }
+    }
+
+    // MARK: Entries
+
+    func upsert(_ me: UserID, _ entry: SharedIOI) throws {
+        try check(me)
+        // The database fails this in a way that is retried, not refused.
+        guard people[me] != nil else { throw FakeBackend.Unavailable() }
+        if let existing = rows[entry.id] {
+            guard existing.owner == me else { throw BackendError.rejected }
+            // Times are written once; a resend changes only the two flags.
+            let old = existing.entry
+            rows[entry.id] = (me, SharedIOI(id: old.id, occurredAt: old.occurredAt, loggedAt: old.loggedAt,
+                                            utcOffset: old.utcOffset, approached: entry.approached,
+                                            posted: entry.posted))
+            return
+        }
+        // Only new ids are checked against the clock and the daily cap.
+        let latest = now() + 600
+        let day = Self.day(of: entry)
+        guard entry.occurredAt <= latest, entry.loggedAt <= latest,
+              (-12 * 3600...14 * 3600).contains(entry.utcOffset),
+              mine(me).filter({ Self.day(of: $0) == day }).count < 10
+        else { throw BackendError.rejected }
+        rows[entry.id] = (me, entry)
+    }
+
+    func delete(_ me: UserID, _ id: IOIID) throws {
+        try check(me)
+        if rows[id]?.owner == me { rows[id] = nil }
+    }
+
+    private func mine(_ user: UserID) -> [SharedIOI] {
+        rows.values.filter { $0.owner == user }.map(\.entry)
+    }
+
+    func myEntries(_ me: UserID, fromDay: Int) throws -> [SharedIOI] {
+        try check(me)
+        return mine(me)
+            .filter { Self.day(of: $0) >= fromDay }
+            .sorted { ($0.occurredAt, $0.id.raw) < ($1.occurredAt, $1.id.raw) }
+    }
+
+    // MARK: Friends
+
+    func createInvite(_ me: UserID) throws -> String {
+        try requireProfile(me)
+        let time = now()
+        invites = invites.filter { $0.value.owner != me || $0.value.expiresAt > time }
+        guard invites.values.filter({ $0.owner == me }).count < 20 else { throw BackendError.rejected }
+        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        let code = String((0..<10).map { _ in alphabet.randomElement()! })
+        invites[code] = Invite(owner: me, expiresAt: time + 7 * 86400)
+        return code
+    }
+
+    func redeemInvite(_ me: UserID, code: String) throws {
+        try requireProfile(me)
+        let time = now()
+        let recent = (failedRedeems[me] ?? []).filter { $0 >= time - 3600 }
+        failedRedeems[me] = recent
+        // Every failure looks the same, so a code reveals nothing about its owner.
+        guard recent.count < 10 else { throw BackendError.rejected }
+        let code = String(code.drop { $0 == " " }.reversed().drop { $0 == " " }.reversed()).uppercased()
+        guard let invite = invites[code], time < invite.expiresAt, invite.owner != me,
+              band(me) == band(invite.owner), !isBlocked(me, invite.owner), !canRead(me, invite.owner)
+        else {
+            failedRedeems[me] = recent + [time]
+            throw BackendError.rejected
+        }
+        invites[code] = nil
+        pending.insert(Link(from: me, to: invite.owner))
+    }
+
+    func requests(_ me: UserID) throws -> [Profile] {
+        try check(me)
+        return profiles(pending
+            .filter {
+                $0.to == me && band($0.from) == band(me) && !isBlocked(me, $0.from)
+                    && !hasReported(me, person: $0.from)
+            }
+            .map(\.from))
+    }
+
+    func answerRequest(_ me: UserID, from: UserID, accept: Bool) throws {
+        try check(me)
+        // The request is used up even when accepting is no longer allowed.
+        guard pending.remove(Link(from: from, to: me)) != nil else { throw BackendError.rejected }
+        guard accept else { return }
+        guard let mine = band(me), mine == band(from), !isBlocked(me, from) else { throw BackendError.rejected }
+        friendships[[me, from]] = mine
+    }
+
+    private func friendIDs(_ me: UserID) -> [UserID] {
+        people.keys.filter { $0 != me && canRead(me, $0) }
+    }
+
+    func friends(_ me: UserID) throws -> [Profile] {
+        try check(me)
+        return profiles(friendIDs(me))
+    }
+
+    func removeFriend(_ me: UserID, _ user: UserID) throws {
+        try check(me)
+        if canRead(me, user) { friendships[[me, user]] = nil }
+    }
+
+    // MARK: Feed, stats, reactions
+
+    func feed(_ me: UserID, fromDay: Int) throws -> [FeedItem] {
+        try check(me)
+        let hidden = Set(reports.filter { $0.reporter == me }.compactMap(\.entry))
+        return rows.values
+            .filter {
+                $0.owner != me && $0.entry.posted && canRead(me, $0.owner)
+                    && !hasReported(me, person: $0.owner) && !hidden.contains($0.entry.id)
+                    && Self.day(of: $0.entry) >= fromDay
+            }
+            .map { FeedItem(owner: $0.owner, entry: $0.entry) }
+            .sorted { ($0.entry.occurredAt, $0.entry.id.raw) > ($1.entry.occurredAt, $1.entry.id.raw) }
+    }
+
+    /// Counts include unposted entries; only totals and days leave this function.
+    func stats(_ me: UserID, fromDay: Int, toDay: Int) throws -> [FriendStats] {
+        try check(me)
+        guard let own = profile(me) else { return [] }
+        let others = profiles(friendIDs(me).filter { !hasReported(me, person: $0) })
+        return ([own] + others).map { person in
+            var iois = 0, approaches = 0
+            var days: Set<Int> = [], approachDays: Set<Int> = []
+            for entry in mine(person.id) {
+                let day = Self.day(of: entry)
+                guard day >= fromDay, day <= toDay else { continue }
+                iois += 1
+                days.insert(day)
+                if entry.approached {
+                    approaches += 1
+                    approachDays.insert(day)
+                }
+            }
+            return FriendStats(user: person, iois: iois, approaches: approaches,
+                               days: days.sorted(), approachDays: approachDays.sorted())
+        }
+    }
+
+    func react(_ me: UserID, owner: UserID, day: Int, with reaction: Reaction?) throws {
+        try check(me)
+        let key = ReactionKey(owner: owner, day: day, from: me)
+        if let reaction {
+            guard canRead(me, owner) else { throw BackendError.rejected }
+            reactionRows[key] = reaction
+        } else if canRead(me, owner) {
+            reactionRows[key] = nil
+        }
+    }
+
+    func reactions(_ me: UserID, fromDay: Int) throws -> [RecapReaction] {
+        try check(me)
+        return reactionRows
+            .filter { key, _ in
+                key.day >= fromDay && canRead(me, key.owner) && canRead(me, key.from)
+                    && !hasReported(me, person: key.owner) && !hasReported(me, person: key.from)
+            }
+            .map { RecapReaction(owner: $0.key.owner, day: $0.key.day, from: $0.key.from, kind: $0.value) }
+            .sorted { ($0.day, $0.owner.raw, $0.from.raw) < ($1.day, $1.owner.raw, $1.from.raw) }
+    }
+
+    // MARK: Safety
+
+    func block(_ me: UserID, _ user: UserID) throws {
+        try requireProfile(me)
+        guard user != me, people[user] != nil else { throw BackendError.rejected }
+        blocks.insert(Link(from: me, to: user))
+        friendships[[me, user]] = nil
+        pending.remove(Link(from: me, to: user))
+        pending.remove(Link(from: user, to: me))
+    }
+
+    func unblock(_ me: UserID, _ user: UserID) throws {
+        try check(me)
+        blocks.remove(Link(from: me, to: user))
+    }
+
+    func blocked(_ me: UserID) throws -> [Profile] {
+        try check(me)
+        return profiles(blocks.filter { $0.from == me }.map(\.to))
+    }
+
+    func report(_ me: UserID, _ user: UserID, entry: IOIID?, reason: ReportReason) throws {
+        try requireProfile(me)
+        // Like the database, this does not check that the entry belongs to the person.
+        guard user != me, people[user] != nil else { throw BackendError.rejected }
+        reports.append(Report(reporter: me, target: user, entry: entry, reason: reason))
+    }
+}
