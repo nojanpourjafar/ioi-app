@@ -78,6 +78,10 @@ public actor FakeBackend: Backend {
         try await server.createProfile(me(), name: name, birthDate: birthDate, systemBand: systemBand)
     }
 
+    public func reportAgeBand(_ band: AgeBand) async throws -> Bool {
+        try await server.reportAgeBand(me(), band)
+    }
+
     public func upsert(_ entry: SharedIOI) async throws {
         try await server.upsert(me(), entry)
     }

@@ -238,6 +238,29 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(renewed.map(\.id), [aID])
     }
 
+    func testASystemRangeThatDisagreesConnectsTheAccountWithNobody() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        let (c, _) = try await world.user("Cam")
+        try await befriend(a, b, bID)
+        let code = try await c.createInvite()
+        for (user, reported) in [(a, AgeBand.teen), (c, .under14)] {
+            let agrees = try await user.reportAgeBand(reported)
+            XCTAssertFalse(agrees)
+        }
+        let mine = try await a.friends()
+        let theirs = try await b.friends()
+        XCTAssertTrue(mine.isEmpty && theirs.isEmpty)
+        // Two disputed accounts don't match each other either.
+        let between = await failure { try await a.redeemInvite(code: code) }
+        XCTAssertEqual(between, .rejected)
+        let agrees = try await a.reportAgeBand(.adult)
+        XCTAssertTrue(agrees)
+        let back = try await b.friends()
+        XCTAssertEqual(back.map(\.id), [aID])
+    }
+
     func testARequestCannotCrossABirthday() async throws {
         let world = World()
         let (a, _) = try await world.user("Ana", born: "2009-01-01")

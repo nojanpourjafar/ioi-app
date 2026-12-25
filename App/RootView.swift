@@ -8,10 +8,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if case .ready = model.account {
+            if case .ready = model.account, !model.isAgeHeld {
                 // Ready as soon as the saved profile is read, while the network is still being asked.
                 MainTabs()
-            } else if !started && model.account == .loading && !model.isUnderAge {
+            } else if !started && model.account == .loading && !model.isUnderAge && !model.isAgeHeld {
                 Color.base.ignoresSafeArea()
             } else {
                 Onboarding()
@@ -24,6 +24,7 @@ struct RootView: View {
             let page = url.scheme == "https" && url.lastPathComponent == "invite.html"
             if link || page { model.openInvite(inviteCode(url.absoluteString) ?? "") }
         }
+        .checksAge()
         .task {
             await model.start()
             started = true

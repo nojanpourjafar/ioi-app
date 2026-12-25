@@ -119,6 +119,9 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
     let disk: any Disk = demoFaults.contains("diskFull") ? full : files
     let model = AppModel(backend: backend, disk: disk, coder: coder, device: device)
 
+    // The system's age range, asked again after sign-up, says under 14 or disagrees with the birth date.
+    let age: AgeBand? = demoFaults.contains("ageHeld") ? .under14 : demoFaults.contains("ageDisputed") ? .teen : nil
+
     // These start from a phone that has loaded everything.
     if !demoFaults.isDisjoint(with: ["offline", "diskFull", "refused", "inviteLink"]) {
         await model.start()
@@ -126,6 +129,11 @@ private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
         full.isFull = true
         // Another device filled the day, so the server refuses the next one.
         if demoFaults.contains("refused") { _ = try await fullDay(backend, now: device.time) }
+    }
+
+    if let age {
+        await model.start()
+        await model.systemAnswered(age)
     }
 
     // Someone's invite link, tapped once the app is on screen.

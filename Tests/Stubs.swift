@@ -84,6 +84,12 @@ final class StubBackend: Backend {
         profiles[profile.id] = profile
         return profile
     }
+    /// What the server makes of a reported age range.
+    var ageAgrees = true
+    func reportAgeBand(_ band: AgeBand) async throws -> Bool {
+        try call("reportAgeBand \(band.rawValue)")
+        return ageAgrees
+    }
     func upsert(_ entry: SharedIOI) async throws {
         try call("upsert \(String(reflecting: entry))")
         let user = try me()

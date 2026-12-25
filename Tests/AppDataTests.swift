@@ -1458,4 +1458,72 @@ final class AppDataTests: XCTestCase {
         XCTAssertTrue(model.friends.isEmpty)
         XCTAssertTrue(model.allTime.isEmpty)
     }
+
+    // MARK: - The system's age range, asked after sign-up
+
+    func testAnUnderFourteenAnswerHoldsThePhoneKeepsEntriesAndALaterAnswerLiftsIt() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        await model.upload()
+        await model.systemAnswered(.under14)
+        XCTAssertTrue(model.isAgeHeld)
+        XCTAssertFalse(model.isUnderAge, "not the permanent refusal of a typed birth date")
+        XCTAssertTrue(phone.backend.sent.contains("reportAgeBand under14"))
+        // Still held after a relaunch with no connection, and nothing is gone.
+        phone.backend.networkDown = true
+        let again = await phone.launch()
+        XCTAssertTrue(again.isAgeHeld)
+        XCTAssertEqual(again.entries.map(\.id), [id])
+        phone.backend.networkDown = false
+        await again.systemAnswered(.adult)
+        XCTAssertFalse(again.isAgeHeld)
+        XCTAssertFalse(again.isAgeDisputed)
+        XCTAssertEqual(again.entries.map(\.id), [id])
+        XCTAssertEqual(phone.backend.user, UserID(raw: "alice"))
+        XCTAssertFalse(phone.backend.sent.contains("deleteAccount"))
+    }
+
+    func testAnUnderFourteenAnswerHoldsEvenWhenTheServerCannotBeTold() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.networkDown = true
+        await model.systemAnswered(.under14)
+        XCTAssertTrue(model.isAgeHeld)
+    }
+
+    func testADisagreementIsKeptUntilAnAnswerThatAgrees() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.ageAgrees = false
+        await model.systemAnswered(.teen)
+        XCTAssertTrue(model.isAgeDisputed)
+        XCTAssertFalse(model.isAgeHeld, "logging stays open")
+        _ = logged(model.log())
+        // An answer that can't be sent changes nothing.
+        phone.backend.networkDown = true
+        await model.systemAnswered(.adult)
+        let again = await phone.launch()
+        XCTAssertTrue(again.isAgeDisputed)
+        phone.backend.networkDown = false
+        phone.backend.ageAgrees = true
+        await again.systemAnswered(.adult)
+        XCTAssertFalse(again.isAgeDisputed)
+    }
+
+    func testAnAccountWithNoAnswerAndAnotherAccountAreNotDisputed() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        XCTAssertFalse(model.isAgeDisputed)
+        XCTAssertFalse(phone.backend.sent.contains { $0.hasPrefix("reportAgeBand") })
+        phone.backend.ageAgrees = false
+        await model.systemAnswered(.teen)
+        try await model.signOut()
+        try await phone.signIn(model, "carol")
+        XCTAssertFalse(model.isAgeDisputed)
+    }
 }

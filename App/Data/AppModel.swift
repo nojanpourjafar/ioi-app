@@ -530,6 +530,26 @@ final class AppModel {
         saveIndex()
     }
 
+    /// The system puts this iPhone's person under 14: nothing is shown until it says otherwise. Entries stay.
+    var isAgeHeld: Bool { index.ageHeld == true }
+    /// The system's range and the birth date disagree, so the server connects the account with nobody.
+    var isAgeDisputed: Bool { me != nil && me == index.ageDisputed }
+
+    /// A range the system shared after sign-up. A decline or an error never gets here, so changes nothing.
+    func systemAnswered(_ band: AgeBand) async {
+        // An unread index can't be saved, and would be overwritten.
+        guard load() else { return }
+        index.ageHeld = band == .under14 ? true : nil
+        saveIndex()
+        // Not sent when offline: it is asked and sent again at the next launch.
+        guard let user = me, state.profile != nil,
+              let agrees = try? await backend.reportAgeBand(band), me == user else { return }
+        index.ageDisputed = agrees ? nil : user
+        saveIndex()
+        socialVersion += 1
+        await refreshSocial()
+    }
+
     /// `creating` false is "I have an account": no user is made, and an unknown email fails at the code.
     func sendCode(email: String, creating: Bool) async throws {
         if index.underAge { throw AccountError.underAge }

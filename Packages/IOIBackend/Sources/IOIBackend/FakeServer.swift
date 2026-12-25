@@ -40,6 +40,8 @@ public actor FakeServer {
     private var users: Set<UserID> = []
     private var pendingCodes: Set<String> = []
     private var people: [UserID: Person] = [:]
+    /// Accounts whose phone and birth date disagree about their age.
+    private var disputed: Set<UserID> = []
     private var rows: [IOIID: (owner: UserID, entry: SharedIOI)] = [:]
     private var friendships: [Set<UserID>: AgeBand] = [:]
     private var pending: Set<Link> = []
@@ -80,6 +82,7 @@ public actor FakeServer {
         users.remove(me)
         accounts = accounts.filter { $0.value != me }
         people[me] = nil
+        disputed.remove(me)
         rows = rows.filter { $0.value.owner != me }
         friendships = friendships.filter { !$0.key.contains(me) }
         pending = pending.filter { $0.from != me && $0.to != me }
@@ -140,9 +143,20 @@ public actor FakeServer {
         return age < 14 ? nil : age < 18 ? .teen : .adult
     }
 
-    /// Recomputed on every access, so a birthday takes effect at once.
+    /// Recomputed on every access, so a birthday takes effect at once. nil while disputed.
     private func band(_ user: UserID) -> AgeBand? {
-        people[user].flatMap { band(bornOn: $0.birth) }
+        disputed.contains(user) ? nil : people[user].flatMap { band(bornOn: $0.birth) }
+    }
+
+    private func sameBand(_ a: UserID, _ b: UserID) -> Bool {
+        band(a) != nil && band(a) == band(b)
+    }
+
+    func reportAgeBand(_ me: UserID, _ reported: AgeBand) throws -> Bool {
+        try check(me)
+        guard let person = people[me] else { return true }
+        if reported == band(bornOn: person.birth) { disputed.remove(me) } else { disputed.insert(me) }
+        return !disputed.contains(me)
     }
 
     func myProfile(_ me: UserID) throws -> Profile? {
@@ -271,7 +285,7 @@ public actor FakeServer {
         guard recent.count < 10 else { throw BackendError.rejected }
         let code = String(code.drop { $0 == " " }.reversed().drop { $0 == " " }.reversed()).uppercased()
         guard let invite = invites[code], time < invite.expiresAt, invite.owner != me,
-              band(me) == band(invite.owner), !isBlocked(me, invite.owner), !canRead(me, invite.owner)
+              sameBand(me, invite.owner), !isBlocked(me, invite.owner), !canRead(me, invite.owner)
         else {
             failedRedeems[me] = recent + [time]
             throw BackendError.rejected
@@ -284,7 +298,7 @@ public actor FakeServer {
         try check(me)
         return profiles(pending
             .filter {
-                $0.to == me && band($0.from) == band(me) && !isBlocked(me, $0.from)
+                $0.to == me && sameBand($0.from, me) && !isBlocked(me, $0.from)
                     && !hasReported(me, person: $0.from)
             }
             .map(\.from))
@@ -385,7 +399,7 @@ public actor FakeServer {
         try requireProfile(me)
         guard user != me, let person = people[user] else { throw BackendError.rejected }
         // Only a name the blocker could already see is kept, as it is now.
-        let asked = pending.contains(Link(from: user, to: me)) && band(user) == band(me)
+        let asked = pending.contains(Link(from: user, to: me)) && sameBand(user, me)
         if blocks[Link(from: me, to: user)] == nil {
             blocks[Link(from: me, to: user)] = canRead(me, user) || asked ? person.name : "Someone"
         }

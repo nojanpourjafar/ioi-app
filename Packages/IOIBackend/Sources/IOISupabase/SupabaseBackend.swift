@@ -174,12 +174,7 @@ public struct SupabaseBackend: Backend {
 
     public func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         _ = try me()
-        let band: AnyJSON = switch systemBand {
-        case .under14: .string("under14")
-        case .teen: .string("14-17")
-        case .adult: .string("18+")
-        case nil: .null
-        }
+        let band: AnyJSON = systemBand.map(Self.json) ?? .null
         try await write {
             try db.rpc("create_profile", params: [
                 "p_name": .string(name), "p_birth_date": .string(birthDate), "p_os_band": band,
@@ -188,6 +183,19 @@ public struct SupabaseBackend: Backend {
         // The server trims the name, so read back what it stored.
         guard let profile = try await myProfile() else { throw BackendError.rejected }
         return profile
+    }
+
+    public func reportAgeBand(_ band: AgeBand) async throws -> Bool {
+        _ = try me()
+        return try await value { try db.rpc("report_age_band", params: ["p_os_band": Self.json(band)]) }
+    }
+
+    private static func json(_ band: AgeBand) -> AnyJSON {
+        switch band {
+        case .under14: .string("under14")
+        case .teen: .string("14-17")
+        case .adult: .string("18+")
+        }
     }
 
     // MARK: Entries

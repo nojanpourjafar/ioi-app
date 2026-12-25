@@ -53,6 +53,10 @@ struct PhoneIndex: Codable {
     var underAge = false
     /// Someone under 14 signed in by email and the server still has that sign-in.
     var underAgeAccount: Bool?
+    /// The system's latest age range was under 14. Unlike `underAge`, a later answer lifts it.
+    var ageHeld: Bool?
+    /// The account whose birth date the system's age range disagrees with.
+    var ageDisputed: UserID?
     /// When an account was last deleted; older watch entries are dropped.
     var wipedAt: Int?
     /// Watch entries that are saved or refused for good, newest last.

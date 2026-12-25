@@ -23,7 +23,7 @@ struct Onboarding: View {
         // One calm cross-fade between steps, forward or back.
         ZStack {
             Group {
-                if model.isUnderAge {
+                if model.isUnderAge || model.isAgeHeld {
                     notYet
                 } else {
                     switch step {
@@ -99,6 +99,9 @@ struct Onboarding: View {
     }
 
     private var kept: String {
+        if !model.isUnderAge {
+            return "Your iPhone's age range says you're younger. Your entries are still on this iPhone. If that's wrong, change it in Settings > your name > Personal Information > Age Range for Apps, then open \(appName) again."
+        }
         if !model.isUnderAgeAccountKept {
             return "We didn't keep what you just entered. If you already have an account, or picked the wrong year, contact us."
         }
@@ -477,27 +480,79 @@ private struct AgeRangeButton: View {
             Task {
                 // UI tests run the self-declared path; the system sheet can't be driven.
                 if isDemoRun { return finish(nil) }
-                finish(await band())
+                finish(await sharedBand(requestAgeRange))
             }
         }
         .buttonStyle(.app())
         .disabled(disabled)
     }
+}
 
-    private func band() async -> AgeBand? {
-        // The action isn't marked Sendable, but it is only used here.
-        nonisolated(unsafe) let request = requestAgeRange
-        guard let response = try? await request(ageGates: 14, 18),
-              case .sharing(let range) = response else { return nil }
-        return ageBand(lower: range.lowerBound, upper: range.upperBound)
+/// nil when the person declines, on any error, and without the entitlement.
+@available(iOS 26.0, *)
+@MainActor
+private func sharedBand(_ action: DeclaredAgeRangeAction) async -> AgeBand? {
+    // The action isn't marked Sendable, but it is only used here.
+    nonisolated(unsafe) let request = action
+    guard let response = try? await request(ageGates: 14, 18),
+          case .sharing(let range) = response else { return nil }
+    return ageBand(lower: range.lowerBound, upper: range.upperBound)
+}
+
+/// Asks again at launch and at sign-in where the law requires it, and anywhere while an
+/// earlier answer is still holding something back.
+@available(iOS 26.2, *)
+private struct AgeCheck: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(\.requestAgeRange) private var requestAgeRange
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var left = false
+
+    private var user: UserID? {
+        if case .ready(let profile) = model.account { profile.id } else { nil }
+    }
+    private var holding: Bool { model.isAgeHeld || model.isAgeDisputed }
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: user) { await check() }
+            // Back from changing it in Settings. The system's sheet may make the app inactive too,
+            // so only a trip to the background asks again.
+            .onChange(of: scenePhase) {
+                if scenePhase == .background { left = true }
+                guard scenePhase == .active, left else { return }
+                left = false
+                if holding { Task { await check() } }
+            }
+    }
+
+    private func check() async {
+        guard !isDemoRun, user != nil || model.isAgeHeld else { return }
+        if !holding {
+            guard (try? await AgeRangeService.shared.isEligibleForAgeFeatures) == true else { return }
+        }
+        if let band = await sharedBand(requestAgeRange) { await model.systemAnswered(band) }
     }
 }
 #endif
 
-/// What a shared age range settles. A range that straddles 14, such as 13 to 15, settles nothing,
-/// so the entered birth date decides.
+extension View {
+    @ViewBuilder func checksAge() -> some View {
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.2, *) { modifier(AgeCheck()) } else { self }
+        #else
+        self
+        #endif
+    }
+}
+
+/// What a shared age range settles. Anyone it puts under 18 counts as a teenager, so a range that
+/// straddles 14, such as 13 to 15, leaves only the 14 floor to the entered birth date.
 func ageBand(lower: Int?, upper: Int?) -> AgeBand? {
-    if let upper, upper < 14 { return .under14 }
+    if let upper {
+        if upper < 14 { return .under14 }
+        if upper < 18 { return .teen }
+    }
     guard let lower, lower >= 14 else { return nil }
     return lower >= 18 ? .adult : .teen
 }

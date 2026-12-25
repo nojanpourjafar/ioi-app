@@ -689,6 +689,21 @@ final class AppTests: XCTestCase {
         see(text("Not yet."))
     }
 
+    func testSystemAgeUnderFourteenStopsAnExistingAccount() {
+        launch("friends", ["-demoFault", "ageHeld"])
+        see(text("Not yet."))
+        see(containing("Your entries are still on this iPhone."))
+        XCTAssertFalse(app.buttons["Log an IOI"].exists)
+        shot("age-held")
+    }
+
+    func testSystemAgeDisagreeingTurnsFriendsOff() {
+        launch("friends", ["-demoFault", "ageDisputed"])
+        tap("Friends")
+        see(containing("Friends are off"))
+        shot("age-disputed")
+    }
+
     // MARK: - Accessibility
 
     func testMainFlowWithLargeText() {

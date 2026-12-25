@@ -54,6 +54,9 @@ public protocol Backend: Sendable {
     func myProfile() async throws -> Profile?
     /// `birthDate` is `yyyy-MM-dd`, so no time zone can move it.
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile
+    /// The system's range, asked again later. False when it disagrees with the account's birth date:
+    /// until a later answer agrees, the account is connected with nobody.
+    func reportAgeBand(_ band: AgeBand) async throws -> Bool
 
     func upsert(_ entry: SharedIOI) async throws
     func delete(_ id: IOIID) async throws
