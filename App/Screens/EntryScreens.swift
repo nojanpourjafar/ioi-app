@@ -1,0 +1,267 @@
+import IOICore
+import IOIPrivate
+import IOIWire
+import SwiftUI
+import UIKit
+
+/// Everything that covers the tabs.
+enum Route: Identifiable {
+    case log(LogResult)
+    case backdate
+    case followUp(IOIID, Step)
+    case detail(IOIID)
+    case recap(Int)
+
+    var id: String {
+        switch self {
+        case .log: "log"
+        case .backdate: "backdate"
+        case .followUp(let id, _): "followUp\(id.raw)"
+        case .detail(let id): "detail\(id.raw)"
+        case .recap(let day): "recap\(day)"
+        }
+    }
+}
+
+/// One cover that moves between screens without being dismissed and shown again.
+struct RouteScreen: View {
+    let close: () -> Void
+    @State var route: Route
+
+    init(route: Route, close: @escaping () -> Void) {
+        self.close = close
+        _route = State(initialValue: route)
+    }
+
+    var body: some View {
+        switch route {
+        case .log(.logged(let entry)):
+            LoggedScreen(id: entry.id, close: close) { route = .followUp(entry.id, $0) }
+        case .log(let result):
+            LogRefusedScreen(result: result, close: close) { route = .log($0) }
+        case .backdate:
+            BackdateScreen(close: close) { result in
+                if case .logged(let entry) = result {
+                    route = .followUp(entry.id, .approached)
+                } else {
+                    route = .log(result)
+                }
+            }
+        case .followUp(let id, let step):
+            FollowUpScreen(id: id, start: step, close: close)
+        case .detail(let id):
+            DetailScreen(id: id, close: close) { route = .followUp(id, $0) }
+        case .recap(let day):
+            RecapCover(day: day, close: close)
+        }
+    }
+}
+
+private struct LoggedScreen: View {
+    @Environment(AppModel.self) private var model
+    let id: IOIID
+    let close: () -> Void
+    let follow: (Step) -> Void
+    @State private var undoLeft = 10
+
+    var body: some View {
+        if let entry = model.entries.first(where: { $0.id == id }) {
+            Page {
+                HStack {
+                    Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
+                    Spacer()
+                    if undoLeft > 0 {
+                        Button("Undo · \(undoLeft) s") {
+                            model.delete(id)
+                            close()
+                        }
+                        .buttonStyle(.app(.secondary, compact: true))
+                    }
+                }
+                Text(entry.mark.clock).figure(.hero).padding(.top, 32)
+                Heading("IOI logged, just now", font: .title)
+                Muted("+1 point")
+                DayLine(marks: model.todayEntries.map(\.mark), axis: true)
+                    .padding(.vertical, 12)
+                Heading("Did you approach?").padding(.top, 24)
+            } footer: {
+                Button("Yes, I did") {
+                    model.answer(id, approached: .yes)
+                    follow(.gotContact)
+                }
+                .buttonStyle(.app(.flare))
+                Button("Not this time") {
+                    model.answer(id, approached: .no)
+                    follow(.selfie)
+                }
+                .buttonStyle(.app(.secondary))
+                Button("Skip") { follow(.selfie) }.buttonStyle(.app(.secondary))
+            }
+            .task {
+                while undoLeft > 0 {
+                    do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                    undoLeft -= 1
+                }
+            }
+        } else {
+            Color.base.ignoresSafeArea().onAppear(perform: close)
+        }
+    }
+}
+
+private struct LogRefusedScreen: View {
+    @Environment(AppModel.self) private var model
+    let result: LogResult
+    let close: () -> Void
+    let retried: (LogResult) -> Void
+
+    var body: some View {
+        Page(centred: true) {
+            Heading(title)
+            Muted(detail)
+        } footer: {
+            if result == .unavailable {
+                Button("Try again") { retried(model.log()) }.buttonStyle(.app())
+                Button("Discard", action: close).buttonStyle(.app(.quiet))
+            } else {
+                Button("OK", action: close).buttonStyle(.app(.secondary))
+            }
+        }
+    }
+
+    private var title: String {
+        switch result {
+        case .tooSoon: "Already logged"
+        case .dayFull: "That's plenty for today"
+        default: "That one didn't save"
+        }
+    }
+
+    private var detail: String {
+        switch result {
+        case .tooSoon: "That was under 30 seconds ago."
+        case .dayFull: "10 entries is the most a day holds."
+        default: "This iPhone couldn't save it. Free some space or unlock it, then try again."
+        }
+    }
+}
+
+private struct BackdateScreen: View {
+    @Environment(AppModel.self) private var model
+    let close: () -> Void
+    let added: (LogResult) -> Void
+    @State private var time = Date.distantPast
+    @State private var error: String?
+
+    var body: some View {
+        let now = model.device.now()
+        let picked = Int(time.timeIntervalSince1970)
+        let offset = model.device.utcOffset(at: picked)
+        let day = dayNumber(at: picked, utcOffset: offset)
+        Page {
+            Heading("Add an earlier one")
+            Muted("Up to 48 hours back. It's marked \"added late\" and still scores.")
+            DatePicker("Time", selection: $time, in: date(now - editWindow + 60)...date(now))
+                .environment(\.timeZone, TimeZone(secondsFromGMT: model.device.utcOffset(at: now)) ?? .current)
+                .tint(.ink)
+                .field(failed: error != nil)
+            ErrorText(text: error)
+            DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark)
+                        + [DayMark(occurredAt: picked, utcOffset: offset, approached: false, late: true)],
+                    axis: true, label: dayName(day, today: model.today))
+            Muted("Once added, the time can't be edited. Delete it and add again.", font: .footnote)
+        } footer: {
+            Button("Add IOI") {
+                let result = model.log(at: picked)
+                if result == .outOfRange {
+                    error = "Pick a time in the last 48 hours."
+                } else {
+                    added(result)
+                }
+            }
+            .buttonStyle(.app())
+            Button("Cancel", action: close).buttonStyle(.app(.quiet))
+        }
+        .onAppear { if time == .distantPast { time = date(now - 3600) } }
+    }
+
+    private func date(_ seconds: Int) -> Date { Date(timeIntervalSince1970: Double(seconds)) }
+}
+
+private struct DetailScreen: View {
+    @Environment(AppModel.self) private var model
+    let id: IOIID
+    let close: () -> Void
+    let follow: (Step) -> Void
+    @State private var deleting = false
+
+    var body: some View {
+        if let entry = model.entries.first(where: { $0.id == id }) {
+            let editable = model.canEdit(entry)
+            let contact = model.contact(id)
+            Page {
+                Button("Back", action: close).buttonStyle(.app(.quiet, compact: true))
+                Text(entry.mark.clock).figure(.number)
+                Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged live")")
+                    .padding(.bottom, 16)
+                row("Approached", word(entry.approached), "Change", editable ? { follow(.approached) } : nil)
+                if entry.approached == .yes {
+                    let kind = contact.map { "\($0.kind == .instagram ? "Instagram" : "Number"), stays on this iPhone" }
+                    row("Contact", kind ?? (entry.gotContact == .no ? "No" : "None saved"), contact == nil ? "Add" : "Edit",
+                        entry.gotContact == .yes ? { follow(.contact) } : editable ? { follow(.gotContact) } : nil)
+                }
+                row("Selfie", entry.selfieFile == nil ? "None" : "Stays on this iPhone",
+                    entry.selfieFile == nil ? "Add" : "Retake", editable ? { follow(.selfie) } : nil)
+                SelfieImage(url: model.selfieURL(entry))
+            } footer: {
+                Button("Delete entry") { deleting = true }.buttonStyle(.app(.secondary))
+            }
+            .confirmationDialog("Delete this entry?", isPresented: $deleting, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    close()
+                    model.delete(id)
+                }
+                Button("Keep it", role: .cancel) {}
+            } message: {
+                Text("Its contact and selfie go too, and your score updates.")
+            }
+        } else {
+            Color.base.ignoresSafeArea().onAppear(perform: close)
+        }
+    }
+
+    private func word(_ answer: Answer) -> String {
+        switch answer {
+        case .yes: "Yes"
+        case .no: "No"
+        case .unanswered: "Not answered"
+        }
+    }
+
+    private func row(_ title: String, _ detail: String, _ verb: String, _ action: (() -> Void)?) -> some View {
+        Line {
+            TwoLines(title: title, detail: detail)
+            if let action {
+                Button(verb, action: action)
+                    .buttonStyle(.app(.quiet, compact: true))
+                    .accessibilityLabel("\(verb) \(title.lowercased())")
+            }
+        }
+    }
+}
+
+struct SelfieImage: View {
+    let url: URL?
+    var width: CGFloat = 120
+
+    var body: some View {
+        if let url, let image = UIImage(contentsOfFile: url.path) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: width, height: width * 1.25)
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .accessibilityLabel("Your selfie")
+        }
+    }
+}
