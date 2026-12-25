@@ -23,7 +23,7 @@ struct FileDisk: Disk {
     func write(_ path: String, _ bytes: [UInt8], _ kind: FileKind) throws {
         var file = url(path)
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let protection: Data.WritingOptions = kind == .state
+        let protection: Data.WritingOptions = kind == .state || kind == .friends
             ? .completeFileProtectionUntilFirstUserAuthentication : .completeFileProtection
         try Data(bytes).write(to: file, options: [.atomic, protection])
         if kind != .state {
