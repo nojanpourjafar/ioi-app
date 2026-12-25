@@ -18,6 +18,7 @@ struct RecapCover: View {
     let close: () -> Void
     @State var shared: SharedFile?
     @State var exporting: Task<Void, Never>?
+    @State var written = 0.0
     @State var message: String?
 
     var body: some View {
@@ -41,7 +42,7 @@ struct RecapCover: View {
         ZStack {
             Color.base.opacity(0.6).ignoresSafeArea()
             VStack(spacing: 16) {
-                ProgressView("Preparing your video").tint(.ink)
+                ProgressView("Preparing your video", value: written).tint(.ink).frame(maxWidth: 240)
                 Button("Cancel") { exporting?.cancel() }.buttonStyle(.app(.secondary, compact: true))
             }
             .padding(24)
@@ -86,11 +87,12 @@ struct RecapCover: View {
 
     private func share(_ script: RecapScript) {
         guard exporting == nil else { return }
+        written = 0
         exporting = Task {
             defer { exporting = nil }
             var file: URL?
             do {
-                file = try await RecapExporter.video(script)
+                file = try await RecapExporter.video(script) { written = $0 }
             } catch is CancellationError {
                 return
             } catch {

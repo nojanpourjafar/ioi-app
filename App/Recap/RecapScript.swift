@@ -187,12 +187,14 @@ struct RecapScript: Sendable {
             floodY = prev.lineY
             floodInk = .accent
         }
+        // Time since the pull-back began, less a delay that Reduce Motion drops.
+        func after(pull delay: Double) -> Double { t - pull - (rm ? 0 : delay) }
         if t >= pull {
             if beats[n - 1].approached {
                 radius = 900
                 floodY = beats[n - 1].lineY
             } else {
-                radius = 900 * ease(t - pull - (rm ? 0 : 0.6), 0.45, Self.io)
+                radius = 900 * ease(after(pull: 0.3), 0.45, Self.io)
                 floodY = Self.endLineY
             }
         }
@@ -230,8 +232,28 @@ struct RecapScript: Sendable {
             }
             func x(_ hour: Double) -> Double { 196 + (hour - centre) * perHour }
 
-            if t >= pull + 0.4 && lit { // end card
-                let p = ease(t - (pull + 0.4), 0.7)
+            /// The clock and words of one beat, all of it at `fade`.
+            func words(_ beat: Beat, fade: Double = 1) {
+                let p = ease(t - (rm ? beat.start : beat.land), 0.3)
+                let shown = Self.clock(Self.mix(prev?.hour ?? lead, beat.hour,
+                                                ease(t - beat.start, beat.travel, Self.io)))
+                let rise = 14 * (1 - p)
+                if beat.approached {
+                    // The flood carries the words; the clock underneath keeps sweeping.
+                    text(shown, 96, 176, fade)
+                    if lit || rm {
+                        text("Said hello", 268, 88, p * fade) { $0.dy = rise }
+                        if !exporting { items.append(.selfie(id: beat.id, opacity: p * fade)) }
+                    }
+                } else {
+                    let top = beat.lineY > 400 ? 176.0 : 356
+                    text(shown, top, 160, (rm ? 1 : Self.ramp(t - beat.start, beat.travel)) * fade)
+                    text(beat.late ? "IOI, added late" : "IOI", top + 152, 56, p * fade) { $0.dy = rise }
+                }
+            }
+
+            if after(pull: 0.2) >= 0 && lit { // end card
+                let p = ease(after(pull: 0.2), 0.7)
                 text("IOI", 32, 28, p)
                 // 250 leaves room for "IOI" on the left.
                 caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true, maxWidth: 250)
@@ -243,9 +265,9 @@ struct RecapScript: Sendable {
                     $0.tracking = -0.03
                 }
                 let noun = a > 0 ? (a == 1 ? "approach" : "approaches") : (n == 1 ? "IOI" : "IOIs")
-                text(noun, 450, 96, ease(t - (pull + 0.6), 0.4))
+                text(noun, 450, 96, ease(after(pull: 0.4), 0.4))
                 text((a > 0 ? Self.many(n, "IOI") + " · " : "") + Self.many(n + 3 * a, "point"),
-                     556, 28, ease(t - (pull + 0.8), 0.4))
+                     556, 28, ease(after(pull: 0.6), 0.4))
             }
             if t < Self.intro { // opening
                 let o = 1 - ease(t - 1.25, 0.35)
@@ -258,11 +280,12 @@ struct RecapScript: Sendable {
             let nearness = Self.ramp((perHour - Self.wide) / (Self.near - Self.wide), 1)
             let night = Self.spread(beats)
             if t < pull {
-                line(max(0, x(0)),
-                     min(Self.width, t < 0.7 && !rm ? Self.mix(x(0), x(24), ease(t, 0.7)) : x(24)), y)
+                // Past the canvas, to reach the edges of a phone where it is scaled down.
+                line(max(-48, x(0)),
+                     min(Self.width + 48, t < 0.7 && !rm ? Self.mix(x(0), x(24), ease(t, 0.7)) : x(24)), y)
                 for hour in 0...24 {
                     let hx = x(Double(hour))
-                    if !(nearness > 0 && hx > 0 && hx < Self.width) { continue }
+                    if !(nearness > 0 && hx > -48 && hx < Self.width + 48) { continue }
                     items.append(.rect(RecapRect(x: hx, y: y + 10, width: 2, height: 8,
                                                  ink: ink, opacity: nearness * 0.5)))
                     // No label under the big mark, which would cut it in half.
@@ -288,34 +311,18 @@ struct RecapScript: Sendable {
                                                      opacity: 1 - ripple)))
                     }
                 }
-                if let cur {
-                    let p = ease(t - (rm ? cur.start : cur.land), 0.3)
-                    let shown = Self.clock(Self.mix(prev?.hour ?? lead, cur.hour,
-                                                    ease(t - cur.start, cur.travel, Self.io)))
-                    let rise = 14 * (1 - p)
-                    if cur.approached {
-                        // The flood carries the words; the clock underneath keeps sweeping.
-                        if lit || rm {
-                            text(shown, 96, 176)
-                            text("Said hello", 268, 88, p) { $0.dy = rise }
-                            if !exporting { items.append(.selfie(id: cur.id, opacity: p)) }
-                        } else {
-                            text(shown, 96, 176)
-                        }
-                    } else {
-                        let top = cur.lineY > 400 ? 176.0 : 356
-                        text(shown, top, 160, rm ? 1 : Self.ramp(t - cur.start, cur.travel))
-                        text(cur.late ? "IOI, added late" : "IOI", top + 152, 56, p) { $0.dy = rise }
-                    }
-                }
+                if let cur { words(cur) }
                 // The night so far, collecting along the bottom.
                 if landed > 0 {
                     line(24, 369, Self.nightY, 0.6)
                     for k in 0..<landed { mark(night[k], Self.nightY, 14, beats[k]) }
                 }
             } else {
+                // The last words leave as the card arrives, so the light is never empty.
+                let fade = 1 - ease(t - pull, 0.4) { $0 }
+                if let cur, fade > 0 { words(cur, fade: fade) }
                 let p = ease(t - pull, 0.7, Self.io)
-                line(max(0, x(0)), min(Self.width, x(24)), y)
+                line(max(-48, x(0)), min(Self.width + 48, x(24)), y)
                 for (cx, label) in [(24.0, "04"), (189, "16"), (355, "04")] {
                     caption(label, cx, y + 14, p, lit ? .base : .muted)
                 }

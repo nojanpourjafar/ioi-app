@@ -55,6 +55,17 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertTrue(marks(late.items).contains { $0.dotted && $0.diameter > 90 })
     }
 
+    func testTheLightIsNeverLeftWithoutWords() throws {
+        let script = try RecapDays.script(RecapDays.three)
+        for t in stride(from: script.pull, through: script.settled, by: 1.0 / 30) {
+            let lit = try XCTUnwrap(script.frame(at: t).flood).items
+            let strongest = lit.compactMap { item -> Double? in
+                if case .text(let text) = item, text.size >= 28 { text.opacity } else { nil }
+            }
+            XCTAssertGreaterThan(strongest.max() ?? 0, 0.3, "at \(t)")
+        }
+    }
+
     func testQuietDay() throws {
         let script = try RecapDays.script(RecapDays.quiet)
         XCTAssertEqual(script.total, 11, accuracy: 1e-9)

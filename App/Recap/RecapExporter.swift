@@ -21,21 +21,22 @@ enum RecapExporter {
 
     /// Renders and encodes. Cancel the surrounding task to stop; nothing is left behind.
     /// If it throws for any other reason, offer `stillImage` instead.
+    /// `progress` runs from 0 to 1 as frames are written.
     @MainActor
-    static func video(_ script: RecapScript) async throws -> URL {
+    static func video(_ script: RecapScript, progress: @MainActor (Double) -> Void = { _ in }) async throws -> URL {
         do {
-            return try await encode(script)
+            return try await encode(script, progress: progress)
         } catch where !(error is CancellationError) {
             // Leaving the app breaks the video encoder, so try once more when it is back.
             while UIApplication.shared.applicationState == .background {
                 try await Task.sleep(for: .milliseconds(200))
             }
-            return try await encode(script)
+            return try await encode(script, progress: progress)
         }
     }
 
     @MainActor
-    private static func encode(_ script: RecapScript) async throws -> URL {
+    private static func encode(_ script: RecapScript, progress: @MainActor (Double) -> Void) async throws -> URL {
         let url = try freshFile("IOI recap.mp4")
         let renderer = makeRenderer(script, at: 0)
         do {
@@ -55,6 +56,7 @@ enum RecapExporter {
                     }
                     if t >= script.settled { still = image }
                     try await movie.append(image, frame: index)
+                    progress(Double(index + 1) / Double(count))
                     await Task.yield()
                 }
                 try await movie.finish(frames: count)
