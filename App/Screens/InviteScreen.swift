@@ -157,6 +157,8 @@ struct RequestsScreen: View {
     @Environment(\.dismiss) var dismiss
     @State var person: Person?
     @State var error: String?
+    /// Requests whose answer is on its way: a second tap would be refused and look like a failure.
+    @State var busy: Set<UserID> = []
 
     var body: some View {
         Page {
@@ -177,6 +179,7 @@ struct RequestsScreen: View {
                         Button("Accept") { answer(request.id, true) }.buttonStyle(.app())
                         Button("Decline") { answer(request.id, false) }.buttonStyle(.app(.secondary))
                     }
+                    .disabled(busy.contains(request.id))
                     Rectangle().fill(Color.divider).frame(height: 1)
                 }
             }
@@ -187,10 +190,18 @@ struct RequestsScreen: View {
     }
 
     private func answer(_ user: UserID, _ accept: Bool) {
+        guard busy.insert(user).inserted else { return }
+        error = nil
         Task {
-            do { try await model.answerRequest(from: user, accept: accept) } catch {
+            do {
+                try await model.answerRequest(from: user, accept: accept)
+            } catch BackendError.rejected {
+                error = "That request can't be answered any more."
+                await model.refreshSocial()
+            } catch {
                 self.error = "That didn't go through. Try again."
             }
+            busy.remove(user)
         }
     }
 }
