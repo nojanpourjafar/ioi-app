@@ -601,7 +601,7 @@ final class AppDataTests: XCTestCase {
         phone.backend.failing = []
         phone.backend.sent = []
         try await model.report(bob, entries: [], reason: .spam)
-        XCTAssertEqual(Array(phone.backend.sent.prefix(2)), ["report bob  spam", "block bob"])
+        XCTAssertEqual(Array(phone.backend.sent.prefix(2)), ["block bob", "report bob  spam"])
         phone.backend.sent = []
         try await model.report(bob, entries: [IOIID(raw: "b1")], reason: .spam)
         XCTAssertFalse(phone.backend.sent.contains("block bob"))

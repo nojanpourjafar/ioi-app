@@ -95,6 +95,7 @@ update iois set approached = true, posted = false where owner = pg_temp.u('a');
 delete from iois where owner = pg_temp.u('a');
 delete from reactions where from_user = pg_temp.u('a');
 select lives_ok($$ insert into reactions (owner, day, kind) select owner, day, 'respect' from iois where owner = pg_temp.u('a') $$, 'friend: reacts');
+select throws_ok($$ insert into reactions (owner, day, kind) values (pg_temp.u('a'), 99999, 'fire') $$, '42501', null, 'no reactions to days far ahead');
 select throws_ok($$ update reactions set kind = 'heart' where from_user = pg_temp.u('b') $$, '23514', null, 'unknown reaction');
 select throws_ok($$ insert into reactions (owner, day, from_user, kind) values (pg_temp.u('a'), 1, pg_temp.u('a'), 'clap') $$, '42501', null, 'friend: cannot react as someone else');
 select throws_ok($$ insert into iois (id, owner, occurred_at, logged_at, utc_offset) values (gen_random_uuid(), pg_temp.u('a'), 100000, 100000, 0) $$, '42501', null, 'forged owner is rejected');

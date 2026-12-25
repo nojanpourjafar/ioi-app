@@ -182,7 +182,7 @@ public actor FakeServer {
             0x09...0x0D, 0x20...0x20, 0x85...0x85, 0xA0...0xA0, 0xAD...0xAD, 0x34F...0x34F, 0x61C...0x61C,
             0x115F...0x1160, 0x1680...0x1680, 0x17B4...0x17B5, 0x180E...0x180E, 0x2000...0x200F,
             0x2028...0x2029, 0x202F...0x202F, 0x205F...0x206F, 0x2800...0x2800, 0x3000...0x3000,
-            0x3164...0x3164, 0xFE00...0xFE0F, 0xFFA0...0xFFA0,
+            0x3164...0x3164, 0xFE00...0xFE0F, 0xFFA0...0xFFA0, 0xE0000...0xE0FFF,
         ]
         func within(_ ranges: [ClosedRange<UInt32>], _ scalar: Unicode.Scalar) -> Bool {
             ranges.contains { $0.contains(scalar.value) }
@@ -355,7 +355,7 @@ public actor FakeServer {
         try check(me)
         let key = ReactionKey(owner: owner, day: day, from: me)
         if let reaction {
-            guard canRead(me, owner) else { throw BackendError.rejected }
+            guard canRead(me, owner), day <= Self.floorDay(now()) + 1 else { throw BackendError.rejected }
             reactionRows[key] = reaction
         } else if canRead(me, owner) {
             reactionRows[key] = nil

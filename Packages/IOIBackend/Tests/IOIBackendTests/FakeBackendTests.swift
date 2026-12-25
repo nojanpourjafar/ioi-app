@@ -331,6 +331,8 @@ final class FakeBackendTests: XCTestCase {
         let (a, aID) = try await world.user("Ana")
         let (b, bID) = try await world.user("Ben")
         try await befriend(a, b, bID)
+        let ahead = await failure { try await b.react(owner: aID, day: today + 2, with: .fire) }
+        XCTAssertEqual(ahead, .rejected)
         try await b.react(owner: aID, day: today, with: .fire)
         try await b.react(owner: aID, day: today, with: .clap)
         let seen = try await a.reactions(fromDay: today)

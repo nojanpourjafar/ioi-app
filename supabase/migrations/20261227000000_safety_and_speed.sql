@@ -78,7 +78,7 @@ $$;
 alter table public.profiles add constraint profiles_name_visible check (
   name !~ '[\u200B\u202A-\u202E\u2060-\u2069\uFEFF]'
   and regexp_replace(name,
-    '[\s\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028\u2029\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0]',
+    '[\s\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180E\u2000-\u200F\u2028\u2029\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFFA0\U000E0000-\U000E0FFF]',
     '', 'g') <> ''
 ) not valid;
 
@@ -114,9 +114,12 @@ alter policy remove on public.blocks using (blocker = (select auth.uid()));
 
 alter policy add on public.reports with check (reporter = (select auth.uid()));
 
+-- A friend further east can already be on tomorrow. Later days would only fill the owner's download.
 alter policy add on public.reactions
-  with check (from_user = (select auth.uid()) and owner in (select private.readable_ids()));
+  with check (from_user = (select auth.uid()) and owner in (select private.readable_ids())
+    and day <= (select floor(extract(epoch from now()) / 86400)::int + 1));
 alter policy edit on public.reactions
   using (from_user = (select auth.uid()))
-  with check (from_user = (select auth.uid()) and owner in (select private.readable_ids()));
+  with check (from_user = (select auth.uid()) and owner in (select private.readable_ids())
+    and day <= (select floor(extract(epoch from now()) / 86400)::int + 1));
 alter policy remove on public.reactions using (from_user = (select auth.uid()));

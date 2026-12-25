@@ -542,13 +542,13 @@ final class AppModel {
 
     func removeFriend(_ user: UserID) async throws {
         try await backend.removeFriend(user)
-        hide(user, friendship: true)
+        hide(user)
         await refreshSocial()
     }
 
     func block(_ user: UserID) async throws {
         try await backend.block(user)
-        hide(user, friendship: true)
+        hide(user)
         await refreshSocial()
     }
 
@@ -559,14 +559,14 @@ final class AppModel {
         await refreshSocial()
     }
 
-    /// Reports a recap's entries, or with none the person, who is then blocked too. Each is hidden once the
+    /// Reports a recap's entries, or with none blocks and reports the person. Each is hidden once the
     /// server has it; after a failure, calling again with the same entries is safe.
     func report(_ user: UserID, entries: [IOIID], reason: ReportReason) async throws {
         if entries.isEmpty {
-            try await backend.report(user, entry: nil, reason: reason)
-            hide(user, friendship: false)
+            // Blocked first: a refused report must not leave them connected.
             try await backend.block(user)
-            hide(user, friendship: true)
+            hide(user)
+            try await backend.report(user, entry: nil, reason: reason)
         }
         for entry in entries {
             try await backend.report(user, entry: entry, reason: reason)
@@ -587,12 +587,12 @@ final class AppModel {
         }
     }
 
-    private func hide(_ user: UserID, friendship: Bool) {
+    private func hide(_ user: UserID) {
         socialVersion += 1
         requests.removeAll { $0.id == user }
         change {
             $0.social.hide(user)
-            if friendship { $0.social.friends.removeAll { $0.id == user } }
+            $0.social.friends.removeAll { $0.id == user }
         }
     }
 

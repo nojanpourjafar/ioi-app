@@ -27,7 +27,7 @@ select is((select encrypted_password::text from auth.users where id = pg_temp.u(
 select pg_temp.login('1');
 select throws_ok(format('select public.create_profile(%L, ''2000-01-01'')', n), '23514', null,
   'refused name ' || to_json(n)::text)
-from unnest(array[U&'\200B', U&'a\200Bb', U&'\202Eana', U&'\2066Ana', U&'\FEFFAna', U&'\200D\200D', U&'\3164']) n;
+from unnest(array[U&'\200B', U&'a\200Bb', U&'\202Eana', U&'\2066Ana', U&'\FEFFAna', U&'\200D\200D', U&'\3164', U&'\+0E0041']) n;
 
 -- emoji joined with U+200D, Persian with U+200C, a variation selector, ordinary non-Latin
 select lives_ok($$ select create_profile(U&'\+01F468\200D\+01F469\200D\+01F467', '2000-01-01') $$, 'joined emoji');
