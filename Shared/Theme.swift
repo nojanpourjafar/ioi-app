@@ -150,6 +150,9 @@ struct DayLine: View {
     var axis = false
     /// Who or when, spoken first: "Today".
     var label = "Today"
+    /// The time of a mark that has just been made: drawn twice the size, with a ripple as it lands.
+    var highlight: Int? = nil
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
         VStack(spacing: 4) {
@@ -161,14 +164,17 @@ struct DayLine: View {
                 // By time, so a mark that is added or removed is the only one that moves.
                 ForEach(marks.onePerTime, id: \.time) { mark in
                     let x = 8 + mark.fraction * (geometry.size.width - 16)
-                    DayMarkShape(approached: mark.approached, late: mark.late)
+                    if mark.time == highlight && !reduceMotion {
+                        Ripple().position(x: x, y: middle)
+                    }
+                    DayMarkShape(approached: mark.approached, late: mark.late, size: mark.time == highlight ? 32 : 16)
                         .position(x: x, y: middle)
                         // Lands from larger, around its own spot. Only seen inside an animation.
                         .transition(.scale(scale: 2.5, anchor: UnitPoint(x: x / max(geometry.size.width, 1), y: 0.5))
                             .combined(with: .opacity))
                 }
             }
-            .frame(height: 24)
+            .frame(height: highlight == nil ? 24 : 40)
             if axis {
                 HStack {
                     Text("04")
@@ -183,6 +189,8 @@ struct DayLine: View {
         }
         // The audit wants 44 pt of anything VoiceOver can land on.
         .frame(minHeight: 44)
+        // Without it VoiceOver's box is only as tall as the marks.
+        .contentShape(.accessibility, Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
     }
@@ -194,6 +202,19 @@ struct DayLine: View {
         }
         let summary = "\(label): \(counted(marks.count, "IOI")), \(counted(approaches, "approach", "approaches"))."
         return times.isEmpty ? summary : "\(summary) \(times.joined(separator: ", "))."
+    }
+}
+
+/// One ring that spreads and fades, as a mark landing in the recap does.
+private struct Ripple: View {
+    @State private var spread = false
+
+    var body: some View {
+        Circle().strokeBorder(Color.ink, lineWidth: 1)
+            .frame(width: 32, height: 32)
+            .scaleEffect(spread ? 2.4 : 1)
+            .opacity(spread ? 0 : 1)
+            .onAppear { withAnimation(.easeOut(duration: 0.7)) { spread = true } }
     }
 }
 

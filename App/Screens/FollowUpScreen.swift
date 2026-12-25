@@ -13,6 +13,8 @@ struct FollowUpScreen: View {
     let close: () -> Void
     @State var step: Step?
     @State var erasing: (() -> Void)?
+    /// Too short for the time, the line, the question and three answers.
+    @State var short = false
 
     init(id: IOIID, start: Step, close: @escaping () -> Void) {
         self.id = id
@@ -36,6 +38,7 @@ struct FollowUpScreen: View {
                 .transition(.push(from: .trailing))
             }
             .motion(step)
+            .onGeometryChange(for: Bool.self) { $0.size.height < 715 } action: { short = $0 }
             .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
             .confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible,
                                 presenting: erasing) { erase in
@@ -62,8 +65,8 @@ struct FollowUpScreen: View {
 
     /// The moment being asked about at the top, the question beside its answers.
     @ViewBuilder private func moment(_ entry: Entry, _ count: Int) -> some View {
-        // At accessibility sizes the question and answers need the whole screen.
-        if textSize.isAccessibilitySize {
+        // At accessibility sizes and on small phones the question and answers need the room.
+        if textSize.isAccessibilitySize || short {
             progress(entry, count)
         } else {
             Progress(entry: entry, count: count, close: close, timed: false)
@@ -84,7 +87,7 @@ struct FollowUpScreen: View {
         Page {
             moment(entry, 1)
         } footer: {
-            question("Did you approach?", "An approach is worth 3 points, however it goes.")
+            question("Did you approach?", "An approach adds 3 points, however it goes.")
             Button("Yes, I did") {
                 model.answer(id, approached: .yes)
                 step = .gotContact
@@ -177,57 +180,76 @@ private struct EntryMoment: View {
     }
 }
 
-/// The mark lands as a ring; an approach fills it orange and the points count up.
+/// The mark drops onto the day as a ring; an approach fills it orange while the points count up.
 private struct DoneStep: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     let entry: Entry
     let close: () -> Void
-    /// 0 before anything has moved, then the points shown.
-    @State private var shown = 0
+    @State private var landed = false
+    @State private var shown = 1
 
     private var total: Int { points(iois: 1, approaches: entry.approached == .yes ? 1 : 0) }
 
     var body: some View {
-        let count = reduceMotion ? total : shown
-        let filled = entry.approached == .yes && count > 1
+        // A failed save is shown as it is, with nothing to celebrate.
+        let still = reduceMotion || model.sync.saveFailed
+        let count = still ? total : shown
         let day = model.day(of: entry)
-        let marks: [DayMark] = model.entries
-            .filter { model.day(of: $0) == day && (count > 0 || $0.id != entry.id) }
-            .map {
-                $0.id == entry.id && !filled
-                    ? DayMark(occurredAt: $0.occurredAt, utcOffset: $0.utcOffset, approached: false, late: isLate($0))
-                    : $0.mark
-            }
         Page(centred: true) {
-            HStack(spacing: 16) {
-                DayMarkShape(approached: filled, late: isLate(entry), size: 32)
-                HStack(alignment: .lastTextBaseline, spacing: 8) {
-                    Text("+\(max(count, 1))").figure(.number)
-                        .contentTransition(.numericText(value: Double(count)))
-                    Text(total == 1 ? "point" : "points").font(.title)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(counted(total, "point"))
+            score(count)
+            DayLine(marks: marks(day, filled: entry.approached == .yes && count > 1, landed: landed || still),
+                    axis: true, label: dayName(day, today: model.today), highlight: entry.mark.time)
+                .padding(.vertical, 24)
             Heading("On your line", font: .title)
             Muted(entry.approached == .yes ? "1 IOI, 1 approach." : "1 IOI.")
             if model.sync.saveFailed {
                 Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
             }
-            DayLine(marks: marks, axis: true, label: dayName(day, today: model.today))
-                .padding(.vertical, 16)
         } footer: {
             Button("Done", action: close).buttonStyle(.app())
         }
-        .task {
-            guard !reduceMotion else { return }
-            var wait = 0.2
-            for value in 1...total {
-                do { try await Task.sleep(for: .seconds(wait)) } catch { return }
-                withAnimation(.quick) { shown = value }
-                wait = 0.07
+        .task { await land() }
+        // The same weights as a mark landing in the recap.
+        .sensoryFeedback(trigger: landed) { [failed = model.sync.saveFailed, approached = entry.approached == .yes] _, _ in
+            failed ? nil : .impact(weight: approached ? .medium : .light)
+        }
+    }
+
+    private func score(_ count: Int) -> some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
+        return layout {
+            Text("+\(count)").figure(.hero)
+                .foregroundStyle(entry.approached == .yes ? Color.flare : Color.ink)
+                .contentTransition(.numericText(value: Double(count)))
+            Text(total == 1 ? "point" : "points").font(.title)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(counted(total, "point"))
+    }
+
+    /// The day's marks: this one is absent until it lands, and a ring until the points pass 1.
+    private func marks(_ day: Int, filled: Bool, landed: Bool) -> [DayMark] {
+        model.entries
+            .filter { model.day(of: $0) == day && (landed || $0.id != entry.id) }
+            .map {
+                $0.id == entry.id && !filled
+                    ? DayMark(occurredAt: $0.occurredAt, utcOffset: $0.utcOffset, approached: false, late: isLate($0))
+                    : $0.mark
             }
+    }
+
+    /// Once the screen is in: the mark drops, then the points climb to the total.
+    private func land() async {
+        do { try await Task.sleep(for: .seconds(0.3)) } catch { return }
+        withAnimation(reduceMotion ? nil : .quick) { landed = true }
+        guard !reduceMotion && total > 1 else { return }
+        for value in 2...total {
+            do { try await Task.sleep(for: .seconds(value == 2 ? 0.3 : 0.08)) } catch { return }
+            withAnimation(.quick) { shown = value }
         }
     }
 }
@@ -263,7 +285,7 @@ private struct ContactStep: View {
             .onTapGesture { typing = true }
             ErrorText(text: error)
             Notice(title: "Stays on this iPhone",
-                   detail: "Never uploaded. Not in your recap, feed or the leaderboard. Delete it any time.")
+                   detail: "Never uploaded, and never in your recap, Friends or the Board. Delete it any time.")
         } footer: {
             Button("Save on this iPhone", action: save).buttonStyle(.app())
             Button("Skip", action: next).buttonStyle(.app(.secondary))
@@ -327,6 +349,9 @@ private struct SelfieStep: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .accessibilityElement()
                 .accessibilityLabel("Front camera preview")
+                // A share of the screen, so both buttons stay on a small phone.
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.38 }
+                .frame(maxWidth: .infinity)
             ErrorText(text: failed ? "That selfie didn't save. Try again." : nil)
         } footer: {
             Button("Take selfie") {
@@ -348,8 +373,8 @@ private struct SelfieStep: View {
             progress
             Heading(state == .denied ? "Camera is off" : "Camera isn't available")
             Muted(state == .denied
-                  ? "Allow camera access in Settings to add a selfie. Your IOI is saved either way."
-                  : "The front camera isn't available. Your IOI is saved either way.")
+                  ? "Allow camera access in Settings to add a selfie. Your entry is saved either way."
+                  : "The front camera isn't available. Your entry is saved either way.")
         } footer: {
             if state == .denied {
                 Button("Open Settings") {
