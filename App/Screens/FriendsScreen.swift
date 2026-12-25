@@ -129,7 +129,7 @@ struct FriendsScreen: View {
                 // Told apart from the same person's row in the friend list.
                 .accessibilityIdentifier("recapMore")
             }
-            HStack(alignment: .lastTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("\(recap.entries.count)").figure(.head, tabular: false)
                 VStack(alignment: .leading) {
                     Text(recap.entries.count == 1 ? "IOI" : "IOIs")
