@@ -2,6 +2,7 @@ import Foundation
 import IOIBackend
 import IOICore
 import IOIWire
+import Observation
 import UIKit
 import UserNotifications
 import WatchConnectivity
@@ -72,6 +73,19 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+        MainActor.assumeIsolated { followAccount() }
+    }
+
+    /// Signing in finishes after `tellWatch` has run, so the watch is told again when the account changes.
+    @MainActor private func followAccount() {
+        let before = model?.account
+        withObservationTracking { _ = model?.account } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if self.model?.account != before { self.model?.tellWatch() }
+                self.followAccount()
+            }
+        }
     }
 
     /// UIKit posts these on the main thread.
@@ -90,6 +104,12 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         // So the watch can tell which of its marks are still there.
         if let times = MainActor.assumeIsolated({ model?.todayEntries.map(\.occurredAt) }) { context["times"] = times }
         context["under14"] = MainActor.assumeIsolated { model?.isUnderFourteen == true }
+        // The watch logs only for someone. Unsaid while that isn't known: it keeps what it last heard.
+        switch MainActor.assumeIsolated({ model?.account }) {
+        case .ready: context["signedIn"] = true
+        case .signedOut, .needsProfile: context["signedIn"] = false
+        case .loading, nil: break
+        }
         try? WCSession.default.updateApplicationContext(context)
     }
 
