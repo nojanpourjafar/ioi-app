@@ -12,6 +12,11 @@ struct TodayScreen: View {
     @State var lastLog: ContinuousClock.Instant?
 
     var body: some View {
+        // Nothing else says that 04:00 has passed while Today is on screen.
+        TimelineView(.everyMinute) { _ in page }
+    }
+
+    @ViewBuilder private var page: some View {
         let today = model.todayEntries
         // Unfinished entries from before 04:00 stay reachable here.
         let day = model.today
