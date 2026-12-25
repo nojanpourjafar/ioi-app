@@ -45,7 +45,7 @@ Row dividers #232A2E are decoration only. Watch background is pure black.
 1. Onboarding: intro → birth date, neutral (under 14: stop; iOS Declared Age Range wins if shared) → consent, unticked → email → code → display name (+ heart-rate opt-in where that feature is enabled).
 2. Watch tap → saved (+1) → one phone notification → Approached? → (yes) contact? → (yes) Instagram/number → selfie → done.
 3. Every step has Skip, styled as a full button. Unfinished entries show **Finish** on Today.
-4. Today → Recap → **Post to friends** or Share. Friends → react → Board.
+4. Today → Recap → **Post to friends** or Share (Share alone with no friends to post to). From Monday to Wednesday, an empty Today can offer last week instead of yesterday. Friends → react → Board.
 Tabs: Today, Friends, Board, You.
 
 ## Components
@@ -76,7 +76,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Why it looks like this.** The night is one camera move along the day line: wide, push in, travel mark to mark, pull back. An IOI is a quiet ring in the dark. An approach floods the frame orange and says "Said hello". The end is a poster: orange when there was an approach, off-white when there was not. Both are full-strength; a day without approaches never shows a zero or mentions approaches.
 
 **Rules**
-- `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function.
+- `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function. Only the export has a line saying what IOI is, on its end card.
 - Canvas 393 x 699 points (9:16). In the app, scale to width, place it 44 pt down, and run the background and flood to all screen edges. Export scales the canvas to 1080 x 1920, with the tune.
 - While playing: nothing on screen but the frame. Tap skips to the end card; swipe down or the VoiceOver escape closes. Post to friends, Replay, Share and Close fade in 0.4 s after the end card settles (0.25 s), bottom inset 32; on a lit card the primary is base fill, the others base outline.
 - Own selfie: in-app player only, 120 x 150 at (136, 352), with the approach words. **Export and posted recap carry no selfie, contact or heart-rate mark.** Still image = last frame.

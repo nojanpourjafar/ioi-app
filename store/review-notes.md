@@ -19,7 +19,7 @@ Logging:
 Features:
 - Follow-up: did you approach, an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types for themselves and an optional selfie of the user. Contact and selfie never leave the iPhone.
 - Recap: the day as a short animation with a tune made in the app (silent switch respected). Save or share as video. No selfie or contact in the file. A past day with nothing shows a quiet card.
-- Friends tab: "Play last week" replays my week, with friends' posted days. The shared video has only my own.
+- Friends tab, and Today from Monday to Wednesday: "Play last week" replays my week, with friends' posted days. The shared video has only my own.
 - Board: weekly and all-time points among accepted friends.
 - Weekly card: tap a friend's name. Both get one small kind thing to do, from a fixed list in the app. Either can tick it, and a friend's tick shows only once both have. Skipping it costs nothing and nobody is told.
 - Brave weeks, under You.
