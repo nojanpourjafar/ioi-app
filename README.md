@@ -1,37 +1,33 @@
-# Said Hello
+# Eyes Met
 
-Said Hello is an iPhone and Apple Watch app for logging indicators of interest (IOIs): the glance across the room, the smile you weren't sure about. You tap your watch when it happens, and at the end of the day the app plays it all back.
+You know when someone looks at you for a second too long? This app is for that.
+
+Tap your Apple Watch when it happens. Later your iPhone asks if you went and said hi. At night it plays your whole day back like a tiny movie, and your friends can see who actually had the nerve.
 
 ![Five iPhone screens: today's count, the approach question, the recap, the friends feed and the leaderboard](docs/images/iphone.png)
 
-I built it around one question: did you go say hello? An IOI is worth 1 point and an approach is worth 3 more, however it goes.
+It started as a dumb idea and then we kept building it. It isn't on the App Store yet. Everything runs on fake data for now, so go ahead and break it.
 
-It's a work in progress and not on the App Store yet. Right now it runs on demo data with made up friends, so you can try it without an account or a server.
+## The whole thing in 30 seconds
 
-## How it works
+<img src="docs/images/watch.png" alt="Two Apple Watch screens: the log button and the logged confirmation with Undo" width="320" align="right">
 
-<img src="docs/images/watch.png" alt="Two Apple Watch screens: the Log IOI button and the logged confirmation with Undo" width="320" align="right">
+- **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
+- **Own up to it.** Did you say hi? Did you get their number? A no is fine, most of them are.
+- **Watch your day.** A short recap you can post to friends or save as a video.
+- **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
 
-1. **Log it.** One tap on the watch or phone. You get 10 seconds to undo.
-2. **Finish it later.** The phone asks if you approached, if you got a contact, and if you want a selfie for the recap. You can skip any of it.
-3. **Watch your day.** Your entries turn into a short animated recap that you can post to friends or export as a vertical video.
-4. **Compare weeks.** The leaderboard shows IOIs and approaches for you and your friends, and resets every Monday.
+Getting turned down is worth the same points as getting a number. That's kind of the point.
 
-If the watch can't reach your phone, it keeps the entry and sends it again until the phone confirms it's saved.
+## What we won't do
 
-## What stays on your phone
+- **Upload their number.** Contacts and selfies stay on your phone. A script checks our code for this, because we don't trust ourselves either.
+- **Show your friends everything.** They see your name, your score and how many you had each day. They only see the times if you post that day.
+- **Mix teens and adults.** It's 14 and up, and the two groups can't add each other. That goes by the birth date you enter, so don't lie about it.
 
-Instagram handles, phone numbers and selfies never get uploaded. Your selfies play in your own recap on your phone, but they're left out of the exported video and the version your friends see. Contacts never show up in a recap at all.
+## Run it
 
-The types that hold contacts live in a separate module that the server code isn't allowed to import, and a script checks that on every push that touches the app.
-
-Friends always see your name, counts and score. They only see the times of a day if you post it.
-
-The app is for ages 14 and up. Teens and adults can't add each other, and the database enforces that using the birth date each person enters.
-
-## Try it
-
-You need a Mac with Xcode 26.6 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh).
 
 ```sh
 brew install xcodegen
@@ -41,14 +37,14 @@ xcodegen generate
 open IOI.xcodeproj
 ```
 
-Pick the `IOIApp` scheme and an iPhone simulator, then run. There are two ways in:
+Pick the `IOIApp` scheme, pick an iPhone simulator, hit run. Then either:
 
-- **Start fresh:** tap "Set up Said Hello" and use any made up email. The demo shows you the code on screen.
-- **See a full week:** tap "I have an account" and sign in with `alex@example.com` and the code `123456`.
+- tap **Set up Eyes Met** and make up an email. The demo shows you the code.
+- tap **I have an account** and use `alex@example.com` with the code `123456` to skip to an account with a week of history and some fake friends.
 
-To put it on your own iPhone and Apple Watch, follow [the device guide](docs/device-testing.md). It covers which Xcode you need, signing and what to test.
+Want it on your real phone and watch? [Here's how](docs/device-testing.md). We haven't tried it on real ones yet, so you might be first.
 
-## Tests
+## Test it
 
 ```sh
 xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,name=iPhone 17"
@@ -56,23 +52,25 @@ swift test --package-path Packages/IOICore
 bash scripts/check-privacy.sh
 ```
 
-The first command taps through the app the way a person would, from sign up to deleting the account. GitHub Actions also tests the watch app, the packages and the database, and saves screenshots of the phone and watch screens from each run.
+The first one taps through the app like a person would. It takes a while, go get a snack.
 
-## Where things are
+## Where stuff lives
 
 | Folder | What's in it |
 |---|---|
-| `App` | The iPhone app: screens, storage and the recap |
-| `Watch`, `WatchWidget` | The watch app and its watch face shortcut |
-| `Packages/IOICore` | Entries, scoring and day rules, with no Apple frameworks |
-| `Packages/IOIBackend` | The demo server and the Supabase client |
-| `Packages/SpikeDetector` | Finds heart rate jumps while you're standing still |
-| `supabase` | Tables, access rules and their tests |
-| `design` | Mockups, icon and style notes |
+| `App` | The iPhone app |
+| `Watch`, `WatchWidget` | The watch app and its watch face button |
+| `Packages/IOICore` | Points, days and streaks |
+| `Packages/IOIBackend` | The fake server, and the real one for later |
+| `Packages/SpikeDetector` | Notices when your heart jumps |
+| `supabase` | The database and who's allowed to see what |
+| `design` | Mockups and the icon |
 
-## What's left
+## What's not done
 
-- **Live server:** sign up is written for Supabase but nothing is hosted yet. Set `SERVER_URL` and `SERVER_KEY` (the publishable key, never a secret one) in `project.yml` to a project with the migrations in `supabase` applied. Leave them empty for demo data.
-- **Real devices:** the app has only run in simulators so far, not on an iPhone or Apple Watch.
-- **Heart rate prompt:** "did you just catch an IOI?" is only in the `Development` build and hasn't been tuned on a real wrist.
-- **Policies:** the drafts in `store` haven't been reviewed by a lawyer.
+- **There's no server.** Sign up works, but only on fake data. [Here's how to hook up a real one](supabase/README.md).
+- **It's never been on a real wrist.** Simulators only so far.
+- **The heart rate thing is a guess.** If your heart jumps while you're standing still, a test build asks if you just caught one. We tuned it on made up numbers.
+- **No lawyer has read our policies.** We'll get to it before launch.
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md), it's short.
