@@ -3,6 +3,7 @@ import CoreMotion
 import Foundation
 import HealthKit
 import SpikeDetector
+import WatchKit
 
 /// Feeds live heart rate and motion while a workout session keeps the app running. Nothing is saved.
 @MainActor
@@ -18,14 +19,44 @@ final class HeartSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuild
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
 
+    private static var recovery: Task<Void, Never>?
+
+    /// A session left running by a crash is ended and thrown away: what was heard before the crash is gone.
+    static func discardOrphan() {
+        recovery = Task {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                let store = HKHealthStore()
+                store.recoverActiveWorkoutSession { session, _ in
+                    withExtendedLifetime(store) {
+                        session?.end()
+                        session?.associatedWorkoutBuilder().discardWorkout()
+                    }
+                    done.resume()
+                }
+            }
+        }
+    }
+
     func start() async throws {
+        #if DEBUG
+        if Self.isFake { return }
+        #endif
+        // Or the new session could be the one recovered and ended.
+        await Self.recovery?.value
         try await store.requestAuthorization(toShare: [HKObjectType.workoutType()],
                                              read: [HKQuantityType(.heartRate)])
         // Read access is never disclosed; a refused read just delivers no samples.
         guard store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
             throw Failure.healthDenied
         }
-        guard CMMotionActivityManager.authorizationStatus() != .denied else { throw Failure.motionDenied }
+        // Ask now: without motion nothing ever prompts, and a later refusal would go unnoticed.
+        if CMMotionActivityManager.authorizationStatus() == .notDetermined {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                activity.queryActivityStarting(from: Date(), to: Date(), to: .main) { _, _ in done.resume() }
+            }
+        }
+        let motionAccess = CMMotionActivityManager.authorizationStatus()
+        guard motionAccess != .denied, motionAccess != .restricted else { throw Failure.motionDenied }
 
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .other
@@ -44,6 +75,8 @@ final class HeartSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuild
             stop()
             throw error
         }
+        // The system may have ended it meanwhile; don't leave motion updates running.
+        guard self.session === session else { return }
         activity.startActivityUpdates(to: .main) { [weak self] update in
             guard let update else { return }
             let state: MotionState = update.walking || update.running || update.cycling || update.automotive
@@ -94,5 +127,22 @@ final class HeartSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuild
         }
     }
 }
-// shortcut: a session orphaned by a crash is not recovered; add recoverActiveWorkoutSession if crashes show up.
+
+/// watchOS calls this when the app is relaunched after crashing during a workout session.
+final class WorkoutRecovery: NSObject, WKApplicationDelegate {
+    func handleActiveWorkoutRecovery() {
+        HeartSession.discardOrphan()
+    }
+}
+
+#if DEBUG
+extension HeartSession {
+    /// UI tests have no sensors: no HealthKit or motion, a fixed series instead.
+    static let isFake = ProcessInfo.processInfo.arguments.contains("-fakeHeart")
+
+    func replay(until now: Double) {
+        for sample in HeartRules.testSeries(until: now) { onSample?(sample.bpm, sample.at, .stationary) }
+    }
+}
+#endif
 #endif

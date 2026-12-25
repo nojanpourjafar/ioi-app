@@ -50,6 +50,10 @@ final class WatchModel {
             // 2026-12-24 21:14 UTC.
             let fixed = 1_798_146_840
             clock = { fixed }
+            #if HEART_CATCH
+            // Heart samples and the session timer run on the real clock.
+            if HeartSession.isFake { clock = { Int(Date().timeIntervalSince1970) } }
+            #endif
             offset = { _ in 0 }
             slowdown = 10
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
@@ -107,7 +111,7 @@ final class WatchModel {
             show(.notice("That's plenty for today"), for: 2)
         case .notSaved:
             WKInterfaceDevice.current().play(.failure)
-            show(.failed(title: "Not saved", detail: "Watch storage is full. Nothing was logged.",
+            show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space on your watch, then try again.",
                          retry: .log(at: at, source: source)))
         }
     }
@@ -149,7 +153,10 @@ final class WatchModel {
         let session = HeartSession()
         heartSession = session
         heartNotice = nil
-        session.onEnded = { [weak self] in self?.endSession() }
+        session.onEnded = { [weak self] in
+            self?.endSession()
+            self?.heartNotice = "The system ended the session."
+        }
         session.onSample = { [weak self] bpm, at, motion in
             guard let self, heart?.ingest(bpm: bpm, at: at, motion: motion,
                                           now: Date().timeIntervalSince1970) == true else { return }
@@ -174,6 +181,9 @@ final class WatchModel {
             // The system may have ended it while it was starting.
             guard heartSession === session else { return }
             heart = HeartRules(startedAt: Date().timeIntervalSince1970)
+            #if DEBUG
+            if HeartSession.isFake { session.replay(until: Date().timeIntervalSince1970) }
+            #endif
             ticking = Task {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(1))

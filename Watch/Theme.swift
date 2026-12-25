@@ -20,12 +20,31 @@ struct LogButtonStyle: ButtonStyle {
     var minHeight: CGFloat = 56
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.display(28, relativeTo: .title2))
-            .foregroundStyle(Theme.base)
-            .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity)
-            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 32))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+        Face(configuration: configuration, minHeight: minHeight)
+    }
+
+    private struct Face: View {
+        let configuration: ButtonStyleConfiguration
+        let minHeight: CGFloat
+        @Environment(\.isLuminanceReduced) private var dimmed
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 32)
+            configuration.label
+                .font(Theme.display(28, relativeTo: .title2))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(dimmed ? Theme.accent : Theme.base)
+                .frame(maxWidth: .infinity, minHeight: minHeight, maxHeight: .infinity)
+                // Always On: an outline in place of the large bright fill.
+                .background {
+                    if dimmed {
+                        shape.strokeBorder(Theme.accent, lineWidth: 2)
+                    } else {
+                        shape.fill(Theme.accent)
+                    }
+                }
+                .opacity(configuration.isPressed ? 0.7 : 1)
+        }
     }
 }
 
@@ -34,6 +53,8 @@ struct LineButtonStyle: ButtonStyle {
         configuration.label
             .font(.body.bold())
             .foregroundStyle(Theme.ink)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, minHeight: 44)
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
             .contentShape(Rectangle())

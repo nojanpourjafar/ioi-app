@@ -1,12 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-/// A watch face shortcut into the app. It shows no counts or entries, and tapping it only opens the app.
+/// A watch face shortcut into the app. It shows no counts or entries, and tapping it opens the app on its home screen.
 @main
 struct LogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Log", provider: Provider()) { _ in
             LogWidgetView()
+                // The app goes home on any URL, so a leftover notice or error can't hide the Log button.
+                .widgetURL(URL(string: "saidhello://home"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Log an IOI")
@@ -59,6 +61,8 @@ private struct LogWidgetView: View {
             .accessibilityLabel(spoken)
         case .accessoryCorner:
             Ring()
+                // A bare shape isn't an accessibility element, so the label alone would be dropped.
+                .accessibilityElement()
                 .widgetLabel("Log an IOI")
                 .accessibilityLabel(spoken)
         default:

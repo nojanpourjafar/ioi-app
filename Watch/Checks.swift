@@ -132,6 +132,12 @@ struct Checks {
         copy.dismiss()
         check(copy.confirm(now: at + 1) == nil, "dismissed leaves nothing")
         check(!rules.isOver(now: 5399) && rules.isOver(now: 5400), "ends at 90 min")
+
+        var replay = HeartRules(startedAt: 1000)
+        let asked = HeartRules.testSeries(until: 1000).filter {
+            replay.ingest(bpm: $0.bpm, at: $0.at, motion: .stationary, now: 1000)
+        }
+        check(asked.count == 1 && replay.confirm(now: 1000) == asked.first?.at, "UI test series prompts once")
     }
 }
 #endif

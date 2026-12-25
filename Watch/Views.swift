@@ -39,10 +39,11 @@ struct RootView: View {
         case let .failed(title, detail, retry):
             ScrollView {
                 Text(title).font(Theme.display(28, relativeTo: .title2)).foregroundStyle(Theme.danger)
-                Text(detail).font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                Text(detail).font(.footnote).foregroundStyle(Theme.muted)
                 Button("Try again") { model.retry(retry) }.buttonStyle(LineButtonStyle())
                 Button("Close", action: model.home).buttonStyle(LineButtonStyle())
             }
+            .multilineTextAlignment(.center)
         }
     }
 }
@@ -55,11 +56,19 @@ private struct HomeView: View {
         if let heart = model.heart {
             session(since: Date(timeIntervalSince1970: heart.startedAt))
         } else {
-            home
+            fittedHome
         }
         #else
-        home
+        fittedHome
         #endif
+    }
+
+    // Large text or a heart-rate notice can outgrow the screen; scroll only then.
+    private var fittedHome: some View {
+        ViewThatFits(in: .vertical) {
+            home
+            ScrollView { home }
+        }
     }
 
     private var home: some View {
@@ -82,7 +91,7 @@ private struct HomeView: View {
                 Text(notice).font(.footnote).foregroundStyle(Theme.muted)
             }
             #endif
-            Button("Log IOI") { model.record() }
+            Button("Log an IOI") { model.record() }
                 .buttonStyle(LogButtonStyle())
                 .accessibilityIdentifier("log")
             #if HEART_CATCH
@@ -95,16 +104,26 @@ private struct HomeView: View {
     private func session(since start: Date) -> some View {
         ScrollView {
             VStack(spacing: 4) {
-                Text("● Session").font(.footnote).foregroundStyle(Theme.accent)
+                Text("● Session").font(.footnote).foregroundStyle(Theme.accent).accessibilityLabel("Session")
                 Text(start, style: .timer)
                     .font(Theme.display(64, relativeTo: .largeTitle))
                     .monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 Text("Heart-rate catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
-                Button("Log IOI") { model.record() }.buttonStyle(LogButtonStyle(minHeight: 48))
-                Button("End session", action: model.endSession).font(.footnote).buttonStyle(.plain)
-                    .frame(minHeight: 44)
+                Button("Log an IOI") { model.record() }.buttonStyle(LogButtonStyle(minHeight: 48))
+                // The frame is inside the label so that all 44 points take the tap.
+                Button(action: model.endSession) {
+                    Text("End session")
+                        .font(.footnote)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
+            // A timer Text is left-aligned unless told otherwise.
+            .multilineTextAlignment(.center)
         }
     }
     #endif
@@ -163,6 +182,7 @@ private struct PromptView: View {
                 Button("Yes, log it", action: model.confirmPrompt).buttonStyle(LogButtonStyle(minHeight: 64))
                 Button("Not now", action: model.dismissPrompt).buttonStyle(LineButtonStyle())
             }
+            .multilineTextAlignment(.center)
         }
     }
 }
@@ -197,8 +217,8 @@ private struct DayLine: View {
     }
 }
 
+/// 24-hour, as the phone and the recap show it.
 private func time(_ entry: Entry) -> String {
-    var style = Date.FormatStyle(date: .omitted, time: .shortened)
-    style.timeZone = TimeZone(secondsFromGMT: entry.utcOffset) ?? .current
-    return Date(timeIntervalSince1970: Double(entry.occurredAt)).formatted(style)
+    let seconds = ((entry.occurredAt + entry.utcOffset) % 86400 + 86400) % 86400
+    return String(format: "%02d:%02d", seconds / 3600, seconds / 60 % 60)
 }

@@ -21,7 +21,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Reads your heart rate during a session you start, to ask whether you just caught an IOI. It is never saved or shared.</string>
+	<string>Reads your heart rate during a session you start, to ask whether you just caught an IOI. This app never saves or shares it.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>A session runs as a workout so your watch can measure your heart rate. The workout is thrown away when it ends.</string>
 	<key>NSMotionUsageDescription</key>
