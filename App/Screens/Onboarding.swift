@@ -108,7 +108,9 @@ struct Onboarding: View {
 
     private var kept: String {
         if !model.isUnderAge {
-            return "Your iPhone's age range says you're younger. Your entries are still on this iPhone. If that's wrong, change it in Settings > your name > Personal Information > Age Range for Apps, then open \(appName) again."
+            // Not once the account has been deleted from here.
+            let entries = if case .ready = model.account { " Your entries are still on this iPhone." } else { "" }
+            return "Your iPhone's age range says you're younger.\(entries) If that's wrong, change it in Settings > your name > Personal Information > Age Range for Apps, then open \(appName) again."
         }
         if !model.isUnderAgeAccountKept {
             return "We didn't keep what you just entered. If you already have an account, or picked the wrong year, contact us."

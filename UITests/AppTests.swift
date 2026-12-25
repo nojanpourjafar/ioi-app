@@ -863,7 +863,11 @@ final class AppTests: XCTestCase {
         shot("age-held")
         tap("Delete account")
         tap("Delete everything")
-        see(app.buttons["Set up IOI"])
+        // The hold is about whoever has this iPhone, so deleting the account doesn't lift it.
+        gone(app.buttons["Delete account"])
+        see(text("Not yet."))
+        XCTAssertFalse(containing("Your entries are still on this iPhone.").exists)
+        XCTAssertFalse(app.buttons["Set up IOI"].exists)
     }
 
     func testSystemAgeDisagreeingTurnsFriendsOff() {
