@@ -56,7 +56,7 @@ Tabs: Today, Friends, Board, You.
 - Selfie placeholder in mockups stands for the user's own photo.
 
 ## Screen layout
-- The answers and the main action sit at the bottom, in thumb reach. **Today** always pins Log an IOI (with Add an earlier one under it below accessibility sizes); Play your day sits above the list, and only the newest unfinished row has a bordered Finish. Older ones sit under "Still to finish".
+- The answers and the main action sit at the bottom, in thumb reach. **Today** always pins Log an IOI, with Add an earlier one at the end of the list; Play your day sits above the list, and only the newest unfinished row has a bordered Finish. Older ones sit under "Still to finish".
 - **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. At accessibility sizes only the progress header stays above, with the time in it.
 - **Board:** rank in title (28) muted, points in head (44). Segments underline sits on the divider.
 - Screens about the account (a deletion not confirmed, a save that failed) say it in the one notice box, with the way out under it. Nothing that failed to save is called logged.

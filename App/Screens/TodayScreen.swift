@@ -26,8 +26,6 @@ struct TodayScreen: View {
             .filter { model.day(of: $0) != day && model.step($0) != nil }
         // One bordered Finish; a column of them reads as a wall.
         let next = (today + earlier).first { model.step($0) != nil }?.id
-        // Only Log stays pinned at accessibility sizes; more would cover too much of the screen.
-        let pinned = !textSize.isAccessibilitySize
         Page {
             header
             // The short wait lets a closing cover get out of the way, so an undo is seen.
@@ -53,14 +51,12 @@ struct TodayScreen: View {
                 ForEach(earlier, id: \.id.raw) { row($0, prominent: $0.id == next) }
             }
         } footer: {
-            if !pinned { addEarlier }
+            addEarlier
             walkByButton
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 12) {
-                logButton
-                if pinned { addEarlier }
-            }
+            // Only Log stays pinned: a second button would hide a row.
+            logButton
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 8)
