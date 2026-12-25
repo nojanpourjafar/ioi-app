@@ -54,7 +54,7 @@ select throws_ok($$ insert into card_ticks (user_low, user_high, week, from_user
   values (pg_temp.u('1'), pg_temp.u('2'), pg_temp.week(), pg_temp.u('2'), 3) $$,
   '42501', null, 'nobody ticks for someone else');
 select throws_ok($$ select pg_temp.tick('1', '4') $$, '42501', null, 'not with a stranger');
-select throws_ok($$ select pg_temp.tick('2', '3') $$, '42501', null, 'not on two friends'' pair');
+select throws_ok($$ select pg_temp.tick('2', '3') $$, '23514', null, 'not on two friends'' pair');
 select throws_ok($$ select pg_temp.tick('1', '5') $$, '42501', null, 'not across age groups');
 select throws_ok($$ update card_ticks set week = week - 7 $$, '42501', null, 'a tick cannot be moved');
 select lives_ok($$ insert into card_ticks (user_low, user_high, week, card)
