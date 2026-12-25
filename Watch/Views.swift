@@ -132,7 +132,7 @@ private struct HomeView: View {
             .foregroundStyle(Theme.muted)
             // Entries made on the phone aren't known here; a line with marks missing would be wrong.
             // When nothing can be logged, an empty line would call the day empty.
-            if line, model.refusal == nil, let entries = model.dayLine {
+            if line, model.refusal == nil, let entries = model.dayLine, !entries.isEmpty {
                 DayLine(entries: entries)
                     .privacySensitive()
             }
