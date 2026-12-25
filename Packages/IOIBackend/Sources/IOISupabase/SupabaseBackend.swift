@@ -131,9 +131,15 @@ public struct SupabaseBackend: Backend {
     }
 
     public func verify(email: String, code: String) async throws -> UserID {
-        try await signingIn {
-            let response = try await auth.verifyOTP(email: email, token: code, type: .email)
-            return UserID(raw: response.user.id.uuidString.lowercased())
+        // Pasted codes can come with spaces.
+        let code = code.filter(\.isNumber)
+        return try await signingIn {
+            // A code is six digits. Longer is a password, which the database keeps for one
+            // account only: the one set up for App Review.
+            let id = code.count > 6
+                ? try await auth.signIn(email: email, password: code).user.id
+                : try await auth.verifyOTP(email: email, token: code, type: .email).user.id
+            return UserID(raw: id.uuidString.lowercased())
         }
     }
 

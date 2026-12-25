@@ -116,6 +116,9 @@ final class LocalStackTests: XCTestCase {
         // Sign up.
         let emailA = address()
         let idA = try await stack.signIn(a, emailA)
+        await assertRejected("a long code, sent as a password") {
+            _ = try await a.verify(email: emailA, code: String(repeating: "1", count: 24))
+        }
         let signedIn = await a.currentUser()
         XCTAssertEqual(signedIn, idA)
         let none = try await a.myProfile()

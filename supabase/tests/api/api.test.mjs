@@ -86,6 +86,19 @@ test("a password never signs anyone in", async () => {
   assert.equal(sql(`select encrypted_password from auth.users where id = '${owner.id}'`), "");
 });
 
+test("only the account named for App Review can use a password", async () => {
+  const email = `${randomUUID()}@example.test`;
+  const password = "4".repeat(24);
+  assert.equal((await admin("users", { email, email_confirm: true })).status, 200);
+  sql(`select private.set_review_login('${email}', '${password}')`);
+  const signIn = () => call("/auth/v1/token?grant_type=password", { body: { email, password } });
+  const ok = await signIn();
+  assert.equal(ok.status, 200);
+  assert(ok.data.access_token);
+  sql("delete from private.review_account; update auth.users set encrypted_password = '' where encrypted_password <> ''");
+  assert.equal((await signIn()).status, 400);
+});
+
 test("asking for a code without creating makes no account", async () => {
   const email = `${randomUUID()}@example.test`;
   const res = await call("/auth/v1/otp", { body: { email, create_user: false } });

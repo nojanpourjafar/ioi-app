@@ -131,6 +131,14 @@ final class SupabaseBackendTests: XCTestCase {
         }
     }
 
+    func testPastedCodeMayHaveSpaces() async throws {
+        let recorder = Recorder()
+        _ = try await backend(recorder).verify(email: "ana@example.com", code: " 123 456 ")
+        let request = try XCTUnwrap(recorder.requests.first)
+        XCTAssertEqual(request.url!.path, "/auth/v1/verify")
+        XCTAssertTrue(String(decoding: request.httpBody ?? Data(), as: UTF8.self).contains("\"123456\""))
+    }
+
     private static func keys(_ value: Any) -> Set<String> {
         if let object = value as? [String: Any] {
             return object.reduce(into: []) { $0.formUnion(keys($1.value)); $0.insert($1.key) }
