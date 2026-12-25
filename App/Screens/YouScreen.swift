@@ -48,7 +48,9 @@ struct YouScreen: View {
                 }
                 .padding(.top, 24)
                 VStack(spacing: 0) {
-                    link("Blocked people", model.blocked.isEmpty ? "Nobody" : "\(model.blocked.count)") { BlockedScreen() }
+                    // The list isn't saved, so offline it is unknown rather than empty.
+                    link("Blocked people", !model.blocked.isEmpty ? "\(model.blocked.count)"
+                         : model.sync.offline ? "" : "Nobody") { BlockedScreen() }
                     button("Privacy policy", "What we store and why") { page = .privacy }
                     button("Terms") { page = .terms }
                     button("Community rules") { page = .rules }
@@ -253,11 +255,19 @@ private struct SelfieThumbnail: View {
 private struct BlockedScreen: View {
     @Environment(AppModel.self) private var model
     @State private var error: String?
+    @State private var loaded = false
 
     var body: some View {
         Page {
             Heading("Blocked people")
-            if model.blocked.isEmpty { Text("Nobody is blocked.").padding(.top, 12) }
+            if model.blocked.isEmpty {
+                if !loaded {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
+                } else {
+                    Text(model.sync.offline ? "Couldn't load the list. Check your connection." : "Nobody is blocked.")
+                        .padding(.top, 12)
+                }
+            }
             ErrorText(text: error)
             VStack(spacing: 0) {
                 ForEach(model.blocked, id: \.id.raw) { person in
@@ -278,7 +288,10 @@ private struct BlockedScreen: View {
             if !model.blocked.isEmpty { Muted("Unblocking doesn't make you friends again.", font: .footnote) }
         } footer: {
         }
-        .task { await model.refreshSocial() }
+        .task {
+            await model.refreshSocial()
+            loaded = true
+        }
     }
 }
 
