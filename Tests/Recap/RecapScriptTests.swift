@@ -13,6 +13,12 @@ final class RecapScriptTests: XCTestCase {
         // The mark lands after 0.5 s of travel; the flood takes 0.35 s from there.
         XCTAssertNil(script.frame(at: 2.1).flood)
         XCTAssertEqual(try XCTUnwrap(script.frame(at: 2.45).flood).radius, 900, accuracy: 1e-6)
+        func clock(_ t: Double) -> RecapText? {
+            for case .text(let text) in script.frame(at: t).items where text.string.contains(":") { return text }
+            return nil
+        }
+        XCTAssertEqual(clock(1.9)?.tabular, true)
+        XCTAssertEqual(clock(2.2)?.tabular, false)
         let end = script.frame(at: script.total)
         XCTAssertEqual(end.flood?.ink, .accent)
         XCTAssertEqual(texts(end.flood?.items),

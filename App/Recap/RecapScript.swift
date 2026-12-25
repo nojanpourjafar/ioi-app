@@ -25,6 +25,8 @@ struct RecapText: Equatable, Sendable {
     var anchorY = 0.0
     var dy = 0.0
     var tracking = -0.01
+    /// Figures of equal width, for a clock that is running.
+    var tabular = false
     /// Trailing text wider than this shrinks to fit.
     var maxWidth: Double?
 }
@@ -246,16 +248,17 @@ struct RecapScript: Sendable {
                 let shown = Self.clock(Self.mix(prev?.hour ?? lead, beat.hour,
                                                 ease(t - beat.start, beat.travel, Self.io)))
                 let rise = 14 * (1 - p)
+                let running = !rm && t < beat.land
                 if beat.approached {
                     // The flood carries the words; the clock underneath keeps sweeping.
-                    text(shown, 96, 176, fade)
+                    text(shown, 96, 176, fade) { $0.tabular = running }
                     if lit || rm {
                         text("Said hello", 268, 88, p * fade) { $0.dy = rise }
                         if !exporting { items.append(.selfie(id: beat.id, opacity: p * fade)) }
                     }
                 } else {
                     let top = beat.lineY > 400 ? 176.0 : 356
-                    text(shown, top, 160, (rm ? 1 : Self.ramp(t - beat.start, beat.travel)) * fade)
+                    text(shown, top, 160, (rm ? 1 : Self.ramp(t - beat.start, beat.travel)) * fade) { $0.tabular = running }
                     text(beat.late ? "IOI, added late" : "IOI", top + 152, 56, p * fade) { $0.dy = rise }
                 }
             }

@@ -120,8 +120,8 @@ struct RecapFrameView: View {
             ? .custom(RecapTheme.displayFont, fixedSize: size)
             : .system(size: size)
         var words = Text(text.string).font(font)
-        // Only the running clock needs figures of equal width; a date or a score reads spaced out with them.
-        if text.string.contains(":") { words = words.monospacedDigit() }
+        // Once it lands, the clock looks like every other time in the app.
+        if text.tabular { words = words.monospacedDigit() }
         let resolved = context.resolve(words
             .tracking(CGFloat(text.tracking) * size)
             .foregroundStyle(RecapTheme.colour(text.ink)))
