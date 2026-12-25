@@ -19,11 +19,16 @@ struct YouScreen: View {
         NavigationStack {
             Page {
                 Heading("You")
-                if case .ready(let me) = model.account { Muted(me.name) }
+                if case .ready(let me) = model.account { Heading(me.name, font: .title) }
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text("\(weeks)").font(.title).monospacedDigit()
+                    // Quiet at none, as Today's count is.
+                    Text("\(weeks)").figure(weeks == 0 ? .numberQuiet : .number, tabular: false)
+                        .foregroundStyle(weeks == 0 ? Color.muted : Color.ink)
+                        .padding(.leading, -2)
                     Muted(weeks == 1 ? "brave week" : "brave weeks")
                 }
+                // The tall figure face carries its own space below.
+                .padding(.bottom, -8)
                 .accessibilityElement(children: .combine)
                 Muted("A week with an approach. One empty week is fine, two in a row reset it.", font: .footnote)
                 link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
