@@ -126,6 +126,7 @@ final class WatchModel {
     var count: Int { log.count(day: today) }
     var unsynced: Bool { !log.state.pending.isEmpty }
     var dayLine: [Entry]? { log.dayLine(day: today) }
+    var underFourteen: Bool { log.state.phone?.under14 == true }
     /// Nothing has ever arrived from the phone, as on first launch, and nothing is logged here yet.
     var awaitingPhone: Bool { !assumesPhone && log.state.phone == nil && count == 0 }
 

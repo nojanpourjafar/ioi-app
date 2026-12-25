@@ -7,6 +7,8 @@ struct PhoneStatus: Codable, Equatable, Sendable {
     var count, lastLoggedAt, day: Int
     /// When each of that day's live entries occurred. Nil from a phone that doesn't send it.
     var times: [Int]? = nil
+    /// The phone has nothing to finish for someone under 14. Nil from a phone that doesn't send it.
+    var under14: Bool? = nil
 }
 
 struct WatchState: Codable, Equatable, Sendable {

@@ -278,11 +278,16 @@ private struct LoggedView: View {
     }
 
     private var detailText: some View {
-        Text(synced ? "+1 point. Finish on your iPhone." : "Goes to your iPhone when it's close.")
+        Text(caption)
             .font(.footnote)
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var caption: String {
+        if model.underFourteen { return "IOI is for ages 14 and up." }
+        return synced ? "+1 point. Finish on your iPhone." : "Goes to your iPhone when it's close."
     }
 
     @ViewBuilder private var buttons: some View {
