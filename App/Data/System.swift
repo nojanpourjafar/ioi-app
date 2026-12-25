@@ -1,0 +1,145 @@
+import Foundation
+import IOIBackend
+import IOICore
+import IOIWire
+import UserNotifications
+import WatchConnectivity
+
+struct FileDisk: Disk {
+    let root: URL
+
+    private func url(_ path: String) -> URL { root.appending(path: path) }
+
+    func read(_ path: String) throws -> [UInt8]? {
+        do {
+            return [UInt8](try Data(contentsOf: url(path)))
+        } catch CocoaError.fileReadNoSuchFile {
+            return nil
+        }
+    }
+
+    func write(_ path: String, _ bytes: [UInt8], _ kind: FileKind) throws {
+        var file = url(path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let protection: Data.WritingOptions = kind == .state
+            ? .completeFileProtectionUntilFirstUserAuthentication : .completeFileProtection
+        try Data(bytes).write(to: file, options: [.atomic, protection])
+        if kind == .contacts {
+            // An atomic write makes a new file, so this is set every time.
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try file.setResourceValues(values)
+        }
+    }
+
+    func remove(_ path: String) {
+        try? FileManager.default.removeItem(at: url(path))
+    }
+
+    func move(_ from: String, to: String) throws {
+        try FileManager.default.createDirectory(at: url(to).deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: url(from), to: url(to))
+    }
+
+    func list(_ folder: String) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: url(folder).path)) ?? []
+    }
+}
+
+struct JSONCoder: Coder {
+    func encode<T: Encodable>(_ value: T) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
+    func decode<T: Decodable>(_ type: T.Type, from bytes: [UInt8]) -> T? {
+        try? JSONDecoder().decode(type, from: Data(bytes))
+    }
+}
+
+/// The real clock, notifications and watch connection.
+final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotificationCenterDelegate, @unchecked Sendable {
+    @MainActor weak var model: AppModel?
+
+    /// Call once at launch, so nothing sent by the watch is missed.
+    func activate() {
+        UNUserNotificationCenter.current().delegate = self
+        guard WCSession.isSupported() else { return }
+        WCSession.default.delegate = self
+        WCSession.default.activate()
+    }
+
+    func now() -> Int { Int(Date().timeIntervalSince1970) }
+    func utcOffset(at: Int) -> Int { TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double(at))) }
+    func makeID() -> String { UUID().uuidString.lowercased() }
+
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int) {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        // Fails when no watch app is installed; the next change sends again.
+        try? WCSession.default.updateApplicationContext(["count": count, "lastLoggedAt": lastLoggedAt, "day": day])
+    }
+
+    func notifyNewEntry(_ id: IOIID) {
+        let content = UNMutableNotificationContent()
+        content.title = "Finish your entry?"
+        content.userInfo = ["entry": id.raw]
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id.raw, content: content, trigger: nil))
+    }
+
+    func requestNotifications() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// WatchConnectivity calls on a background queue; the entry is saved before this returns.
+    private func deliver(_ message: [String: Any]) {
+        guard let data = message["entry"] as? Data else { return }
+        let bytes = [UInt8](data)
+        DispatchQueue.main.sync {
+            MainActor.assumeIsolated { self.model?.receive(bytes) }
+        }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) { deliver(userInfo) }
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) { deliver(message) }
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any],
+                 replyHandler: @escaping ([String: Any]) -> Void) {
+        deliver(message)
+        replyHandler([:])
+    }
+
+    func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
+                 error: (any Error)?) {
+        Task { @MainActor in self.model?.tellWatch() }
+    }
+    func sessionDidBecomeInactive(_ session: WCSession) {}
+    func sessionDidDeactivate(_ session: WCSession) { session.activate() }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        if let raw = response.notification.request.content.userInfo["entry"] as? String {
+            Task { @MainActor in self.model?.openEntry = IOIID(raw: raw) }
+        }
+        completionHandler()
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+}
+
+extension AppModel {
+    /// Build this once, at launch.
+    static func live(backend: any Backend) -> AppModel {
+        let device = PhoneDevice()
+        let model = AppModel(backend: backend, disk: FileDisk(root: .applicationSupportDirectory.appending(path: "data")),
+                             coder: JSONCoder(), device: device)
+        device.model = model
+        device.activate()
+        return model
+    }
+
+    @discardableResult
+    func setSelfie(_ id: IOIID, jpeg: Data) -> Bool { setSelfie(id, jpeg: [UInt8](jpeg)) }
+
+    func selfieURL(_ entry: Entry) -> URL? {
+        guard let disk = disk as? FileDisk else { return nil }
+        return selfiePath(entry).map { disk.root.appending(path: $0) }
+    }
+}
