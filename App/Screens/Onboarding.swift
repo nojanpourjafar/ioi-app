@@ -347,9 +347,11 @@ private struct CodeStep: View {
             Heading("Check your email")
             Muted(creating ? "We sent a 6-digit code to \(email)."
                   : "If there's an account for \(email), we've sent a 6-digit code.")
+            #if DEBUG || DEMO
             if liveServer == nil {
                 Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
             }
+            #endif
             TextField("Code", text: $code)
                 .font(.head.monospacedDigit())
                 // Digits read one by one; the "Code" placeholder stays as a word.
