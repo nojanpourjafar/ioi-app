@@ -347,6 +347,11 @@ struct CardSheet: View {
     }
 
     private func tick(_ card: WeekCard, done: Bool) {
+        // Left open over Monday morning: what was tapped is last week's card.
+        guard model.card(with: friend.id)?.week == card.week else {
+            problem = "It's a new week, so here is the new card."
+            return
+        }
         busy = true
         problem = nil
         Task {
