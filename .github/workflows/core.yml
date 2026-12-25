@@ -43,3 +43,4 @@ jobs:
       - run: bash scripts/check-privacy.sh
       - run: bash scripts/test-check-privacy.sh
       - run: bash scripts/test-rename-screenshots.sh
+      - run: bash scripts/test-check-test-names.sh
