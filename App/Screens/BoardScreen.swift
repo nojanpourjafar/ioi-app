@@ -1,3 +1,4 @@
+import IOICore
 import IOIWire
 import SwiftUI
 
@@ -62,7 +63,11 @@ struct BoardScreen: View {
 
     private var offline: String {
         guard let at = model.socialUpdatedAt else { return "You're offline." }
-        let time = DayMark(occurredAt: at, utcOffset: model.device.utcOffset(at: at), approached: false, late: false).clock
+        let offset = model.device.utcOffset(at: at)
+        let clock = DayMark(occurredAt: at, utcOffset: offset, approached: false, late: false).clock
+        // A bare time reads as today's.
+        let day = dayNumber(at: at, utcOffset: offset)
+        let time = day == model.today ? clock : "\(shortDate(day)), \(clock)"
         return "Last updated \(time). You're offline."
     }
 
