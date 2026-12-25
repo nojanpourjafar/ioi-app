@@ -450,6 +450,8 @@ final class AppTests: XCTestCase {
     /// and the tab bar, which shows the large content viewer instead.
     private func audit() throws {
         try app.performAccessibilityAudit { issue in
+            // The failure itself doesn't say which element it is about.
+            print("error: audit: \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
             return element.frame.height >= 60
                 || ["Today", "Friends", "Board", "You", "Leaderboard", "Did you approach?"].contains(element.label)
