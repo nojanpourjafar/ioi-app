@@ -287,6 +287,7 @@ private struct LoggedView: View {
 
     private var caption: String {
         if model.underFourteen { return "IOI is for ages 14 and up." }
+        if model.log.isUncounted(entry) { return "Not counted on your iPhone. Open IOI there." }
         return synced ? "+1 point. Finish on your iPhone." : "Goes to your iPhone when it's close."
     }
 

@@ -84,6 +84,13 @@ struct WatchLog {
         return marks.count == count(day: day) ? marks : nil
     }
 
+    /// The phone has answered and doesn't list it: refused or deleted there, or signed out.
+    func isUncounted(_ entry: Entry) -> Bool {
+        guard !isPending(entry), let phone = state.phone, let times = phone.times,
+              phone.day == dayNumber(at: entry.occurredAt, utcOffset: entry.utcOffset) else { return false }
+        return !times.contains(entry.occurredAt)
+    }
+
     private func entries(day: Int) -> [Entry] {
         state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
     }

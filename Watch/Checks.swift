@@ -113,6 +113,18 @@ struct Checks {
         _ = add(&log, "j", t)
         check(add(&log, "k", t + 60) == .dayFull, "11th of the day refused")
 
+        disk = WatchState()
+        log = make()
+        guard case .saved(let h) = add(&log, "h", t) else { return check(false, "log saves") }
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day, times: []))
+        check(!log.isUncounted(h), "not called uncounted before the phone confirms it")
+        log.receive(PhoneStatus(count: 1, lastLoggedAt: t, day: day, times: [t]), saved: ["h"])
+        check(!log.isUncounted(h), "counted by the phone")
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day, times: []))
+        check(log.isUncounted(h), "confirmed but not listed: refused there, or signed out")
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day + 1, times: []))
+        check(!log.isUncounted(h), "another day's list says nothing")
+
         dayLine()
         heart()
         print("\(total) checks, \(failures) failures")
