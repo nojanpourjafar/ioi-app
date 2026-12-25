@@ -13,7 +13,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 ## Still to build before submission
 
 - [ ] Retake every file in `store/screenshots/captures/` from a current store build, then run `make.mjs`. They still show the old name, "saved on this phone", the old watch button and 12-hour watch time.
-- [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently.
+- [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range".
 - [ ] Ask for the age range again at launch where Apple says age checks are required (it is only asked at sign-up).
 - [ ] Set up the review sign-in and a test friend with a posted day: "App Review account" in `supabase/README.md`. Apple [requires demo account details](https://developer.apple.com/app-store/review/guidelines/) (2.1(a)).
 - [ ] Say in the report sheet that reporting a person also blocks them.

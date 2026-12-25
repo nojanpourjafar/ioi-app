@@ -9,6 +9,18 @@ here=$(cd "$(dirname "$0")" && pwd)
 die() { echo "error: $*" >&2; exit 1; }
 need() { for name in "$@"; do [ -n "${!name:-}" ] || die "$name is not set (see docs/testflight.md)"; done; }
 
+# XcodeGen writes this once project.yml gives the app entitlements (docs/testflight.md). Until then it isn't there.
+entitlements=Generated/App.entitlements
+
+# An unsigned archive carries no entitlements and the upload can only keep what a signature holds, so
+# sign it with no identity (ad-hoc), inside out.
+sign_adhoc() {
+  local app=build/IOI.xcarchive/Products/Applications/IOIApp.app
+  codesign --force --sign - "$app/Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex"
+  codesign --force --sign - "$app/Watch/IOIWatch.app"
+  codesign --force --sign - --entitlements "$entitlements" "$app"
+}
+
 check_team() {
   need APPLE_TEAM_ID
   [[ $APPLE_TEAM_ID =~ ^[A-Z0-9]{10}$ ]] || die "APPLE_TEAM_ID should be 10 capital letters and digits"
@@ -32,6 +44,7 @@ archive() {
   [ -z "${SERVER_KEY:-}" ] || settings+=("SERVER_KEY=$SERVER_KEY")
   bash "$here/ci-xcodebuild.sh" archive -project IOI.xcodeproj -scheme IOIApp -configuration Release \
     -destination "generic/platform=iOS" -archivePath build/IOI.xcarchive "${settings[@]}"
+  [ ! -f "$entitlements" ] || sign_adhoc
   BUNDLE_ID=$bundle check build/IOI.xcarchive
 }
 
@@ -76,6 +89,10 @@ check() {
     [ -f "$dir/PrivacyInfo.xcprivacy" ] || die "no privacy manifest in $dir"
     [ -f "$dir/Assets.car" ] && [[ $(plutil -p "$dir/Info.plist") == *CFBundleIconName* ]] || die "no app icon in $dir"
   done
+  if [ -f "$entitlements" ]; then
+    [[ $(codesign -d --entitlements - --xml "$app" 2>/dev/null) == *com.apple.developer.declared-age-range* ]] ||
+      die "the app is not signed with the Declared Age Range entitlement"
+  fi
   # No HealthKit or photo reading in anything that ships.
   bash "$here/check-privacy.sh" --app "$app"
   echo "archive ok: $bundle $version ($build)"

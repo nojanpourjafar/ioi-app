@@ -5,6 +5,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export RUNNER_TEMP=$tmp
+cd "$tmp" # so a generated entitlements file in the repository can't change the result
 unset BUNDLE_ID BUILD_NUMBER APPLE_TEAM_ID SERVER_URL SERVER_KEY DRY_RUN ASC_KEY ASC_KEY_ID ASC_ISSUER_ID
 
 plist() { # file, keys as JSON
@@ -70,4 +71,16 @@ for status in 0 70; do
   [ "$(cat "$tmp/mode")" = 600 ] || { echo "the key file was not private"; exit 1; }
   [ -z "$(find "$tmp" -name '*.p8' -o -name 'signing.*')" ] || { echo "signing files left behind"; exit 1; }
 done
+
+# With entitlements, the archive is signed ad-hoc so the upload can keep them.
+printf '#!/usr/bin/env bash\nmkdir -p build && cp -R "$RUNNER_TEMP/good.xcarchive" build/IOI.xcarchive\n' > "$tmp/bin/xcodebuild"
+mkdir Generated
+printf '%s' '{"com.apple.developer.declared-age-range":true}' | plutil -convert xml1 -o Generated/App.entitlements - # codesign only reads XML
+refuses "not signed with the Declared Age Range" 'BUNDLE_ID=a.b.c bash "$script" check "$tmp/good.xcarchive"'
+PATH="$tmp/bin:$PATH" DRY_RUN=true BUNDLE_ID=a.b.c BUILD_NUMBER=7.1 bash "$script" archive > "$tmp/out" 2>&1 ||
+  { cat "$tmp/out"; echo "signing the archive failed"; exit 1; }
+signed=build/IOI.xcarchive/Products/Applications/IOIApp.app
+codesign --verify --deep --strict "$signed" || { echo "the signature is broken"; exit 1; }
+[[ $(codesign -d --entitlements - --xml "$signed" 2>/dev/null) == *declared-age-range* ]] ||
+  { echo "the entitlement is not in the signature"; exit 1; }
 echo ok

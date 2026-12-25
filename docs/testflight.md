@@ -8,7 +8,7 @@ You need an iPhone on iOS 18 or later and, for the watch part, watchOS 11 or lat
 
 ## 0. Try the dry run now (free)
 
-On GitHub: **Actions > TestFlight > Run workflow**, leave **Dry run** ticked, press the green button. It builds the whole thing without signing or uploading. Green means the app side is fine. You can do this before paying anyone.
+On GitHub: **Actions > TestFlight > Run workflow**, leave **Dry run** ticked, press the green button. It builds the whole thing without signing or uploading. Green means the app side is fine. You can do this before paying anyone. It passed on 25 December 2026.
 
 ## 1. Pay Apple
 
@@ -123,6 +123,26 @@ A build lasts **90 days**. After that, run the workflow again and update in Test
 3. Back in your internal group, **Invite Testers** and tick him.
 
 ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).) If Apple won't let you add him that way, use **External Testing** with his email. The first external build waits for Apple's beta review.
+
+## Later: Apple's age range (needs the paid account)
+
+The app can ask iOS 26 for the person's age range. Without Apple's [entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.declared-age-range) the question silently gets no answer and the typed birthday decides. It is off for now. To switch it on:
+
+1. At [Identifiers](https://developer.apple.com/account/resources/identifiers/list), open your first App ID (`com.yourname.ioi`), tick **Declared Age Range** and save. The watch IDs don't need it.
+2. In `project.yml`, under `targets:` > `IOIApp:`, next to `info:`, add:
+
+   ```yaml
+       entitlements:
+         path: Generated/App.entitlements
+         properties:
+           com.apple.developer.declared-age-range: true
+   ```
+
+3. Do a dry run, then a real one.
+
+Nothing else changes: when that file exists, `scripts/testflight.sh` signs the unsigned archive with no identity (ad-hoc) so Apple's signing at upload keeps the entitlement, and stops if it isn't there. **Not yet tried against a real account.** To check, in [App Store Connect](https://appstoreconnect.apple.com) open your build under **TestFlight**, look at its **Build Metadata** and find the entitlement listed for the app.
+
+If you also build from Xcode with a free Apple Account and signing now fails on this capability, delete those lines on your own copy.
 
 ## When it goes wrong
 
