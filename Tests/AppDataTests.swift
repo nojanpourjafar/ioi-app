@@ -43,6 +43,76 @@ final class AppDataTests: XCTestCase {
         return IOIID(raw: "")
     }
 
+    func testTheEveningNoteIsOffUntilAskedForAndOnlyForADayWithAnEntry() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let today = model.today
+        let tonight = phone.device.time + 8 * 3600 + 1800
+        let first = logged(model.log(at: phone.device.time - 3600))
+        XCTAssertEqual(phone.device.evening, [:])
+        XCTAssertEqual(phone.device.permissionRequests, 0)
+        var done = await model.setEveningNote(true)
+        XCTAssertTrue(done)
+        XCTAssertEqual(phone.device.evening, [today: tonight])
+        let second = logged(model.log())
+        model.delete(first)
+        XCTAssertEqual(phone.device.evening, [today: tonight])
+        model.delete(second)
+        XCTAssertEqual(phone.device.evening, [:])
+        phone.device.time += 60
+        _ = logged(model.log())
+        XCTAssertEqual(phone.device.evening, [today: tonight])
+        done = await model.setEveningNote(false)
+        XCTAssertTrue(done)
+        XCTAssertEqual(phone.device.evening, [:])
+        // The next day has nothing on it.
+        done = await model.setEveningNote(true)
+        phone.device.time += 86400
+        model.tellWatch()
+        XCTAssertNil(phone.device.evening[today + 1])
+    }
+
+    func testNoEveningNoteAfterHalfPastEightOrWithNotificationsOff() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.device.allowsNotifications = false
+        var done = await model.setEveningNote(true)
+        XCTAssertFalse(done)
+        XCTAssertFalse(model.eveningNote)
+        phone.device.allowsNotifications = true
+        phone.device.time += 8 * 3600 + 1800
+        _ = logged(model.log())
+        done = await model.setEveningNote(true)
+        XCTAssertTrue(done)
+        XCTAssertFalse(model.canHearTonight)
+        XCTAssertEqual(phone.device.evening, [:])
+    }
+
+    func testTheEveningNoteGoesAtSignOutAndAgeHoldAndTheChoiceStaysWithTheAccount() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        await model.setEveningNote(true)
+        _ = logged(model.log())
+        XCTAssertEqual(phone.device.evening.count, 1)
+        await model.systemAnswered(.under14)
+        XCTAssertEqual(phone.device.evening, [:])
+        await model.systemAnswered(.adult)
+        XCTAssertEqual(phone.device.evening.count, 1)
+        try await model.signOut()
+        XCTAssertEqual(phone.device.evening, [:])
+        try await phone.signIn(model, "carol")
+        XCTAssertFalse(model.eveningNote)
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertTrue(model.eveningNote)
+        XCTAssertEqual(phone.device.evening.count, 1)
+        try await model.deleteAccount()
+        XCTAssertEqual(phone.device.evening, [:])
+    }
+
     func testPastedNumbersAreCleaned() async throws {
         // As iPhone's Contacts copies them: direction marks around, no-break spaces inside.
         XCTAssertEqual(validContact(.number, "\u{202D}+1\u{A0}(604)\u{A0}555\u{2011}0142\u{202C}"), "+16045550142")

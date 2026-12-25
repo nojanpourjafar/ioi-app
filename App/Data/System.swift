@@ -142,6 +142,24 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
+    func eveningNote(day: Int, at: Int?) {
+        let center = UNUserNotificationCenter.current()
+        let id = "evening-\(day)"
+        guard let at else {
+            center.removePendingNotificationRequests(withIdentifiers: [id])
+            center.removeDeliveredNotifications(withIdentifiers: [id])
+            return
+        }
+        // No body and no sound: it says nothing about anyone.
+        let content = UNMutableNotificationContent()
+        content.title = "Your day is ready"
+        content.userInfo = ["day": day]
+        let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute],
+                                                   from: Date(timeIntervalSince1970: Double(at)))
+        center.add(UNNotificationRequest(identifier: id, content: content,
+                                         trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
+    }
+
     /// WatchConnectivity calls on a background queue; the entry is handled before this returns.
     private func deliver(_ message: [String: Any]) {
         guard let data = message["entry"] as? Data else { return }
@@ -170,6 +188,9 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         if let raw = response.notification.request.content.userInfo["entry"] as? String {
             Task { @MainActor in self.model?.openEntry = IOIID(raw: raw) }
+        }
+        if let day = response.notification.request.content.userInfo["day"] as? Int {
+            Task { @MainActor in self.model?.openRecap = day }
         }
         completionHandler()
     }

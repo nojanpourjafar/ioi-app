@@ -143,7 +143,9 @@ struct AccountState: Codable {
     var social = Social()
     /// The last code a request was sent with: it is used up, so a second try would look refused.
     var sentInvite: String?
+    /// They asked for the evening note.
+    var evening: Bool?
 
     /// Not `social`: it is saved on its own.
-    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, adult, sentInvite }
+    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, adult, sentInvite, evening }
 }

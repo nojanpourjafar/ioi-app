@@ -90,6 +90,7 @@ private struct MainTabs: View {
         .sheet(item: Binding(get: { model.pendingInvite.map { Invite(id: $0) } },
                              set: { if $0 == nil { model.closeInvite() } })) { InviteScreen(received: $0.id) }
         .onChange(of: model.openEntry, initial: true) { open() }
+        .onChange(of: model.openRecap, initial: true) { openRecap() }
     }
 
     /// A tapped "Finish your entry?" notification.
@@ -99,6 +100,13 @@ private struct MainTabs: View {
         guard let id = model.openEntry, let entry = model.entries.first(where: { $0.id == id }) else { return }
         model.openEntry = nil
         route = model.step(entry).map { .followUp(id, $0) } ?? .detail(id)
+    }
+
+    /// A tapped "Your day is ready" note. Like `open`, it replaces no cover.
+    private func openRecap() {
+        guard let day = model.openRecap else { return }
+        model.openRecap = nil
+        if route == nil && model.entries.contains(where: { model.day(of: $0) == day }) { route = .recap(day) }
     }
 
     private var bar: some View {

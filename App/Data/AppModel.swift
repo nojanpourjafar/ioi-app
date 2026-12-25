@@ -47,6 +47,8 @@ final class AppModel {
     private(set) var blocked: [Profile] = []
     /// Set when a "Finish your entry?" notification is tapped.
     var openEntry: IOIID?
+    /// The day whose evening note was tapped.
+    var openRecap: Int?
 
     init(backend: any Backend, disk: any Disk, coder: any Coder, device: any Device, newInstallSignsOut: Bool = false) {
         self.backend = backend
@@ -363,6 +365,7 @@ final class AppModel {
             setAwkwardness(nil, for: id)
         }
         if openEntry == id { openEntry = nil }
+        dropEveningNote(of: entry)
         tellWatch()
     }
 
@@ -431,6 +434,7 @@ final class AppModel {
         let saved = change(apply)
         if undone, let before {
             removeSelfie(before)
+            dropEveningNote(of: before)
             if saved {
                 setContact(nil, for: before.id)
                 setAwkwardness(nil, for: before.id)
@@ -464,6 +468,40 @@ final class AppModel {
         let until = roll - device.utcOffset(at: roll - device.utcOffset(at: now))
         device.showOnWidget(WidgetDay(until: until,
                                       marks: marks, full: marks.count >= dailyLimit))
+        // Every change passes here, so the evening note follows the day too. One already shown stays.
+        if state.evening != true || marks.isEmpty {
+            device.eveningNote(day: today, at: nil)
+        } else if canHearTonight {
+            device.eveningNote(day: today, at: tonight)
+        }
+    }
+
+    // MARK: - The evening note. The choice stays on this phone.
+
+    /// 20:30 today, by the clock as it will be then.
+    private var tonight: Int {
+        let local = today * 86400 + 20 * 3600 + 30 * 60
+        return local - device.utcOffset(at: local - device.utcOffset(at: device.now()))
+    }
+
+    var eveningNote: Bool { !hidden && state.evening == true }
+    var canHearTonight: Bool { device.now() < tonight }
+
+    /// False when notifications are off. iOS asks the person once; after that it only answers.
+    @discardableResult
+    func setEveningNote(_ on: Bool) async -> Bool {
+        guard let user = me else { return false }
+        if on {
+            guard await device.requestNotifications() else { return false }
+        }
+        guard me == user else { return false }
+        return change { $0.evening = on ? true : nil }
+    }
+
+    /// A day with nothing left on it has no film to announce.
+    private func dropEveningNote(of entry: Entry) {
+        let day = day(of: entry)
+        if Self.entries(entries, on: day).isEmpty { device.eveningNote(day: day, at: nil) }
     }
 
     // MARK: - Account
@@ -582,6 +620,7 @@ final class AppModel {
         tellWatch()
         if isAgeHeld {
             for entry in entries where canEdit(entry) { device.removeNotification(entry.id) }
+            device.removeAllNotifications()
         } else {
             kick()
         }
@@ -1031,6 +1070,7 @@ final class AppModel {
         requests = []
         blocked = []
         openEntry = nil
+        openRecap = nil
         lastSynced = nil
         if load() { change { $0.needsRestore = true } }
     }
@@ -1047,6 +1087,7 @@ final class AppModel {
         requests = []
         blocked = []
         openEntry = nil
+        openRecap = nil
         lastSynced = nil
         tellWatch()
     }

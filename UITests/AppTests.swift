@@ -485,6 +485,18 @@ final class AppTests: XCTestCase {
         }
     }
 
+    func testTheEveningNoteIsTurnedOnUnderYou() {
+        launch("friends")
+        tap("You")
+        let toggle = app.switches["eveningRecap"]
+        see(toggle)
+        XCTAssertEqual(toggle.value as? String, "0")
+        // The row's middle is its label: the switch is at the end.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: toggle)
+        waitForExpectations(timeout: 5)
+    }
+
     func testAnswersNeedNoScrollAfterLogging() {
         for answer in ["Yes, I did", "Not this time"] {
             launch("fresh")

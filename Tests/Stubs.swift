@@ -221,9 +221,16 @@ final class StubDevice: Device, @unchecked Sendable {
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
     func removeNotification(_ id: IOIID) { unnotified.append(id) }
     var clearedPrompts = 0
-    func removeAllNotifications() { clearedPrompts += 1 }
+    func removeAllNotifications() {
+        clearedPrompts += 1
+        evening = [:]
+    }
+    var allowsNotifications = true
     func requestNotifications() async -> Bool {
         permissionRequests += 1
-        return true
+        return allowsNotifications
     }
+    /// The evening notes set, by day.
+    var evening: [Int: Int] = [:]
+    func eveningNote(day: Int, at: Int?) { evening[day] = at }
 }

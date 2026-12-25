@@ -40,6 +40,8 @@ protocol Device: Sendable {
     func removeNotification(_ id: IOIID)
     func removeAllNotifications()
     func requestNotifications() async -> Bool
+    /// The quiet note that `day`'s film is ready, set for `at`; nil removes it, waiting or shown.
+    func eveningNote(day: Int, at: Int?)
     /// What the Home Screen widget and the control may show; nil clears it.
     func showOnWidget(_ day: WidgetDay?)
 }
@@ -48,4 +50,5 @@ extension Device {
     /// A stand-in device has no widget.
     func showOnWidget(_ day: WidgetDay?) {}
     func removeAllNotifications() {}
+    func eveningNote(day: Int, at: Int?) {}
 }

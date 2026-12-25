@@ -211,6 +211,8 @@ private struct DoneStep: View {
     let close: () -> Void
     @State private var landed = false
     @State private var shown = 1
+    /// What came of asking for tonight's note.
+    @State private var told: Bool?
 
     private var total: Int { points(iois: 1, approaches: entry.approached == .yes ? 1 : 0) }
 
@@ -230,11 +232,29 @@ private struct DoneStep: View {
             if day == model.today && !model.sync.saveFailed {
                 Muted("Tap Play your day on Today to watch it back.", font: .footnote)
             }
+            if told == true && model.eveningNote {
+                Muted("We'll tell you at 8:30. Turn it off under You.", font: .footnote)
+            }
+            ErrorText(text: told == false ? "Notifications are off in Settings." : nil)
             if model.sync.saveFailed {
                 Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
             }
         } footer: {
             Button("Done", action: close).buttonStyle(.app())
+            if day == model.today && !model.sync.saveFailed && !model.eveningNote && model.canHearTonight {
+                Button("Tell me tonight when it's ready") {
+                    let before = told
+                    Task {
+                        told = await model.setEveningNote(true)
+                        if told == true {
+                            AccessibilityNotification.Announcement("We'll tell you at 8:30. Turn it off under You.").post()
+                        } else if before == false {
+                            AccessibilityNotification.Announcement("Notifications are off in Settings.").post()
+                        }
+                    }
+                }
+                .buttonStyle(.app(.secondary))
+            }
         }
         .task { await land() }
         // The same weights as a mark landing in the recap.

@@ -12,6 +12,7 @@ struct YouScreen: View {
     @State var deleting = false
     @State var signingOut = false
     @State var error: String?
+    @State var noteRefused = false
     let open: (Route) -> Void
 
     var body: some View {
@@ -32,6 +33,23 @@ struct YouScreen: View {
                                      detail: "Average awkwardness out of 5, over \(average.count) approaches you guessed first")
                         }
                     }
+                }
+                .padding(.top, 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    Line {
+                        Toggle(isOn: Binding(get: { model.eveningNote }, set: { on in
+                            noteRefused = false
+                            Task {
+                                let done = await model.setEveningNote(on)
+                                noteRefused = on && !done
+                            }
+                        })) {
+                            TwoLines(title: "Evening recap", detail: "One quiet note at 8:30, only on days you logged")
+                        }
+                        .tint(Color.muted)
+                        .accessibilityIdentifier("eveningRecap")
+                    }
+                    ErrorText(text: noteRefused ? "Notifications are off in Settings." : nil)
                 }
                 .padding(.top, 24)
                 VStack(alignment: .leading, spacing: 0) {
