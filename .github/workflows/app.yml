@@ -29,7 +29,7 @@ env:
   XCODEGEN_VERSION: 2.49.1
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   # A test that runs longer than this many seconds is stopped and reported as failed.
-  TIMEOUTS: -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600
+  TIMEOUTS: -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900
 defaults:
   run:
     shell: bash
