@@ -8,7 +8,7 @@ You need an iPhone on iOS 18 or later and, for the watch part, watchOS 11 or lat
 
 ## 0. Try the dry run now (free)
 
-On GitHub: **Actions > TestFlight** (left sidebar) **> Run workflow**, leave **Dry run** ticked, press the green **Run workflow** button. It builds the whole thing without signing or uploading, in about 7 minutes. It can wait in the queue first if the app tests are running. Green means the app side is fine. You can do this before paying anyone. It passed on 25 December 2026.
+On GitHub: **Actions > TestFlight** (left sidebar) **> Run workflow**, leave **Dry run** ticked, press the green **Run workflow** button. It builds the whole thing without signing or uploading, usually in under 15 minutes. It can wait in the queue first if the app tests are running. Green means the app side is fine. You can do this before paying anyone. It passed on 25 December 2026.
 
 You'll collect these as you go. Only the first two are public.
 
@@ -149,7 +149,7 @@ The one thing left to you: **don't approve a run or merge a change you don't und
 ## 6. Press the button
 
 1. **Actions > TestFlight > Run workflow**, branch `main`, **untick Dry run**, **Run workflow**.
-2. Wait for the **build** job, about 7 minutes. Then the run says it's waiting for review.
+2. Wait for the **build** job, usually under 15 minutes. Then the run says it's waiting for review.
 3. Open the run and read its summary (commit, bundle ID, server, App Store or not, build number). Anyone with write access can change the variables, so make sure **Server** says "none, demo data" or is your own project's address. Then **Review deployments**, tick **testflight**, [**Approve and deploy**](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments). Do it within **5 days**, because the built app is only kept that long.
 
 Green means Apple has it. Apple then processes it and emails you when it's done. Watch the **TestFlight** tab in App Store Connect. Build numbers go up on their own.
@@ -166,7 +166,7 @@ Green means Apple has it. Apple then processes it and emails you when it's done.
 
 When you have a server ([here's how](../supabase/README.md)), add variables `SERVER_URL` and `SERVER_KEY` (the **publishable** key, never the secret one: variables show up in the public log) and run the workflow again. Set both or neither. With both, the demo is left out of the build.
 
-**For the App Store**, also tick **For the App Store** when you run it. The run then stops if either variable is missing, looks like a placeholder or is a secret key, or if demo people are found in the built app. Only submit a build made this way: one made without the tick and without a server is a demo, and App Review refuses demos.
+**For the App Store**, also tick **For the App Store** when you run it. The run then stops if either variable is missing, looks like a placeholder or is a secret key, if `App/Screens/Legal.swift` still has blanks like `[COMPANY NAME]`, or if demo people are found in the built app. Only submit a build made this way: one made without the tick and without a server is a demo, and App Review refuses demos.
 
 Fonts: the iPhone app carries both faces. The Watch app and the iPhone widget only use Bold, so `project.yml` leaves Light out of them. To use Light there, remove that target's `excludes` line and list the file under `UIAppFonts`.
 
@@ -208,6 +208,7 @@ Open the red run, then the red job and its red step. If the build itself failed 
 | `BUNDLE_ID is not a bundle ID` | No spaces, quotes or underscores. Something like `com.yourname.ioi`. |
 | `set both SERVER_URL and SERVER_KEY` | Add both variables. For a demo build, remove both and leave **For the App Store** unticked. |
 | `SERVER_URL is not a real server's address` or `SERVER_KEY looks like a placeholder` | Copy both again from your Supabase project. |
+| `the legal pages still have placeholders` | Fill in the three lines at the top of `App/Screens/Legal.swift` and merge that into `main`. |
 | `demo data in a build with a server` | Something compiled the demo in anyway. Don't submit that build. It's a bug to fix. |
 | `SERVER_KEY is not the publishable key` | Use the `sb_publishable_...` one. If you pasted a secret key, replace it in Supabase too. |
 | Both jobs are skipped | You ran it from a branch other than `main`. |
