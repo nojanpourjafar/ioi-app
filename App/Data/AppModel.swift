@@ -551,6 +551,7 @@ final class AppModel {
         index.underAge = true
         index.invite = nil
         saveIndex()
+        tellWatch()
         guard me != nil, state.profile == nil else { return }
         keepUnderAgeAccount(true)
         Task { await refresh() }
@@ -564,6 +565,8 @@ final class AppModel {
     /// The system puts this iPhone's person under 14: nothing is shown, logged here or sent until it says
     /// otherwise. Entries stay, and the watch's are kept for then.
     var isAgeHeld: Bool { index.ageHeld == true }
+    /// Nothing logged can be finished here, by the system's range or a birth date. The watch is told.
+    var isUnderFourteen: Bool { isAgeHeld || (index.underAge && (me == nil || state.profile == nil)) }
     /// The system's range and the birth date disagree, so the server connects the account with nobody.
     var isAgeDisputed: Bool { me != nil && me == index.ageDisputed }
 
@@ -574,7 +577,7 @@ final class AppModel {
         index.ageHeld = band == .under14 ? true : nil
         index.systemMinor = band == .adult ? nil : true
         saveIndex()
-        tellWidget()
+        tellWatch()
         if isAgeHeld {
             for entry in entries where canEdit(entry) { device.removeNotification(entry.id) }
         } else {

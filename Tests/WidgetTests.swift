@@ -130,6 +130,22 @@ final class WidgetTests: XCTestCase {
         XCTAssertNil(phone.device.widget)
     }
 
+    func testTheWatchIsToldWhenThisPhoneIsUnderFourteen() async throws {
+        let (phone, model) = try await signedIn()
+        XCTAssertFalse(model.isUnderFourteen)
+        var sends = phone.device.watch.count
+        await model.systemAnswered(.under14)
+        XCTAssertTrue(model.isUnderFourteen)
+        XCTAssertGreaterThan(phone.device.watch.count, sends)
+        await model.systemAnswered(.adult)
+        XCTAssertFalse(model.isUnderFourteen)
+        try await model.signOut()
+        sends = phone.device.watch.count
+        XCTAssertFalse(model.checkBirthDate("2020-01-01"))
+        XCTAssertTrue(model.isUnderFourteen)
+        XCTAssertGreaterThan(phone.device.watch.count, sends)
+    }
+
     func testTheSharedFile() {
         let file = URL.temporaryDirectory.appending(path: "widget-\(UUID().uuidString).json")
         let day = WidgetDay(until: 100, marks: [DayMark(occurredAt: 50, utcOffset: 0, approached: true, late: false)],

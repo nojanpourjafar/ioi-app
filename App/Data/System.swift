@@ -89,6 +89,7 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         var context: [String: Any] = ["count": count, "lastLoggedAt": lastLoggedAt, "day": day, "saved": saved]
         // So the watch can tell which of its marks are still there.
         if let times = MainActor.assumeIsolated({ model?.todayEntries.map(\.occurredAt) }) { context["times"] = times }
+        context["under14"] = MainActor.assumeIsolated { model?.isUnderFourteen == true }
         try? WCSession.default.updateApplicationContext(context)
     }
 
