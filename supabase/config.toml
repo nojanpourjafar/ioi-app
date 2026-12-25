@@ -1,0 +1,48 @@
+# Local and CI stack. Keys left out use the CLI defaults.
+project_id = "ioi-app"
+
+[api]
+# graphql_public is left out on purpose: the app only uses REST and RPC.
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[storage]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+site_url = "http://127.0.0.1:3000"
+enable_anonymous_sign_ins = false
+
+[auth.rate_limit]
+email_sent = 30
+sign_in_sign_ups = 30
+token_verifications = 30
+
+[auth.email]
+enable_confirmations = false
+otp_length = 6
+otp_expiry = 600
+max_frequency = "60s"
+
+# A hosted project needs the same templates and its own SMTP, set in its dashboard.
+[auth.email.template.magic_link]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Your sign-in code"
+content_path = "./supabase/templates/code.html"
