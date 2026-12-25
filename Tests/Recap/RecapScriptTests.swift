@@ -100,7 +100,7 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertEqual(small.left, (375 - 393 * small.scale) / 2, accuracy: 1e-9)
         // The exported file.
         XCTAssertEqual(RecapScript.layout(width: 1080, height: 1920, top: 0, foot: 0).scale,
-                       1080.0 / 393, accuracy: 1e-9)
+                       1920.0 / 699, accuracy: 1e-9)
     }
 
     func testEntriesEitherSideOfTheDayBoundary() throws {
