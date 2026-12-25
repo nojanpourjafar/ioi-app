@@ -100,7 +100,8 @@ struct FollowUpScreen: View {
                 }
             }
             .buttonStyle(.app(.secondary))
-            Button("Skip") { step = .selfie }.buttonStyle(.app(.secondary))
+            // Not answering now ends it. Finish on Today brings the question back.
+            Button("Skip") { step = nil }.buttonStyle(.app(.secondary))
         }
     }
 

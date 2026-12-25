@@ -163,7 +163,7 @@ private struct LoggedScreen: View {
                 }
                 .buttonStyle(.app(.secondary))
                 .accessibilitySortPriority(1)
-                Button("Skip") { follow(.selfie) }.buttonStyle(.app(.secondary))
+                Button("Skip", action: close).buttonStyle(.app(.secondary))
                     .accessibilitySortPriority(1)
             }
             .onGeometryChange(for: Bool.self) { $0.size.height < 760 } action: { short = $0 }

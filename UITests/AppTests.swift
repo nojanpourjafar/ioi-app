@@ -327,8 +327,7 @@ final class AppTests: XCTestCase {
         see(text("Did you approach?"))
         shot("followup-approach")
         tap("Skip")
-        see(text("Selfie for the recap?"))
-        tap("Skip")
+        see(text("On your line"))
         tap("Done")
 
         tap("Log an IOI")

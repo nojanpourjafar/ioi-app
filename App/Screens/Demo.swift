@@ -203,6 +203,10 @@ private struct NoProfile: Backend {
     func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
         try await base.report(user, entry: entry, reason: reason)
     }
+    func cardTicks(week: Int) async throws -> [CardTick] { try await base.cardTicks(week: week) }
+    func tickCard(with friend: UserID, week: Int, card: Int?) async throws {
+        try await base.tickCard(with: friend, week: week, card: card)
+    }
 }
 
 /// No room left once `isFull`: reading still works, writing doesn't.
