@@ -1,0 +1,137 @@
+import IOIBackend
+import IOICore
+import IOIWire
+@testable import IOIApp
+
+/// Records everything it is given, as text, in `sent`.
+final class StubBackend: Backend, @unchecked Sendable {
+    var user: UserID?
+    var nextUser = UserID(raw: "alice")
+    var profiles: [UserID: Profile] = [:]
+    var server: [UserID: [IOIID: SharedIOI]] = [:]
+    var sent: [String] = []
+    var offline = false
+    var rejected: Set<IOIID> = []
+    var upserts: [(UserID, SharedIOI)] = []
+    var deletes: [IOIID] = []
+    var friendList: [Profile] = []
+    var statList: [FriendStats] = []
+    /// Runs while an upload is in flight.
+    var duringUpsert: (@Sendable () async -> Void)?
+
+    struct Offline: Error {}
+
+    private func call(_ text: String) throws {
+        sent.append(text)
+        if offline { throw Offline() }
+    }
+    private func me() throws -> UserID {
+        guard let user else { throw BackendError.signedOut }
+        return user
+    }
+
+    func currentUser() async -> UserID? { user }
+    func sendCode(email: String) async throws { try call("sendCode \(email)") }
+    func verify(email: String, code: String) async throws -> UserID {
+        try call("verify \(email) \(code)")
+        user = nextUser
+        return nextUser
+    }
+    func signOut() async throws { try call("signOut"); user = nil }
+    func deleteAccount() async throws {
+        try call("deleteAccount")
+        server[try me()] = nil
+        profiles[try me()] = nil
+        user = nil
+    }
+    func myProfile() async throws -> Profile? { try call("myProfile"); return profiles[try me()] }
+    func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
+        try call("createProfile \(name) \(birthDate)")
+        let profile = Profile(id: try me(), name: name)
+        profiles[profile.id] = profile
+        return profile
+    }
+    func upsert(_ entry: SharedIOI) async throws {
+        try call("upsert \(String(reflecting: entry))")
+        let user = try me()
+        await duringUpsert?()
+        if rejected.contains(entry.id) { throw BackendError.rejected }
+        upserts.append((user, entry))
+        server[user, default: [:]][entry.id] = entry
+    }
+    func delete(_ id: IOIID) async throws {
+        try call("delete \(id.raw)")
+        deletes.append(id)
+        server[try me()]?[id] = nil
+    }
+    func myEntries(fromDay: Int) async throws -> [SharedIOI] {
+        try call("myEntries")
+        return Array((server[try me()] ?? [:]).values)
+    }
+    func createInvite() async throws -> String { try call("createInvite"); return "code" }
+    func redeemInvite(code: String) async throws { try call("redeem \(code)") }
+    func requests() async throws -> [Profile] { try call("requests"); return [] }
+    func answerRequest(from user: UserID, accept: Bool) async throws { try call("answer \(user.raw)") }
+    func friends() async throws -> [Profile] { try call("friends"); return friendList }
+    func removeFriend(_ user: UserID) async throws { try call("remove \(user.raw)") }
+    func feed(fromDay: Int) async throws -> [FeedItem] { try call("feed"); return [] }
+    func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
+        try call("stats \(fromDay) \(toDay)")
+        return statList
+    }
+    func react(owner: UserID, day: Int, with reaction: Reaction?) async throws { try call("react \(owner.raw)") }
+    func reactions(fromDay: Int) async throws -> [RecapReaction] { try call("reactions"); return [] }
+    func block(_ user: UserID) async throws { try call("block \(user.raw)") }
+    func unblock(_ user: UserID) async throws { try call("unblock \(user.raw)") }
+    func blocked() async throws -> [Profile] { try call("blocked"); return [] }
+    func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
+        try call("report \(user.raw) \(entry?.raw ?? "") \(reason.rawValue)")
+    }
+}
+
+final class MemoryDisk: Disk {
+    var files: [String: [UInt8]] = [:]
+    var kinds: [String: FileKind] = [:]
+    /// Paths that exist but can't be read, as when the phone is locked.
+    var locked: Set<String> = []
+    struct Locked: Error {}
+
+    func read(_ path: String) throws -> [UInt8]? {
+        if locked.contains(path) { throw Locked() }
+        return files[path]
+    }
+    func write(_ path: String, _ bytes: [UInt8], _ kind: FileKind) throws {
+        files[path] = bytes
+        kinds[path] = kind
+    }
+    private func under(_ path: String) -> [String] {
+        files.keys.filter { $0 == path || $0.hasPrefix(path + "/") }
+    }
+    func remove(_ path: String) {
+        for key in under(path) { files[key] = nil }
+    }
+    func move(_ from: String, to: String) throws {
+        for key in under(from) {
+            files[to + key.dropFirst(from.count)] = files.removeValue(forKey: key)
+        }
+    }
+    func list(_ folder: String) -> [String] { under(folder) }
+}
+
+final class StubDevice: Device, @unchecked Sendable {
+    /// 2026-12-24 12:00 UTC, a Thursday.
+    var time = 1_798_113_600
+    var ids = 0
+    var watch: [(count: Int, lastLoggedAt: Int, day: Int)] = []
+    var notified: [IOIID] = []
+
+    func now() -> Int { time }
+    func utcOffset(at: Int) -> Int { 0 }
+    func makeID() -> String {
+        ids += 1
+        return "id-\(ids)"
+    }
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int) { watch.append((count, lastLoggedAt, day)) }
+    func notifyNewEntry(_ id: IOIID) { notified.append(id) }
+    func requestNotifications() async -> Bool { true }
+}

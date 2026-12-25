@@ -1,0 +1,334 @@
+import IOIBackend
+import IOICore
+import IOIPrivate
+import IOIWire
+import XCTest
+@testable import IOIApp
+
+@MainActor
+final class AppDataTests: XCTestCase {
+    /// One phone: its disk, clock and server survive relaunches.
+    @MainActor
+    struct Phone {
+        let backend = StubBackend()
+        let disk = MemoryDisk()
+        let device = StubDevice()
+        let coder = testCoder()
+
+        func launch() async -> AppModel {
+            let model = AppModel(backend: backend, disk: disk, coder: coder, device: device)
+            await model.start()
+            return model
+        }
+
+        func signIn(_ model: AppModel, _ name: String = "alice") async throws {
+            backend.nextUser = UserID(raw: name)
+            try await model.verify(email: "\(name)@example.com", code: "1")
+            if model.account == .needsProfile {
+                try await model.createProfile(name: name, birthDate: "2000-01-01", systemBand: nil)
+            }
+            await model.upload()
+        }
+
+        func watchEntry(_ id: String, at: Int, deleted: Bool = false) throws -> [UInt8] {
+            try coder.encode(Entry(id: IOIID(raw: id), occurredAt: at, loggedAt: at, utcOffset: 0,
+                                   source: .watch, deleted: deleted))
+        }
+    }
+
+    private func logged(_ result: LogResult, file: StaticString = #filePath, line: UInt = #line) -> IOIID {
+        if case .logged(let entry) = result { return entry.id }
+        XCTFail("not logged: \(result)", file: file, line: line)
+        return IOIID(raw: "")
+    }
+
+    // A2: offline on the watch, delivered twice and late.
+    func testWatchEntryArrivesOnceWithItsOriginalTime() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let made = phone.device.time
+        phone.device.time += 3 * 3600
+        let bytes = try phone.watchEntry("w1", at: made)
+        model.receive(bytes)
+        model.receive(bytes)
+        XCTAssertEqual(model.entries.count, 1)
+        XCTAssertEqual(model.entries.first?.occurredAt, made)
+        XCTAssertEqual(phone.device.notified, [IOIID(raw: "w1")])
+        XCTAssertEqual(phone.device.watch.last?.count, 1)
+        XCTAssertEqual(phone.device.watch.last?.lastLoggedAt, made)
+        // Saved before returning: a fresh launch has it.
+        let again = await phone.launch()
+        XCTAssertEqual(again.entries.map(\.id.raw), ["w1"])
+        await again.upload()
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 1)
+    }
+
+    func testRefusedAndUndoneWatchEntries() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        let start = phone.device.time
+        model.receive(try phone.watchEntry("a", at: start))
+        model.receive(try phone.watchEntry("b", at: start + 10))
+        XCTAssertEqual(model.entries.map(\.id.raw), ["a"])
+        model.receive(try phone.watchEntry("a", at: start, deleted: true))
+        model.receive(try phone.watchEntry("a", at: start))
+        model.receive(try phone.watchEntry("../x", at: start + 100))
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertEqual(phone.device.notified.count, 1)
+        XCTAssertEqual(phone.device.watch.last?.count, 0)
+    }
+
+    // A3: answers, skips and resume after relaunch.
+    func testFollowUpResumesAndLocks() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        let id = logged(model.log())
+        XCTAssertEqual(model.step(model.entries[0]), .approached)
+        XCTAssertTrue(model.answer(id, approached: .yes))
+        model = await phone.launch()
+        XCTAssertEqual(model.step(model.entries[0]), .gotContact)
+        XCTAssertTrue(model.answer(id, gotContact: .yes))
+        XCTAssertEqual(model.step(model.entries[0]), .contact)
+        XCTAssertEqual(model.setContact(id, .instagram, "not ok!"), .invalid)
+        XCTAssertEqual(model.setContact(id, .instagram, " @sam.r_1 "), .saved)
+        XCTAssertEqual(model.contact(id)?.value, "sam.r_1")
+        XCTAssertEqual(model.step(model.entries[0]), .selfie)
+        XCTAssertTrue(model.setSelfie(id, jpeg: [1]))
+        XCTAssertNil(model.step(model.entries[0]))
+        phone.device.time += 1
+        XCTAssertTrue(model.setSelfie(id, jpeg: [2]))
+        XCTAssertEqual(phone.disk.files.keys.filter { $0.contains("/selfies/") }.count, 1)
+        phone.device.time += editWindow
+        XCTAssertFalse(model.answer(id, approached: .no))
+        XCTAssertFalse(model.setSelfie(id, jpeg: [3]))
+        XCTAssertEqual(model.setContact(id, .number, "+1 (555) 010-2030"), .saved)
+        XCTAssertEqual(model.contact(id)?.value, "+15550102030")
+    }
+
+    // A4: a planted contact reaches no call, watch message, recap or state file.
+    func testContactNeverLeavesThePhone() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        XCTAssertEqual(model.setContact(id, .instagram, "canary_zzz"), .saved)
+        await model.postDay(model.today)
+        await model.refreshSocial()
+        try await model.report(UserID(raw: "bob"), entry: id, reason: .spam)
+        XCTAssertTrue(phone.backend.upserts.contains { $0.1.approached && $0.1.posted })
+        XCTAssertFalse(phone.backend.sent.contains { $0.contains("canary") })
+        XCTAssertFalse(String(reflecting: model.recap(day: model.today)).contains("canary"))
+        let holding = phone.disk.files.filter { String(decoding: $0.value, as: UTF8.self).contains("canary") }
+        XCTAssertEqual(Array(holding.keys), ["accounts/alice/contacts"])
+        XCTAssertEqual(phone.disk.kinds["accounts/alice/contacts"], .contacts)
+        model.answer(id, approached: .no)
+        XCTAssertNil(model.contact(id))
+    }
+
+    // A8: IOI 1, approach 3, ties share a rank.
+    func testLeaderboard() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        func stat(_ name: String, _ iois: Int, _ approaches: Int) -> FriendStats {
+            FriendStats(user: Profile(id: UserID(raw: name), name: name), iois: iois, approaches: approaches,
+                        days: [], approachDays: [])
+        }
+        phone.backend.statList = [stat("Zoe", 0, 0), stat("alice", 1, 1), stat("dan", 4, 0), stat("Bo", 1, 1)]
+        await model.refreshSocial()
+        XCTAssertEqual(model.week.map(\.user.name), ["alice", "Bo", "dan", "Zoe"])
+        XCTAssertEqual(model.week.map(\.points), [4, 4, 4, 0])
+        XCTAssertEqual(model.week.map(\.rank), [1, 1, 3, nil])
+        XCTAssertEqual(model.week.map(\.isMe), [true, false, false, false])
+        // Monday 2026-12-21 is day 20808.
+        XCTAssertTrue(phone.backend.sent.contains("stats 20808 20814"))
+        XCTAssertTrue(phone.backend.sent.contains("stats 0 20812"))
+        // Offline the cache stays; next week it is no longer "this week".
+        phone.backend.offline = true
+        await model.refreshSocial()
+        XCTAssertEqual(model.allTime.count, 4)
+        phone.device.time += 7 * 86400
+        XCTAssertTrue(model.week.isEmpty)
+    }
+
+    func testAnotherAccountSeesAndUploadsNothing() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        let early = logged(model.log())
+        try await phone.signIn(model)
+        XCTAssertEqual(phone.backend.upserts.map(\.0.raw), ["alice"])
+        model.answer(early, approached: .yes)
+        model.setContact(early, .number, "5550100200")
+        await model.upload()
+        phone.backend.offline = true
+        phone.device.time += 100
+        _ = logged(model.log())
+        await model.upload()
+        phone.backend.offline = false
+        try await model.signOut()
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertNil(model.contact(early))
+        XCTAssertEqual(model.log(), .unavailable)
+        // The watch keeps logging while signed out: kept for alice.
+        phone.device.time += 100
+        model.receive(try phone.watchEntry("later", at: phone.device.time))
+        let count = phone.backend.upserts.count
+        try await phone.signIn(model, "carol")
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertNil(model.contact(early))
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertEqual(phone.backend.upserts.count, count)
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.count, 3)
+        XCTAssertEqual(model.contact(early)?.value, "5550100200")
+        XCTAssertTrue(phone.backend.upserts.allSatisfy { $0.0.raw == "alice" })
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 3)
+    }
+
+    func testReinstallRestoresEntries() async throws {
+        var phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        await model.upload()
+        let fresh = Phone()
+        fresh.backend.server = phone.backend.server
+        fresh.backend.profiles = phone.backend.profiles
+        fresh.backend.offline = false
+        phone = fresh
+        model = await phone.launch()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.map(\.id), [id])
+        XCTAssertEqual(model.entries.first?.approached, .yes)
+        model.delete(id)
+        await model.upload()
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 0)
+    }
+
+    func testOfflineEditThenDeleteSendsOnlyTheDelete() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.offline = true
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.delete(id)
+        await model.upload()
+        XCTAssertEqual(model.sync.pending, 1)
+        XCTAssertTrue(model.sync.offline)
+        phone.backend.offline = false
+        await model.upload()
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertTrue(phone.backend.upserts.isEmpty)
+        XCTAssertEqual(phone.backend.deletes, [id])
+    }
+
+    func testRefusedEntryDoesNotBlockTheRest() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.offline = true
+        let first = logged(model.log())
+        phone.device.time += 100
+        let second = logged(model.log())
+        await model.upload()
+        phone.backend.rejected = [first]
+        phone.backend.offline = false
+        await model.upload()
+        XCTAssertEqual(phone.backend.upserts.map(\.1.id), [second])
+        XCTAssertEqual(model.sync.refused, [first])
+        XCTAssertEqual(model.sync.pending, 0)
+    }
+
+    func testEditDuringUploadIsSentAgain() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.offline = true
+        let id = logged(model.log())
+        await model.upload()
+        phone.backend.offline = false
+        let backend = phone.backend
+        backend.duringUpsert = {
+            backend.duringUpsert = nil
+            await MainActor.run { _ = model.answer(id, approached: .yes) }
+        }
+        await model.upload()
+        XCTAssertEqual(backend.upserts.map(\.1.approached), [false, true])
+        XCTAssertEqual(model.sync.pending, 0)
+    }
+
+    func testDamagedAndLockedFiles() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        await model.upload()
+
+        // Locked is not damaged: nothing is moved or written over.
+        let contacts = phone.disk.files["accounts/alice/contacts"]
+        phone.disk.locked = ["accounts/alice/contacts"]
+        XCTAssertEqual(model.setContact(id, .number, "5550100999"), .unavailable)
+        XCTAssertEqual(phone.disk.files["accounts/alice/contacts"], contacts)
+        phone.disk.locked = []
+
+        phone.disk.files["accounts/alice/contacts"] = [0xFF]
+        XCTAssertNil(model.contact(id))
+        phone.disk.files["accounts/alice/state"] = [0xFF]
+        model = await phone.launch()
+        XCTAssertEqual(model.entries.map(\.id), [id])
+        let aside = phone.disk.files.filter { $0.key.contains(".damaged-") }
+        XCTAssertEqual(aside.count, 2)
+        XCTAssertTrue(aside.values.allSatisfy { $0 == [0xFF] })
+    }
+
+    func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        let old = phone.device.time - 500
+        phone.backend.offline = true
+        do {
+            try await model.deleteAccount()
+            XCTFail("offline deletion must fail")
+        } catch {}
+        XCTAssertEqual(model.entries.count, 1)
+        phone.backend.offline = false
+        phone.device.time += 100
+        try await model.deleteAccount()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertFalse(phone.disk.files.keys.contains { $0.hasPrefix("accounts/") })
+        model.receive(try phone.watchEntry("old", at: old))
+        XCTAssertTrue(model.entries.isEmpty)
+    }
+
+    func testLimitsAndAge() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        XCTAssertEqual(model.log(at: phone.device.time + 1), .outOfRange)
+        XCTAssertEqual(model.log(at: phone.device.time - editWindow - 1), .outOfRange)
+        _ = logged(model.log())
+        XCTAssertEqual(model.log(), .tooSoon)
+        for _ in 1..<10 {
+            phone.device.time += 60
+            _ = logged(model.log())
+        }
+        phone.device.time += 60
+        XCTAssertEqual(model.log(), .dayFull)
+        XCTAssertFalse(model.checkBirthDate("soon"))
+        XCTAssertFalse(model.isUnderAge)
+        // 14 on the day itself; a day short is 13.
+        XCTAssertTrue(model.checkBirthDate("2012-12-24"))
+        XCTAssertFalse(model.checkBirthDate("2012-12-25"))
+        XCTAssertTrue(model.isUnderAge)
+        let again = await phone.launch()
+        XCTAssertFalse(again.checkBirthDate("2000-01-01"))
+    }
+}
