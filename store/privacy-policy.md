@@ -25,7 +25,7 @@ We never receive these. Saved contacts and selfies are left out of device backup
 Signing out does not erase what is on your iPhone.
 
 ## Logging without opening the app
-You can log with Siri, Shortcuts or the Action button, even while your iPhone is locked. So can anyone holding it. The app answers without saying any names or counts. Apple handles what you say to Siri under its own privacy policy.
+You can log with Siri, Shortcuts, the Action button, or the app's Lock Screen, Control Center or Home Screen button, even while your iPhone is locked. So can anyone holding it. The app answers without saying any names or counts. Apple handles what you say to Siri under its own privacy policy.
 
 ## Who sees what
 - Accepted friends see your name, counts and score, including entries you have not posted. Counts are by day, so friends can tell which days have entries and approaches. This includes days from before you became friends.
