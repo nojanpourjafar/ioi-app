@@ -4,7 +4,7 @@ import IOIWire
 
 // Until a real server exists the app runs on the in-memory one.
 //
-// UI tests launch with `-demoState <signedOut|fresh|friends>`: fixed clock (Thu 24 Dec 2026,
+// UI tests launch with `-demoState <signedOut|fresh|friends|fullDay>`: fixed clock (Thu 24 Dec 2026,
 // 21:14 UTC), empty storage, no system permission prompts.
 
 private let demoState = UserDefaults.standard.string(forKey: "demoState")
@@ -26,6 +26,7 @@ func makeModel() async -> AppModel {
         switch demoState {
         case "friends": backend = world.me
         case "fresh": backend = try await newcomer(in: world)
+        case "fullDay": backend = try await fullDay(world.me, now: now)
         default: backend = FakeBackend(server: world.server)
         }
     } catch {
@@ -48,6 +49,16 @@ private func newcomer(in world: DemoWorld) async throws -> FakeBackend {
     try await backend.redeemInvite(code: sam.createInvite())
     try await sam.answerRequest(from: id, accept: true)
     return backend
+}
+
+/// Alex with 10 entries today, the most a day holds: the 2 seeded ones and 8 more.
+private func fullDay(_ me: FakeBackend, now: Int) async throws -> FakeBackend {
+    for n in 1...8 {
+        try await me.upsert(SharedIOI(id: IOIID(raw: "00000000-0000-4000-9000-00000000f00\(n)"),
+                                      occurredAt: now - n * 60, loggedAt: now - n * 60, utcOffset: 0,
+                                      approached: false, posted: false))
+    }
+    return me
 }
 
 private struct FixedDevice: Device {

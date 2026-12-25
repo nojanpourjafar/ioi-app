@@ -25,10 +25,48 @@ final class AppTests: XCTestCase {
 
     private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[label].firstMatch
+        // A lazy list builds a row only once it is scrolled near.
+        if !button.waitForExistence(timeout: 5) {
+            for _ in 0..<8 where !button.exists { app.swipeUp() }
+        }
         see(button, file: file, line: line)
-        // Large text pushes buttons below the fold.
+        // Large text and long lists push buttons below the fold.
+        for _ in 0..<30 where !button.isHittable { app.swipeUp() }
+        button.tap()
+    }
+
+    /// A list row, whose label runs on into its detail line.
+    private func open(_ row: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+        see(button, file: file, line: line)
         for _ in 0..<5 where !button.isHittable { app.swipeUp() }
         button.tap()
+    }
+
+    private func gone(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForNonExistence(withTimeout: 30), "still there: \(element)", file: file, line: line)
+    }
+
+    private func back() {
+        app.navigationBars.buttons.firstMatch.tap()
+        see(text("Only on your devices"))
+    }
+
+    /// Each wait keeps a tap from landing on the screen before, which also has a Skip button.
+    private func skipSelfie() {
+        see(text("Selfie for the recap?"))
+        tap("Skip")
+        tap("Done")
+        see(app.buttons["entry"].firstMatch)
+    }
+
+    private func saveContact(_ handle: String) {
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("Yes")
+        type(handle + "\n", into: "contactField")
+        tap("Save on this iPhone")
+        skipSelfie()
     }
 
     private func type(_ value: String, into field: String) {
@@ -100,6 +138,11 @@ final class AppTests: XCTestCase {
         tap("Post to friends")
         see(app.alerts["Posted to friends"])
         tap("OK")
+        tap("Share")
+        see(app.buttons["Cancel"])
+        shot("recap-exporting")
+        tap("Cancel")
+        gone(app.buttons["Cancel"])
         tap("Close")
 
         tap("Board")
@@ -109,6 +152,41 @@ final class AppTests: XCTestCase {
             XCTAssertTrue(mine.label.contains(part), "board row \(mine.label) lacks \(part)")
         }
         shot("board-after-log")
+
+        tap("You")
+        open("Selfies")
+        see(app.images["Your selfie"].firstMatch)
+        shot("you-selfies-one")
+        back()
+
+        tap("Today")
+        app.buttons["entry"].firstMatch.tap()
+        tap("Edit contact")
+        see(text("Save it for yourself"))
+        shot("contact-edit")
+        tap("Save on this iPhone")
+        skipSelfie()
+        app.buttons["entry"].firstMatch.tap()
+        tap("Change approach answer")
+        see(text("Did you approach?"))
+        tap("Not this time")
+        see(app.buttons["Erase contact"])
+        shot("contact-erase-confirm")
+        tap("Erase contact")
+        skipSelfie()
+
+        tap("Add an earlier one")
+        tap("Add IOI")
+        saveContact("alex.example")
+        tap("You")
+        open("Saved contacts")
+        open("Show contact")
+        see(text("alex.example"))
+        shot("contacts-one")
+        tap("Delete all contacts")
+        tap("Delete all")
+        see(text("None saved."))
+        shot("contacts-deleted")
     }
 
     // MARK: - Every other screen
@@ -117,18 +195,33 @@ final class AppTests: XCTestCase {
         launch("signedOut")
         see(app.buttons["Set up Eyes Met"])
         shot("onboarding-intro")
-        tap("Set up Eyes Met")
+        tap("I have an account")
+        type("new@example.com", into: "emailField")
+        shot("onboarding-email")
+        tap("Send code")
+        see(app.buttons["Set up a new account"])
+        shot("onboarding-code-existing")
+        tap("Change email")
+        see(app.textFields["emailField"])
+        tap("Send code")
+        tap("Set up a new account")
         see(text("When were you born?"))
         shot("onboarding-birth")
         enterBirthDate(year: "2010")
         see(text("Before you join"))
         XCTAssertFalse(app.buttons["Continue"].isEnabled, "consent must start unticked")
         shot("onboarding-consent")
+        tap("Terms")
+        see(app.buttons["Close"])
+        shot("onboarding-terms")
+        tap("Close")
         tap("agree")
         tap("Continue")
-        type("new@example.com", into: "emailField")
-        shot("onboarding-email")
+        // The address typed before is still there.
+        see(app.textFields["emailField"])
         tap("Send code")
+        see(app.textFields["codeField"])
+        XCTAssertFalse(app.buttons["Set up a new account"].exists)
         type("000000", into: "codeField")
         tap("Verify")
         see(app.staticTexts["error"])
@@ -139,6 +232,12 @@ final class AppTests: XCTestCase {
         shot("onboarding-name")
         tap("Finish setup")
         see(app.buttons["Log an IOI"])
+        tap("Friends")
+        see(text("Recaps from friends land here"))
+        shot("friends-empty")
+        tap("Board")
+        see(text("Add a friend to compare weeks."))
+        shot("board-alone")
     }
 
     func testUnderFourteenIsStopped() {
@@ -173,10 +272,23 @@ final class AppTests: XCTestCase {
         tap("Done")
 
         tap("Log an IOI")
+        open("Undo")
+        // Had the undone entry stayed, this would be refused as too soon.
+        tap("Log an IOI")
+        see(text("IOI logged, just now"))
         tap("Close")
         tap("Log an IOI")
         see(text("Already logged"))
         shot("already-logged")
+        tap("OK")
+
+        tap("Friends")
+        tap("1 friend request")
+        tap("Decline")
+        gone(app.buttons["Decline"])
+        shot("requests-declined")
+        tap("Close")
+        gone(app.buttons["1 friend request"])
     }
 
     func testFriendsBoardAndYou() {
@@ -190,16 +302,50 @@ final class AppTests: XCTestCase {
         shot("safety-sheet")
         tap("Cancel")
         tap("Play Sam's recap")
-        see(starting("Recap:"))
+        see(starting("Recap: 1 IOI,"))
         app.tap()
         see(app.buttons["Close"])
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a friend's recap can't be posted")
         shot("friend-recap")
         tap("Close")
+        tap("Report or block Sam")
+        tap("Report this recap")
+        see(app.buttons["Harassment or bullying"])
+        shot("report-reasons")
+        tap("Harassment or bullying")
+        gone(app.buttons["Harassment or bullying"])
+        // Sam's newest recap is now yesterday's.
+        tap("Play Sam's recap")
+        see(starting("Recap: 3 IOIs,"))
+        app.tap()
+        tap("Close")
+        // Leaving and coming back starts the list at the top again.
+        tap("Board")
+        tap("Friends")
+
         tap("1 friend request")
         see(app.buttons["Accept"])
         shot("requests")
+        tap("Accept")
+        gone(app.buttons["Accept"])
         tap("Close")
+        // Casey has posted nothing, so this is the friend list's button and the report is about the person.
+        tap("Report or block Casey")
+        tap("Report Casey")
+        tap("Spam")
+        gone(app.buttons["Spam"])
+        gone(app.buttons["Report or block Casey"])
+        shot("person-reported")
+        tap("You")
+        open("Blocked people")
+        see(app.buttons["Unblock Casey"])
+        shot("you-blocked-one")
+        tap("Unblock Casey")
+        see(text("Nobody is blocked."))
+        back()
+
+        tap("Friends")
+        XCTAssertFalse(app.buttons["Report or block Casey"].exists, "unblocking must not restore the friendship")
         tap("Invite")
         see(app.staticTexts["inviteCode"])
         shot("invite")
@@ -221,22 +367,24 @@ final class AppTests: XCTestCase {
         shot("you")
         for (row, name) in [("Saved contacts", "contacts"), ("Selfies", "selfies"), ("Your entries", "entries"),
                             ("Blocked people", "blocked")] {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.tap()
+            open(row)
             see(text(row))
             shot("you-\(name)")
-            app.navigationBars.buttons.firstMatch.tap()
-            see(text("Only on your devices"))
+            back()
         }
-        for (row, name) in [("Privacy policy", "policy"), ("Community rules", "rules"), ("Contact", "contact")] {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch.tap()
+        for (row, name) in [("Privacy policy", "policy"), ("Terms", "terms"), ("Community rules", "rules"),
+                            ("Contact", "contact"), ("Acknowledgements", "licences")] {
+            open(row)
             see(app.buttons["Close"])
             shot("you-\(name)")
             tap("Close")
         }
-        app.swipeUp()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete account'")).firstMatch.tap()
+        open("Delete account")
         see(app.buttons["Delete everything"])
         shot("delete-account")
+        tap("Keep my account")
+        gone(app.buttons["Delete everything"])
+        open("Delete account")
         tap("Delete everything")
         see(app.buttons["Set up Eyes Met"])
     }
@@ -249,12 +397,30 @@ final class AppTests: XCTestCase {
         shot("camera-off")
         tap("Finish without one")
         see(text("On your line"))
+        tap("Done")
+        tap("You")
+        open("Sign out")
+        see(app.buttons["Set up Eyes Met"])
+    }
+
+    func testDayFull() {
+        launch("fullDay")
+        let ten = NSPredicate(format: "identifier == 'todayCount' AND label BEGINSWITH '10'")
+        see(app.descendants(matching: .any).matching(ten).firstMatch)
+        shot("today-full")
+        tap("Log an IOI")
+        see(text("That's plenty for today"))
+        see(text("10 entries is the most a day holds."))
+        shot("day-full")
+        tap("OK")
+        app.swipeUp()
+        shot("today-full-end")
     }
 
     // MARK: - Accessibility
 
     func testMainFlowWithLargeText() {
-        launch("fresh", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        launch("fresh", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         see(app.buttons["Log an IOI"])
         shot("large-today")
         tap("Log an IOI")
@@ -270,6 +436,14 @@ final class AppTests: XCTestCase {
         app.tap()
         see(app.buttons["Post to friends"])
         shot("large-recap-end")
+        tap("Close")
+        for (tab, landmark) in [("Friends", "Your friends"), ("Board", "Leaderboard"), ("You", "You")] {
+            tap(tab)
+            see(text(landmark))
+            shot("large-\(tab.lowercased())")
+            app.swipeUp()
+            shot("large-\(tab.lowercased())-scrolled")
+        }
     }
 
     /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,

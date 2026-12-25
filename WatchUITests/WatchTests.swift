@@ -51,6 +51,26 @@ final class WatchTests: XCTestCase {
         log.tap()
         expect("notice", "Already logged")
         screenshot("watch-already-logged")
+        tap("OK")
+        expect("count", "1 today")
+    }
+
+    func testDayFull() {
+        launch("-fullDay")
+        expect("count", "10 today")
+        log.tap()
+        expect("notice", "That's plenty for today")
+        screenshot("watch-day-full")
+    }
+
+    func testLargeText() {
+        launch("-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+        screenshot("watch-large-home")
+        tap("log")
+        expect("confirmation", "Logged")
+        screenshot("watch-large-logged")
+        tap("undo")
+        expect("count", "0 today")
     }
 
     #if HEART_CATCH

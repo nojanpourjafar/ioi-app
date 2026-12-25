@@ -42,7 +42,7 @@ final class WatchModel {
         var offset = { (at: Int) in TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double(at))) }
         var directory = URL.applicationSupportDirectory
         var fake: (any Transport)?
-        var seed: Int?
+        var seeds: [Int] = []
         var slowdown = 1
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -59,7 +59,9 @@ final class WatchModel {
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
             if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
             fake = FakeTransport(reachable: !arguments.contains("-offline"))
-            if arguments.contains("-recentLog") { seed = fixed - 5 }
+            if arguments.contains("-recentLog") { seeds = [fixed - 5] }
+            // Ten today, the most a day holds.
+            if arguments.contains("-fullDay") { seeds = (1...10).reversed().map { fixed - $0 * 60 } }
         }
         #endif
         let link = fake == nil ? PhoneLink() : nil
@@ -74,7 +76,7 @@ final class WatchModel {
 
         #if DEBUG
         (transport as? FakeTransport)?.onSaved = { [weak self] in self?.log.receive(saved: $0) }
-        if let seed {
+        for seed in seeds {
             _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
         }
         #endif
