@@ -2,6 +2,16 @@
 
 Find something broken, ugly or confusing? Open an issue. A screenshot and how you got there is plenty.
 
+## Who can do what
+
+Nojan and Noah both run this. Either of you can push to any branch, merge, start test runs and change anything here. Nobody has to ask first or wait for a review.
+
+- **Small or safe?** Push straight to `main`.
+- **Big or might break?** Use a branch and a pull request, then merge it yourself once it's green.
+- **Before you start:** pull, then put your name on the line in [TODO.md](TODO.md) and push that. It's how we avoid doing the same thing twice.
+- **Broke `main`?** Whoever sees it first fixes it or runs `git revert`.
+- **Never force-push** `main` or a branch someone else is on.
+
 ## Your first pull request
 
 This is for people with write access. No access? In step 3, replace the first line with `gh repo fork nojanpourjafar/ioi-app --clone`. The rest is the same.
@@ -26,7 +36,7 @@ git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.githu
 git config user.name "$(gh api user --jq .login)"
 ```
 
-**4. Pick something and say so** in an issue, so two people don't edit the same file.
+**4. Pick something and say so.** Put your name on it in [TODO.md](TODO.md), or open an issue if you don't have write access.
 
 **5. Make a branch.** Already on one? Skip to 6.
 
@@ -58,11 +68,11 @@ gh pr checks --watch
 
 A red one? Open its link, read the failing step, fix it, then `git add -A`, `git commit` and `git push`. The pull request updates itself.
 
-**9. That's it.** Once it's green, the repo owner has a look and merges it.
+**9. That's it.** Once it's green, merge it with `gh pr merge --merge`. From a fork, one of us has a look and merges it.
 
 If `main` moved while you were working, bring it into your branch with `git pull --no-rebase --no-edit origin main`, then `git push`. Working from a fork, say `upstream` instead of `origin` there, and in step 5 use `git pull upstream main`.
 
-Keep it small: one change per pull request. Don't push straight to `main`, because every push there cancels the test run that's going.
+Keep it small: one change per pull request.
 
 ## Rules we don't bend
 
