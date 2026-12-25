@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 35
         env:
           SHARD: ${{ matrix.shard }}
-          SLOW_TESTS: testDemoScript testFriendsBoardAndYou testDeniedCamera testOffline testOnboarding
+          SLOW_TESTS: testDemoScript testFriendsBoardAndYou testDeniedCamera testOffline testOnboarding testEntries testMainFlowWithLargeText
         run: |
           flag=-skip-testing
           if [ "$SHARD" = 2 ]; then flag=-only-testing; fi
