@@ -22,7 +22,6 @@ Features:
 - Friends tab, and Today from Monday to Wednesday: "Play last week" replays my week, with friends' posted days. The shared video has only my own.
 - Board: weekly and all-time points among accepted friends.
 - Weekly card: tap a friend's name. Both get one small kind thing to do, from a fixed list in the app. Either can tick it, and a friend's tick shows only once both have. Skipping it costs nothing and nobody is told.
-- Brave weeks, under You.
 - Invites: a one-time 10-character code, shared as text with an ioi:// link (or a web page showing the code). The other person must accept.
 
 Safety (1.2): no free text except the display name, which the server filters. Reactions are four fixed emoji. Each friend, request and posted recap has report and block ("•••"). Reporting a person also blocks them. Reporting a recap hides it. An email alerts us to new reports. We review within 24 hours and remove content or close accounts. Contact: You > Contact.

@@ -30,11 +30,10 @@ struct LeaderboardRow: Equatable, Sendable {
     /// nil with no points. Equal scores share a rank (1, 1, 3).
     let rank: Int?
     let isMe: Bool
-    let braveWeeks: Int
 }
 
 /// Points, then approaches, then name.
-func leaderboard(_ stats: [FriendStats], me: UserID?, today: Int) -> [LeaderboardRow] {
+func leaderboard(_ stats: [FriendStats], me: UserID?) -> [LeaderboardRow] {
     let sorted = stats.map { (stat: $0, points: points(iois: $0.iois, approaches: $0.approaches)) }.sorted {
         if $0.points != $1.points { return $0.points > $1.points }
         if $0.stat.approaches != $1.stat.approaches { return $0.stat.approaches > $1.stat.approaches }
@@ -47,8 +46,7 @@ func leaderboard(_ stats: [FriendStats], me: UserID?, today: Int) -> [Leaderboar
         if let last = rows.last, last.points == item.points, last.approaches == item.stat.approaches { rank = last.rank }
         rows.append(LeaderboardRow(user: item.stat.user, iois: item.stat.iois, approaches: item.stat.approaches,
                                    points: item.points, rank: item.points == 0 ? nil : rank,
-                                   isMe: item.stat.user.id == me,
-                                   braveWeeks: braveWeeks(approachDays: item.stat.approachDays, today: today)))
+                                   isMe: item.stat.user.id == me))
     }
     return rows
 }

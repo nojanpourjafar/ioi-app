@@ -90,20 +90,6 @@ final class RulesTests: XCTestCase {
         XCTAssertTrue(isLate(entry(logged: noon + 601)))
     }
 
-    func testBraveWeeks() {
-        func weeks(_ days: [Int]) -> Int { braveWeeks(approachDays: days, today: 20811) }
-        XCTAssertEqual(weeks([]), 0)
-        XCTAssertEqual(weeks([20809, 20811, 20811]), 1)
-        XCTAssertEqual(weeks([20801]), 1)
-        XCTAssertEqual(weeks([20794]), 1)                  // one empty week pauses
-        XCTAssertEqual(weeks([20793]), 0)                  // two empty weeks reset
-        XCTAssertEqual(weeks([20787, 20811, 20801]), 3)    // single gap inside a run
-        XCTAssertEqual(weeks([20780, 20801, 20808]), 2)    // double gap ends the run
-        XCTAssertEqual(weeks([20807, 20808]), 2)           // Sunday then Monday
-        // Logged while travelling east: already next week for the entry.
-        XCTAssertEqual(braveWeeks(approachDays: [20815], today: 20814), 1)
-    }
-
     func testEveryAnswerPath() {
         func step(_ approached: Answer, _ got: Answer = .unanswered, contact: Bool = false,
                   selfie: String? = nil) -> Step? {

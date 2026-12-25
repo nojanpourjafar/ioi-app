@@ -15,25 +15,10 @@ struct YouScreen: View {
     let open: (Route) -> Void
 
     var body: some View {
-        // Read once: each is a pass over every entry.
-        let weeks = model.braveWeeks
         NavigationStack {
             Page {
                 Heading("You")
                 if case .ready(let me) = model.account { Heading(me.name, font: .title) }
-                // A zero this size would read as a verdict.
-                if weeks == 0 {
-                    Text("No brave weeks yet").font(.title)
-                } else {
-                    HStack(alignment: .lastTextBaseline, spacing: 12) {
-                        Text("\(weeks)").figure(.number, tabular: false).padding(.leading, -2)
-                        Muted(weeks == 1 ? "brave week" : "brave weeks")
-                    }
-                    // The tall figure face carries its own space below.
-                    .padding(.bottom, -8)
-                    .accessibilityElement(children: .combine)
-                }
-                Muted("A week with an approach. One empty week is fine, two in a row reset it.", font: .footnote)
                 link("Your entries", model.entries.isEmpty ? "None yet" : "\(model.entries.count) logged") { EntriesScreen(open: open) }
                 VStack(alignment: .leading, spacing: 0) {
                     Heading("Only on your devices", font: .title)

@@ -127,10 +127,6 @@ final class AppModel {
 
     func day(of entry: Entry) -> Int { dayNumber(at: entry.occurredAt, utcOffset: entry.utcOffset) }
 
-    var braveWeeks: Int {
-        IOICore.braveWeeks(approachDays: entries.filter { $0.approached == .yes }.map { day(of: $0) }, today: today)
-    }
-
     /// The first follow-up step still open, or nil ("Finish" is hidden).
     func step(_ entry: Entry) -> Step? {
         nextStep(entry, hasContact: contact(entry.id) != nil, now: device.now())
@@ -161,10 +157,10 @@ final class AppModel {
 
     var week: [LeaderboardRow] {
         guard !hidden, state.social.weekStart == weekStart(ofDay: today) else { return [] }
-        return leaderboard(state.social.week, me: me, today: today)
+        return leaderboard(state.social.week, me: me)
     }
 
-    var allTime: [LeaderboardRow] { hidden ? [] : leaderboard(state.social.allTime, me: me, today: today) }
+    var allTime: [LeaderboardRow] { hidden ? [] : leaderboard(state.social.allTime, me: me) }
 
     /// Friends' posted days, newest first.
     var feed: [FriendRecap] {

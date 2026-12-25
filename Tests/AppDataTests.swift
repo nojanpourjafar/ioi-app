@@ -1537,7 +1537,6 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.entries.count, 7300)
         XCTAssertTrue(zip(model.entries, model.entries.dropFirst()).allSatisfy { $0.occurredAt > $1.occurredAt })
         XCTAssertEqual(model.todayEntries.count, 10)
-        XCTAssertEqual(model.braveWeeks, 105)
         // The list is kept between reads; each kind of change must show in the next one.
         model.delete(IOIID(raw: "h0-0"))
         XCTAssertEqual(model.entries.count, 7299)
@@ -1614,7 +1613,7 @@ final class AppDataTests: XCTestCase {
         phone.backend.networkDown = true
         model = await phone.launch()
         XCTAssertEqual(model.friends, [bob])
-        XCTAssertEqual(model.allTime.first?.braveWeeks, 1)
+        XCTAssertEqual(model.allTime.first?.approaches, 1)
         // Blocked while nothing can be saved: the old copy must not bring them back.
         phone.backend.networkDown = false
         phone.backend.friendList = []

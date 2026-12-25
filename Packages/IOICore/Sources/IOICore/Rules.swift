@@ -23,17 +23,3 @@ public func points(iois: Int, approaches: Int) -> Int {
 public func isLate(_ entry: Entry) -> Bool {
     entry.loggedAt - entry.occurredAt > 600
 }
-
-/// Weeks with an approach in the current run. One empty week pauses the run,
-/// two in a row end it. The week in progress does not count as empty.
-public func braveWeeks(approachDays: [Int], today: Int) -> Int {
-    var later = weekStart(ofDay: today)
-    var count = 0
-    for week in Set(approachDays.map { weekStart(ofDay: $0) }).sorted(by: >) {
-        // At most one whole empty week between `week` and `later`.
-        if later - week > 14 { break }
-        count += 1
-        later = min(later, week)
-    }
-    return count
-}

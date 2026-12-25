@@ -117,29 +117,6 @@ final class RulesRandomTests: XCTestCase {
         }
     }
 
-    func testBraveWeeksAgainstWeekByWeekModel() {
-        var random = Random(state: 5)
-        for _ in 0..<5000 {
-            let today = random.int(20000...21000)
-            // Up to next week: an entry logged further east can be ahead of the viewer.
-            let days = (0..<random.int(0...12)).map { _ in today + random.int(-120...1) }
-            // Model: walk back a week at a time until two finished weeks in a row are empty.
-            func week(_ day: Int) -> Int { referenceDay((day + 3) * 86400 + 4 * 3600, 0) / 7 }
-            let current = week(today), weeks = Set(days.map(week))
-            var expected = 0, empty = 0, w = current + 1
-            while empty < 2 && w > current - 30 {
-                if weeks.contains(w) {
-                    expected += 1
-                    empty = 0
-                } else if w < current {
-                    empty += 1
-                }
-                w -= 1
-            }
-            XCTAssertEqual(braveWeeks(approachDays: days, today: today), expected, "\(today) \(days)")
-        }
-    }
-
     /// `private.card_week_open` in the server's migrations: whatever the phone's zone,
     /// the week it shows a card for can be ticked.
     func testTheServerOpensThePhonesCardWeek() {
