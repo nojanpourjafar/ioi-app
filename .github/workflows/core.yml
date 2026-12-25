@@ -14,7 +14,7 @@ jobs:
   test:
     name: swift test (${{ matrix.package }})
     runs-on: ubuntu-latest
-    container: swift:6.3
+    container: swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
     timeout-minutes: 15
     strategy:
       fail-fast: false
