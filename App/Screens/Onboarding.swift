@@ -312,9 +312,11 @@ private struct EmailStep: View {
     private func send() {
         guard !busy && email.contains("@") else { return }
         busy = true
+        // QuickType adds a space, and the code is checked against what is kept here.
+        email = email.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
             do {
-                try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces), creating: creating)
+                try await model.sendCode(email: email, creating: creating)
                 next()
             } catch {
                 self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
