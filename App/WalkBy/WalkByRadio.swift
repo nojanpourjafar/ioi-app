@@ -176,7 +176,11 @@ extension WalkByRadio: @preconcurrency CBCentralManagerDelegate, @preconcurrency
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let id = peripheral.identifier
-        guard running, outgoing[id] == nil, Date() >= notBefore[id] ?? .distantPast else { return }
+        // In a crowd, leave far phones alone and don't open more than the engine will take. 10 dB under the
+        // engine's own limit, because one advertisement reading jumps about. 127 means no reading.
+        guard running, outgoing[id] == nil, outgoing.count < tuning.maxLinks,
+              RSSI.intValue < 0, RSSI.intValue >= tuning.nearRSSI - 10,
+              Date() >= notBefore[id] ?? .distantPast else { return }
         outgoing[id] = Outgoing(peripheral: peripheral)
         peripheral.delegate = self
         central.connect(peripheral)
