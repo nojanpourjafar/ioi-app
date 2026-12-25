@@ -203,7 +203,7 @@ struct RecapScript: Sendable {
                 floodY = beats[n - 1].lineY
             } else {
                 radius = 900 * ease(after(pull: 0.3), 0.45, Self.io)
-                floodY = Self.endLineY
+                floodY = y
             }
         }
 
