@@ -49,15 +49,23 @@ struct RootView: View {
             Fitted {
                 Text(title).font(Theme.display(28, relativeTo: .title2)).foregroundStyle(Theme.danger)
                 Text(detail).font(.footnote).foregroundStyle(Theme.muted)
-                // A double tap may retry a log, never an undo.
-                Button("Try again") { model.retry(retry) }
-                    .buttonStyle(LineButtonStyle())
-                    .handGestureShortcut(.primaryAction, isEnabled: retry.isLog)
-                Button("Close", action: model.home)
-                    .buttonStyle(LineButtonStyle())
-                    .handGestureShortcut(.primaryAction, isEnabled: !retry.isLog)
+                // Side by side so both fit; stacked when large text needs the width.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { answers(retry) }
+                    VStack(spacing: 4) { answers(retry) }
+                }
             }
         }
+    }
+
+    @ViewBuilder private func answers(_ retry: Retry) -> some View {
+        // A double tap may retry a log, never an undo.
+        Button("Try again") { model.retry(retry) }
+            .buttonStyle(LineButtonStyle())
+            .handGestureShortcut(.primaryAction, isEnabled: retry.isLog)
+        Button("Close", action: model.home)
+            .buttonStyle(LineButtonStyle())
+            .handGestureShortcut(.primaryAction, isEnabled: !retry.isLog)
     }
 }
 
@@ -71,6 +79,8 @@ private struct Fitted<Content: View>: View {
             ScrollView { stack }
         }
         .multilineTextAlignment(.center)
+        // Moves VoiceOver to the new screen.
+        .onAppear { AccessibilityNotification.ScreenChanged().post() }
     }
 
     private var stack: some View {
@@ -213,27 +223,31 @@ private struct LoggedView: View {
     private var settled: Bool { landed || reduceMotion || dimmed }
 
     var body: some View {
-        // Undo stays on screen: a small screen or large text drops the detail, then the day line.
+        // Undo stays on screen: a small screen or large text drops the detail, the day line, then the time.
         ViewThatFits(in: .vertical) {
             content(line: true, detail: true)
             content(line: true, detail: false)
             content(line: false, detail: false)
+            content(line: false, detail: false, clock: false)
             ScrollView { content(line: false, detail: true, detailLast: true) }
         }
         .onAppear {
             withAnimation(.spring(duration: 0.35, bounce: 0.35)) { landed = true }
+            AccessibilityNotification.ScreenChanged().post()
         }
     }
 
-    private func content(line: Bool, detail: Bool, detailLast: Bool = false) -> some View {
+    private func content(line: Bool, detail: Bool, clock: Bool = true, detailLast: Bool = false) -> some View {
         VStack(spacing: 2) {
-            Text(time(entry))
-                .font(Theme.display(44, relativeTo: .largeTitle))
-                .monospacedDigit()
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .privacySensitive()
+            if clock {
+                Text(time(entry))
+                    .font(Theme.display(44, relativeTo: .largeTitle))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .privacySensitive()
+            }
             if line {
                 // The whole day when this watch knows all of it, otherwise just the new mark.
                 if let entries = model.dayLine, entries.contains(where: { $0.id == entry.id }) {
@@ -246,6 +260,8 @@ private struct LoggedView: View {
             Text(synced ? "Logged" : "Will sync")
                 .font(Theme.display(28, relativeTo: .title2))
                 .accessibilityIdentifier("confirmation")
+                // VoiceOver reads this first, then Undo.
+                .accessibilitySortPriority(2)
             if detail && !detailLast { detailText }
             // Side by side so Undo fits a 41 mm screen; stacked when large text needs the width.
             ViewThatFits(in: .horizontal) {
@@ -255,6 +271,7 @@ private struct LoggedView: View {
             .padding(.top, 2)
             if detail && detailLast { detailText }
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var detailText: some View {
@@ -269,6 +286,7 @@ private struct LoggedView: View {
         Button("Undo") { model.undo(entry) }
             .buttonStyle(LineButtonStyle())
             .accessibilityIdentifier("undo")
+            .accessibilitySortPriority(1)
         // The double tap gesture only ever closes this: it never undoes.
         Button("OK", action: model.home)
             .buttonStyle(LineButtonStyle())

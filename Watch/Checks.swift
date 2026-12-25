@@ -72,6 +72,8 @@ struct Checks {
         full = true
         check(!log.undo(a.id, now: t + 5) && log.state.pending == [a], "failed undo keeps the entry")
         full = false
+        var slow = WatchLog(state: log.state, transport: Fake()) { _ in }
+        check(slow.undo(a.id, now: t + 30, window: 30), "a longer window for VoiceOver")
         check(log.undo(a.id, now: t + 10), "undo at 10 s")
         let tombstone = log.state.pending.first
         check(tombstone?.deleted == true && tombstone?.occurredAt == t && fake.queued.last == tombstone, "tombstone queued")

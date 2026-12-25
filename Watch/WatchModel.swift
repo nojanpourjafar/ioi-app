@@ -54,6 +54,7 @@ final class WatchModel {
         var slowdown = 1
         var assumesPhone = false
         #if DEBUG
+        var lateLink: FakeTransport?
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTest") {
             // 2026-12-24 21:14 UTC.
@@ -68,7 +69,9 @@ final class WatchModel {
             assumesPhone = !arguments.contains("-firstLaunch")
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
             if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
-            fake = FakeTransport(reachable: !arguments.contains("-offline"))
+            let phone = FakeTransport(reachable: !arguments.contains("-offline") && !arguments.contains("-lateLink"))
+            if arguments.contains("-lateLink") { lateLink = phone }
+            fake = phone
             if arguments.contains("-recentLog") { seeds = [fixed - 5] }
             // Ten today, the most a day holds.
             if arguments.contains("-fullDay") { seeds = (1...10).reversed().map { fixed - $0 * 60 } }
@@ -104,8 +107,17 @@ final class WatchModel {
         for seed in seeds {
             _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
         }
+        // UI tests can't tap a watch face, so they start the way a tap on it does.
+        if ProcessInfo.processInfo.arguments.contains("-fromFace") { open(URL(string: "ioi://log")!) }
+        if let lateLink {
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                lateLink.isReachable = true
+                linkChanged()
+            }
+        }
         #endif
-        link?.onChange = { [weak self] in self?.log.flush() }
+        link?.onChange = { [weak self] in self?.linkChanged() }
         link?.onStatus = { [weak self] in self?.log.receive($0, saved: $1) }
         link?.activate()
     }
@@ -116,6 +128,22 @@ final class WatchModel {
     var dayLine: [Entry]? { log.dayLine(day: today) }
     /// Nothing has ever arrived from the phone, as on first launch, and nothing is logged here yet.
     var awaitingPhone: Bool { !assumesPhone && log.state.phone == nil && count == 0 }
+
+    /// The watch face button logs in one tap. It saves here, in the app, and Undo is on the next screen.
+    func open(_ url: URL) {
+        if url.host == "log" { record() } else { home() }
+    }
+
+    /// A tap on the watch face can launch the app and log before the link to the phone is up.
+    private func linkChanged() {
+        log.flush()
+        if transport.isReachable, case .logged(let entry, false) = screen { screen = .logged(entry, synced: true) }
+    }
+
+    /// Reaching Undo with VoiceOver takes a few swipes.
+    private var undoWindow: Int {
+        WKAccessibilityIsVoiceOverRunning() ? 30 : WatchLog.undoWindow
+    }
 
     func refresh() {
         now = clock()
@@ -141,14 +169,14 @@ final class WatchModel {
             #endif
             WKInterfaceDevice.current().play(.success)
             loggedShownAt = .now
-            show(.logged(entry, synced: transport.isReachable), for: WatchLog.undoWindow)
+            show(.logged(entry, synced: transport.isReachable), for: undoWindow)
         case .alreadyLogged:
             notice("Already logged")
         case .dayFull:
             notice("That's plenty for today")
         case .notSaved:
             WKInterfaceDevice.current().play(.failure)
-            show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space on your watch, then try again.",
+            show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space, then try again.",
                          retry: .log(at: at, source: source)))
         }
         return result
@@ -158,10 +186,10 @@ final class WatchModel {
     func undo(_ entry: Entry, asked: Int? = nil) {
         if case .logged = screen, WatchLog.isSecondTap(after: loggedShownAt.duration(to: .now)) { return }
         now = clock()
-        if log.undo(entry.id, now: asked ?? now) {
+        if log.undo(entry.id, now: asked ?? now, window: undoWindow) {
             WKInterfaceDevice.current().play(.click)
             show(.home)
-        } else if now - entry.loggedAt > WatchLog.undoWindow {
+        } else if now - entry.loggedAt > undoWindow {
             show(.home)
         } else {
             WKInterfaceDevice.current().play(.failure)
@@ -281,7 +309,7 @@ final class WatchModel {
 /// Stands in for the phone in UI tests: delivers at once when reachable, never otherwise.
 final class FakeTransport: Transport {
     var onSaved: (([String]) -> Void)?
-    let isReachable: Bool
+    var isReachable: Bool
     let isReady = true
     var queued: [Entry] = []
 

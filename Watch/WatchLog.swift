@@ -33,7 +33,7 @@ enum LogResult: Equatable {
 
 @MainActor
 struct WatchLog {
-    static let undoWindow = 10
+    nonisolated static let undoWindow = 10
 
     private(set) var state: WatchState
     private let save: (WatchState) throws -> Void
@@ -104,10 +104,10 @@ struct WatchLog {
     }
 
     /// False if nothing was changed.
-    mutating func undo(_ id: IOIID, now: Int) -> Bool {
+    mutating func undo(_ id: IOIID, now: Int, window: Int = Self.undoWindow) -> Bool {
         var next = state
         guard let index = next.recent.firstIndex(where: { $0.id == id && !$0.deleted }),
-              now - next.recent[index].loggedAt <= Self.undoWindow else { return false }
+              now - next.recent[index].loggedAt <= window else { return false }
         next.recent[index].deleted = true
         // Sent even if the original looks unsent: it may already be on its way.
         next.pending.removeAll { $0.id == id }

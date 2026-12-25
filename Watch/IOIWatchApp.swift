@@ -12,8 +12,8 @@ struct MainWatchApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(model: model)
-                // The watch face widget: whatever was left open, land on the log button.
-                .onOpenURL { _ in model.home() }
+                // The watch face button.
+                .onOpenURL { model.open($0) }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { model.refresh() }
                 }

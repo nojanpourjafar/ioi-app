@@ -1,18 +1,18 @@
 import SwiftUI
 import WidgetKit
 
-/// A watch face shortcut into the app. It shows no counts or entries, and tapping it opens the app on its home screen.
+/// The watch face and Smart Stack button. It shows no counts or entries. A tap opens the app, which logs and offers Undo:
+/// only the app writes its file, so nothing is logged from this extension.
 @main
 struct LogWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Log", provider: Provider()) { _ in
             LogWidgetView()
-                // The app goes home on any URL, so a leftover notice or error can't hide the Log button.
-                .widgetURL(URL(string: "ioi://home"))
+                .widgetURL(URL(string: "ioi://log"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Log an IOI")
-        .description("Opens the app, ready to log.")
+        .description("One tap logs an IOI.")
         .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
     }
 }

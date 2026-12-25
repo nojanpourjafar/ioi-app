@@ -5,12 +5,14 @@ import XCTest
 final class WatchTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ arguments: String...) {
+    private func launch(_ arguments: String..., fromFace: Bool = false) {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTest"] + arguments
+        app.launchArguments = ["-uiTest"] + arguments + (fromFace ? ["-fromFace"] : [])
         app.launch()
-        XCTAssertTrue(log.waitForExistence(timeout: 30))
+        // From the watch face there is no Log button: the entry is already in.
+        let first = fromFace ? app.staticTexts.firstMatch : log
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
     }
 
     private var log: XCUIElement { app.buttons["log"] }
@@ -58,6 +60,30 @@ final class WatchTests: XCTestCase {
         expect("count", "0 IOIs today")
     }
 
+    func testWatchFaceTapLogs() {
+        launch(fromFace: true)
+        expect("confirmation", "Logged")
+        screenshot("watch-from-face")
+        tap("undo")
+        expect("count", "0 IOIs today")
+    }
+
+    func testWatchFaceTapTooSoon() {
+        launch("-recentLog", fromFace: true)
+        expect("notice", "Already logged")
+        tap("OK")
+        expect("count", "1 IOI today")
+    }
+
+    /// Launched by the tap, the app logs before the link to the phone is up.
+    func testLinkComingUpAfterTheLog() {
+        launch("-lateLink", fromFace: true)
+        XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 15))
+        tap("ok")
+        expect("count", "1 IOI today")
+        XCTAssertFalse(app.staticTexts["sync"].exists)
+    }
+
     func testAlreadyLogged() {
         launch("-recentLog")
         log.tap()
@@ -79,7 +105,7 @@ final class WatchTests: XCTestCase {
         launch("-flakyDisk")
         log.tap()
         XCTAssertTrue(app.staticTexts["Not saved"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["Nothing was logged. Free up space on your watch, then try again."].exists)
+        XCTAssertTrue(app.staticTexts["Nothing was logged. Free up space, then try again."].exists)
         XCTAssertFalse(app.staticTexts["confirmation"].exists)
         screenshot("watch-not-saved")
         tap("Try again")
