@@ -90,11 +90,11 @@ jobs:
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM"
       - name: Test the Watch app
         timeout-minutes: 25
-        # A second try, because the watch simulator sometimes fails to launch an app.
+        # Three tries, because the watch simulator sometimes fails to launch an app.
         run: |
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-warm.sh
-          bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM" -retry-tests-on-failure -test-iterations 2 $TIMEOUTS -resultBundlePath results/watch.xcresult
+          bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM" -retry-tests-on-failure -test-iterations 3 $TIMEOUTS -resultBundlePath results/watch.xcresult
       - name: Export screenshots
         if: ${{ !cancelled() }}
         run: |
@@ -169,7 +169,7 @@ jobs:
         run: |
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-warm.sh
-          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -only-testing:IOIWatchUITests/WatchTests/testHeartPromptYes -only-testing:IOIWatchUITests/WatchTests/testHeartPromptNo -retry-tests-on-failure -test-iterations 2 $TIMEOUTS -resultBundlePath results/heart.xcresult
+          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -only-testing:IOIWatchUITests/WatchTests/testHeartPromptYes -only-testing:IOIWatchUITests/WatchTests/testHeartPromptNo -retry-tests-on-failure -test-iterations 3 $TIMEOUTS -resultBundlePath results/heart.xcresult
       - name: Export screenshots
         if: ${{ !cancelled() }}
         run: |
