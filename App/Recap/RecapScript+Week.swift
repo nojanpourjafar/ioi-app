@@ -88,7 +88,7 @@ extension RecapScript {
     }
 
     /// Rows arrive one at a time, then settle into one picture with the totals.
-    func weekFrame(_ week: RecapWeek, at t: Double, reduceMotion rm: Bool) -> RecapFrame {
+    func weekFrame(_ week: RecapWeek, at t: Double, exporting: Bool, reduceMotion rm: Bool) -> RecapFrame {
         func ease(_ x: Double, _ d: Double, _ curve: (Double) -> Double = Self.out) -> Double {
             rm ? (x >= 0 ? 1 : 0) : curve(Self.ramp(x, d))
         }
@@ -134,6 +134,7 @@ extension RecapScript {
                 text(week.group ? noun + " together" : noun + " last week", 24, 244, 48,
                      ease(after(pull: 0.4), 0.4))
                 if a > 0 { text(Self.many(n, "IOI"), 24, 606, 28, ease(after(pull: 0.6), 0.4)) }
+                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4))) }
             }
             if week.group {
                 let top = Self.mix(Self.rowsTop - 24, first - 46, settle)

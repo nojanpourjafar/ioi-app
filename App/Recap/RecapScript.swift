@@ -79,6 +79,7 @@ struct RecapScript: Sendable {
     }
 
     static let width = 393.0, height = 699.0
+    static let about = "IOI: a glance or a smile. Mine, played back."
     /// The lowest thing on the end card: the hour labels under its line.
     private static let cardBottom = 645.0
     private static let intro = 1.6, pullBack = 1.2, minHold = 2.8
@@ -152,9 +153,16 @@ struct RecapScript: Sendable {
 
     // MARK: Picture
 
+    /// For someone who is sent the file and has never heard of IOI. It ends at y 602, clear of the
+    /// bottom 250 of 1920 pixels that story apps cover (y 608 here).
+    static func aboutLine(opacity: Double) -> RecapItem {
+        .text(RecapText(string: about, x: 24, top: 583, size: 13, ink: .base, opacity: opacity,
+                        display: false, tracking: 0))
+    }
+
     /// - Parameter exporting: the shared file, which never has a place for a selfie.
     func frame(at t: Double, exporting: Bool = false, reduceMotion rm: Bool = false) -> RecapFrame {
-        if let week { return weekFrame(week, at: t, reduceMotion: rm) }
+        if let week { return weekFrame(week, at: t, exporting: exporting, reduceMotion: rm) }
         if let quiet { return quietFrame(quiet, at: t, reduceMotion: rm) }
         let n = beats.count, a = approaches, pull = self.pull
         func ease(_ x: Double, _ d: Double, _ curve: (Double) -> Double = Self.out) -> Double {
@@ -279,6 +287,7 @@ struct RecapScript: Sendable {
                 text(noun, 450, 96, ease(after(pull: 0.4), 0.4))
                 text((a > 0 ? Self.many(n, "IOI") + " · " : "") + Self.many(n + 3 * a, "point"),
                      556, 28, ease(after(pull: 0.6), 0.4))
+                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4))) }
             }
             if t < Self.intro { // opening
                 let o = 1 - ease(t - 1.25, 0.35)

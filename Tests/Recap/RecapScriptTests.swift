@@ -160,6 +160,28 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertTrue(script.beats[0].approached)
     }
 
+    func testTheLineAboutIOIIsInTheFileAndNotInTheApp() throws {
+        let week = try XCTUnwrap(RecapScript(week: 20801, date: "d", name: "n", mine: [
+            RecapDated(day: 20801, entry: RecapEntry(id: "a", occurredAt: 20801 * 86400 + 43_200, utcOffset: 0,
+                                                     approached: true, late: false)),
+        ]))
+        for script in [try RecapDays.script(RecapDays.oneQuiet), try RecapDays.script(RecapDays.three), week] {
+            for reduceMotion in [false, true] {
+                for t in stride(from: 0, through: script.total, by: 0.1) {
+                    let shown = script.frame(at: t, reduceMotion: reduceMotion)
+                    XCTAssertFalse(texts(shown.items + (shown.flood?.items ?? [])).contains(RecapScript.about))
+                    // Only the end card carries it.
+                    let file = script.frame(at: t, exporting: true, reduceMotion: reduceMotion)
+                    if t < script.pull {
+                        XCTAssertFalse(texts(file.items + (file.flood?.items ?? [])).contains(RecapScript.about))
+                    }
+                }
+                let end = script.frame(at: script.total, exporting: true, reduceMotion: reduceMotion)
+                XCTAssertTrue(texts(end.flood?.items).contains(RecapScript.about))
+            }
+        }
+    }
+
     private func texts(_ items: [RecapItem]?) -> [String] {
         (items ?? []).compactMap { if case .text(let text) = $0 { text.string } else { nil } }
     }
