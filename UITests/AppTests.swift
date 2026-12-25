@@ -18,6 +18,11 @@ final class AppTests: XCTestCase {
 
     private func text(_ label: String) -> XCUIElement { app.staticTexts[label].firstMatch }
 
+    /// For elements that join several lines into one label.
+    private func starting(_ prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
     private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[label].firstMatch
         see(button, file: file, line: line)
@@ -43,8 +48,12 @@ final class AppTests: XCTestCase {
     private func choose(_ menu: String, _ option: String) {
         tap(menu)
         let item = app.buttons[option].firstMatch
-        see(item)
-        for _ in 0..<8 where !item.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        let list = app.collectionViews.firstMatch
+        see(list)
+        // A long menu only builds the rows in view, and may open at either end.
+        for swipe in 0..<16 where !(item.exists && item.isHittable) {
+            if swipe < 8 { list.swipeUp(velocity: .slow) } else { list.swipeDown(velocity: .slow) }
+        }
         item.tap()
     }
 
@@ -70,7 +79,7 @@ final class AppTests: XCTestCase {
         shot("followup-contact-question")
         tap("Yes")
         type("sam.example\n", into: "contactField")
-        see(text("Stays on this iPhone"))
+        see(starting("Stays on this iPhone"))
         shot("followup-contact")
         tap("Save on this phone")
         see(text("Selfie for the recap?"))
@@ -83,7 +92,7 @@ final class AppTests: XCTestCase {
         shot("today")
 
         tap("Play your day")
-        see(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Recap:'")).firstMatch)
+        see(starting("Recap:"))
         shot("recap-playing")
         app.tap()
         see(app.buttons["Post to friends"])
@@ -180,6 +189,7 @@ final class AppTests: XCTestCase {
         shot("safety-sheet")
         tap("Cancel")
         tap("Play Sam's recap")
+        see(starting("Recap:"))
         app.tap()
         see(app.buttons["Close"])
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a friend's recap can't be posted")
@@ -255,6 +265,7 @@ final class AppTests: XCTestCase {
         shot("large-done")
         tap("Done")
         tap("Play your day")
+        see(starting("Recap:"))
         app.tap()
         see(app.buttons["Post to friends"])
         shot("large-recap-end")
