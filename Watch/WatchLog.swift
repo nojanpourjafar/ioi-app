@@ -47,7 +47,7 @@ struct WatchLog {
         let today = state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
         guard let phone = state.phone, phone.day == day else { return today.filter { !$0.deleted }.count }
         // Add what the phone hasn't counted yet, take away undos it hasn't heard of.
-        // A delivered entry the phone doesn't count was deleted or refused there.
+        // A confirmed entry the phone doesn't count was deleted or refused there.
         let unseen = today.filter { entry in
             !entry.deleted && entry.occurredAt > phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
         }.count
@@ -83,6 +83,7 @@ struct WatchLog {
     }
 
     /// Sends whatever is unconfirmed. Safe to repeat: the phone merges by id.
+    /// Never called in answer to the phone, so an entry it can't save doesn't bounce back and forth.
     func flush() {
         guard transport.isReady else { return }
         let queued = transport.queued
@@ -94,15 +95,12 @@ struct WatchLog {
         }
     }
 
-    /// A queued transfer succeeded. A finished original must not remove the tombstone that replaced it.
-    mutating func delivered(_ entry: Entry) {
-        state.pending.removeAll { $0.id == entry.id && $0.deleted == entry.deleted }
+    /// From the phone. Only `saved` clears the outbox, because delivery doesn't mean the phone could store it.
+    /// A saved key is the entry's id, with "!" added for an undo, so a confirmed original leaves its tombstone.
+    mutating func receive(_ status: PhoneStatus? = nil, saved: [String] = []) {
+        if let status { state.phone = status }
+        state.pending.removeAll { saved.contains($0.deleted ? "\($0.id.raw)!" : $0.id.raw) }
         // If this write fails the entry is only sent again after a relaunch.
-        try? save(state)
-    }
-
-    mutating func receive(_ status: PhoneStatus) {
-        state.phone = status
         try? save(state)
     }
 

@@ -17,6 +17,8 @@ final class AppModel {
     @ObservationIgnored private var indexLoaded = false
     @ObservationIgnored private var loadedFolder: String?
     @ObservationIgnored private var switching = false
+    /// For `contact(_:)` only, which screens call once per row. Writes always read the file.
+    @ObservationIgnored private var contacts: ContactBook?
     private var uploading: Task<Void, Never>?
     private var started = false
     private var profileChecked = false
@@ -173,8 +175,13 @@ final class AppModel {
     }
 
     func contact(_ id: IOIID) -> Contact? {
-        hidden ? nil : contactBook()?.get(id)
+        if hidden { return nil }
+        if contacts == nil { contacts = contactBook() }
+        return contacts?.get(id)
     }
+
+    /// Call when the phone may have locked: the file can't be read then, so no copy stays in memory.
+    func forgetContacts() { contacts = nil }
 
     /// Empty text removes the contact. Editable after the 48 h lock once "got contact" is yes.
     @discardableResult
@@ -233,35 +240,63 @@ final class AppModel {
         await upload()
     }
 
-    /// One entry, or deletion of one, sent by the watch. Saved before this returns.
+    /// One entry, or deletion of one, sent by the watch. It is confirmed to the watch only once saved
+    /// (or refused for good); until then the watch keeps it and sends it again.
     func receive(_ bytes: [UInt8]) {
-        guard load(), let sent = coder.decode(Entry.self, from: bytes), isSafe(sent.id) else { return }
-        if let wiped = index.wipedAt, sent.loggedAt < wiped { return }
-        let before = state.entries.first { $0.id == sent.id }
+        guard load(), let sent = coder.decode(Entry.self, from: bytes) else { return }
+        let wiped = index.wipedAt.map { sent.loggedAt < $0 } ?? false
+        if isSafe(sent.id) && !wiped {
+            guard store(sent) else { return }
+        }
+        let key = sent.deleted ? "\(sent.id.raw)!" : sent.id.raw
+        // The context only keeps the latest, so recent keys are all sent every time. A dropped one is resent.
+        index.confirmed = Array(((index.confirmed ?? []).filter { $0 != key } + [key]).suffix(100))
+        saveIndex()
+        tellWatch()
+    }
+
+    /// Into the account that was on this phone when it was logged, which needn't be the current one.
+    private func store(_ sent: Entry) -> Bool {
+        let home = index.switches?.first { sent.loggedAt < $0.at }.map { "accounts/\($0.from.raw)" } ?? folder
+        let current = home == folder
+        var other = AccountState(needsRestore: true)
+        if !current {
+            do { other = try read(AccountState.self, "\(home)/state") ?? other } catch { return false }
+        }
+        let existing = current ? state.entries : other.entries
+        let before = existing.first { $0.id == sent.id }
         // Only what the watch can know is taken from it.
         var entry = Entry(id: sent.id, occurredAt: sent.occurredAt, loggedAt: sent.loggedAt, utcOffset: sent.utcOffset,
                           source: sent.source == .heartRate ? .heartRate : .watch, deleted: sent.deleted)
-        if canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: state.entries, id: entry.id) != .ok {
+        // Limits apply once: a resend must not remove what was already accepted.
+        if before == nil && canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: existing) != .ok {
             entry.deleted = true
         }
         let isNew = before == nil && !entry.deleted
         let undone = before?.deleted == false && entry.deleted
         if undone, let before {
-            removeSelfie(before)
-            setContact(nil, for: before.id)
+            removeSelfie(before, in: home)
+            // Another account's contact goes at its next sign-in (`purge`).
+            if current { setContact(nil, for: before.id) }
         }
-        change {
-            $0.entries = merge($0.entries, entry)
-            if isNew || undone { $0.dirty.insert(entry.id) }
+        let apply = { (state: inout AccountState) in
+            state.entries = merge(state.entries, entry)
+            if isNew || undone { state.dirty.insert(entry.id) }
         }
+        if !current {
+            apply(&other)
+            return write(other, to: home)
+        }
+        let saved = change(apply)
         if isNew { device.notifyNewEntry(entry.id) }
-        tellWatch()
         kick()
+        return saved
     }
 
     /// Today's count and last log time, so the watch can apply the same limits.
     func tellWatch() {
-        device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today)
+        device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today,
+                           saved: index.confirmed ?? [])
     }
 
     // MARK: - Account
@@ -544,10 +579,14 @@ final class AppModel {
         if index.last == nil && disk.list("accounts").isEmpty && !disk.list("local").isEmpty {
             try? disk.move("local", to: "accounts/\(user.raw)")
         }
+        if let last = index.last, last != user {
+            index.switches = (index.switches ?? []) + [.init(at: device.now(), from: last)]
+        }
         index.last = user
         index.signedIn = true
         saveIndex()
         loadedFolder = nil
+        forgetContacts()
         profileChecked = false
         requests = []
         blocked = []
@@ -559,6 +598,7 @@ final class AppModel {
     private func forgetSession() {
         index.signedIn = false
         saveIndex()
+        forgetContacts()
         profileChecked = false
         requests = []
         blocked = []
@@ -610,16 +650,22 @@ final class AppModel {
         do { try disk.write("index", coder.encode(index), .state) } catch { saveFailed = true }
     }
 
-    /// A failed save keeps the change in memory; the next save writes it again.
-    private func change(_ body: (inout AccountState) -> Void) {
-        guard load() else { return }
+    /// A failed save keeps the change in memory; the next save writes it again. True once on disk.
+    @discardableResult
+    private func change(_ body: (inout AccountState) -> Void) -> Bool {
+        guard load() else { return false }
         body(&state)
+        return write(state, to: folder)
+    }
+
+    private func write(_ state: AccountState, to folder: String) -> Bool {
         do {
             try disk.write("\(folder)/state", coder.encode(state), .state)
             saveFailed = false
         } catch {
             saveFailed = true
         }
+        return !saveFailed
     }
 
     private func editable(_ id: IOIID) -> Entry? {
@@ -658,11 +704,12 @@ final class AppModel {
         if book.get(id) == contact { return true }
         book.set(contact, for: id)
         do { try disk.write("\(folder)/contacts", Array(book.fileContents.utf8), .contacts) } catch { return false }
+        forgetContacts()
         return true
     }
 
-    private func removeSelfie(_ entry: Entry) {
-        if let name = entry.selfieFile { disk.remove("\(folder)/selfies/\(name)") }
+    private func removeSelfie(_ entry: Entry, in home: String? = nil) {
+        if let name = entry.selfieFile { disk.remove("\(home ?? folder)/selfies/\(name)") }
     }
 
     /// Contacts of entries deleted while the phone was locked.

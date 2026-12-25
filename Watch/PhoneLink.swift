@@ -6,8 +6,7 @@ import WatchConnectivity
 @MainActor
 final class PhoneLink: NSObject, Transport, WCSessionDelegate {
     var onChange: (() -> Void)?
-    var onDelivered: ((Entry) -> Void)?
-    var onStatus: ((PhoneStatus) -> Void)?
+    var onStatus: ((PhoneStatus, _ saved: [String]) -> Void)?
 
     private let session = WCSession.default
 
@@ -27,7 +26,7 @@ final class PhoneLink: NSObject, Transport, WCSessionDelegate {
 
     func sendNow(_ entry: Entry) {
         guard let message = Self.message(entry) else { return }
-        // A failure needs no handling: the queued transfer is what clears the outbox.
+        // A failure needs no handling: the entry stays in the outbox until the phone confirms it.
         session.sendMessage(message, replyHandler: nil, errorHandler: nil)
     }
 
@@ -39,17 +38,17 @@ final class PhoneLink: NSObject, Transport, WCSessionDelegate {
         (message["entry"] as? Data).flatMap { try? JSONDecoder().decode(Entry.self, from: $0) }
     }
 
-    private nonisolated static func status(_ context: [String: Any]) -> PhoneStatus? {
+    private nonisolated static func status(_ context: [String: Any]) -> (PhoneStatus, [String])? {
         guard let count = context["count"] as? Int, let last = context["lastLoggedAt"] as? Int,
               let day = context["day"] as? Int else { return nil }
-        return PhoneStatus(count: count, lastLoggedAt: last, day: day)
+        return (PhoneStatus(count: count, lastLoggedAt: last, day: day), context["saved"] as? [String] ?? [])
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                              error: (any Error)?) {
         let status = Self.status(session.receivedApplicationContext)
         Task { @MainActor in
-            if let status { self.onStatus?(status) }
+            if let (status, saved) = status { self.onStatus?(status, saved) }
             self.onChange?()
         }
     }
@@ -59,14 +58,7 @@ final class PhoneLink: NSObject, Transport, WCSessionDelegate {
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        guard let status = Self.status(applicationContext) else { return }
-        Task { @MainActor in self.onStatus?(status) }
-    }
-
-    nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer,
-                             error: (any Error)?) {
-        // A failed transfer stays in the outbox and goes again at the next activation or reachability change.
-        guard error == nil, let entry = Self.entry(userInfoTransfer.userInfo) else { return }
-        Task { @MainActor in self.onDelivered?(entry) }
+        guard let (status, saved) = Self.status(applicationContext) else { return }
+        Task { @MainActor in self.onStatus?(status, saved) }
     }
 }

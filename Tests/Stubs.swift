@@ -3,8 +3,9 @@ import IOICore
 import IOIWire
 @testable import IOIApp
 
-/// Records everything it is given, as text, in `sent`.
-final class StubBackend: Backend, @unchecked Sendable {
+/// Records everything it is given, as text, in `sent`. On the main actor: a test with two models uploads from both.
+@MainActor
+final class StubBackend: Backend {
     var user: UserID?
     var nextUser = UserID(raw: "alice")
     var profiles: [UserID: Profile] = [:]
@@ -17,7 +18,7 @@ final class StubBackend: Backend, @unchecked Sendable {
     var friendList: [Profile] = []
     var statList: [FriendStats] = []
     /// Runs while an upload is in flight.
-    var duringUpsert: (@Sendable () async -> Void)?
+    var duringUpsert: (@MainActor @Sendable () async -> Void)?
 
     struct Offline: Error {}
 
@@ -95,12 +96,15 @@ final class MemoryDisk: Disk {
     /// Paths that exist but can't be read, as when the phone is locked.
     var locked: Set<String> = []
     struct Locked: Error {}
+    /// Every write fails, as when the disk is full.
+    var full = false
 
     func read(_ path: String) throws -> [UInt8]? {
         if locked.contains(path) { throw Locked() }
         return files[path]
     }
     func write(_ path: String, _ bytes: [UInt8], _ kind: FileKind) throws {
+        if full { throw Locked() }
         files[path] = bytes
         kinds[path] = kind
     }
@@ -123,6 +127,8 @@ final class StubDevice: Device, @unchecked Sendable {
     var time = 1_798_113_600
     var ids = 0
     var watch: [(count: Int, lastLoggedAt: Int, day: Int)] = []
+    /// The confirmations sent with the latest of those.
+    var confirmed: [String] = []
     var notified: [IOIID] = []
 
     func now() -> Int { time }
@@ -131,7 +137,10 @@ final class StubDevice: Device, @unchecked Sendable {
         ids += 1
         return "id-\(ids)"
     }
-    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int) { watch.append((count, lastLoggedAt, day)) }
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {
+        watch.append((count, lastLoggedAt, day))
+        confirmed = saved
+    }
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
     func requestNotifications() async -> Bool { true }
 }

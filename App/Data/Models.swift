@@ -51,6 +51,15 @@ struct PhoneIndex: Codable {
     var underAge = false
     /// When an account was last deleted; older watch entries are dropped.
     var wipedAt: Int?
+    /// Watch entries that are saved or refused for good, newest last.
+    var confirmed: [String]?
+    /// Each change from one account to another, oldest first.
+    var switches: [Switch]?
+
+    struct Switch: Codable {
+        let at: Int
+        let from: UserID
+    }
 }
 
 /// One account's `state` file.

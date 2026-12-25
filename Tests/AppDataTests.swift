@@ -79,6 +79,34 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.device.watch.last?.count, 0)
     }
 
+    func testWatchEntryIsConfirmedOnlyOnceSaved() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let start = phone.device.time
+        let bytes = try phone.watchEntry("a", at: start)
+        phone.disk.full = true
+        model.receive(bytes)
+        XCTAssertEqual(phone.device.confirmed, [])
+        phone.disk.full = false
+        phone.disk.locked = ["index", "accounts/alice/state"]
+        model = await phone.launch()
+        model.receive(bytes)
+        XCTAssertEqual(phone.device.confirmed, [])
+        phone.disk.locked = []
+        model.receive(bytes)
+        model.receive(bytes)
+        XCTAssertEqual(phone.device.confirmed, ["a"])
+        XCTAssertEqual(model.entries.map(\.id.raw), ["a"])
+        // A refused entry and an undo are confirmed too, and the list outlives a relaunch.
+        model.receive(try phone.watchEntry("b", at: start + 10))
+        model.receive(try phone.watchEntry("a", at: start, deleted: true))
+        XCTAssertEqual(phone.device.confirmed, ["a", "b", "a!"])
+        model = await phone.launch()
+        XCTAssertEqual(phone.device.confirmed, ["a", "b", "a!"])
+        XCTAssertTrue(model.entries.isEmpty)
+    }
+
     // A3: answers, skips and resume after relaunch.
     func testFollowUpResumesAndLocks() async throws {
         let phone = Phone()
@@ -188,6 +216,33 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 3)
     }
 
+    // The watch delivers after another account has signed in.
+    func testLateWatchEntryStaysWithItsOwnAccount() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        phone.device.time += 100
+        let made = phone.device.time
+        phone.device.time += 100
+        try await model.signOut()
+        try await phone.signIn(model, "carol")
+        model = await phone.launch()
+        let notified = phone.device.notified
+        let count = phone.backend.upserts.count
+        model.receive(try phone.watchEntry("late", at: made))
+        await model.upload()
+        XCTAssertEqual(phone.device.confirmed, ["late"])
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertEqual(phone.device.notified, notified)
+        XCTAssertEqual(phone.backend.upserts.count, count)
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.map(\.id.raw), ["late"])
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 1)
+        XCTAssertNil(phone.backend.server[UserID(raw: "carol")])
+    }
+
     func testReinstallRestoresEntries() async throws {
         var phone = Phone()
         var model = await phone.launch()
@@ -279,6 +334,7 @@ final class AppDataTests: XCTestCase {
         phone.disk.locked = []
 
         phone.disk.files["accounts/alice/contacts"] = [0xFF]
+        model.forgetContacts()
         XCTAssertNil(model.contact(id))
         phone.disk.files["accounts/alice/state"] = [0xFF]
         model = await phone.launch()
@@ -286,6 +342,37 @@ final class AppDataTests: XCTestCase {
         let aside = phone.disk.files.filter { $0.key.contains(".damaged-") }
         XCTAssertEqual(aside.count, 2)
         XCTAssertTrue(aside.values.allSatisfy { $0 == [0xFF] })
+    }
+
+    func testContactsAreReadOnceAndForgotten() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        let path = "accounts/alice/contacts"
+        XCTAssertEqual(model.contact(id)?.value, "5550100200")
+        phone.disk.locked = [path]
+        // Still cached, until the phone may have locked.
+        XCTAssertEqual(model.contact(id)?.value, "5550100200")
+        model.forgetContacts()
+        XCTAssertNil(model.contact(id))
+        phone.disk.locked = []
+        // A change is seen at once.
+        XCTAssertEqual(model.contact(id)?.value, "5550100200")
+        model.setContact(id, .number, "5550100999")
+        XCTAssertEqual(model.contact(id)?.value, "5550100999")
+        // Signing out, another account and deletion leave nothing cached.
+        try await model.signOut()
+        XCTAssertNil(model.contact(id))
+        try await phone.signIn(model, "carol")
+        XCTAssertNil(model.contact(id))
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.contact(id)?.value, "5550100999")
+        try await model.deleteAccount()
+        XCTAssertNil(model.contact(id))
     }
 
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {

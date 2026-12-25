@@ -69,14 +69,13 @@ final class WatchModel {
         now = clock()
 
         #if DEBUG
-        (transport as? FakeTransport)?.onDelivered = { [weak self] in self?.log.delivered($0) }
+        (transport as? FakeTransport)?.onSaved = { [weak self] in self?.log.receive(saved: $0) }
         if let seed {
             _ = log.log(id: UUID().uuidString.lowercased(), at: seed, now: seed, utcOffset: 0, source: .watch)
         }
         #endif
         link?.onChange = { [weak self] in self?.log.flush() }
-        link?.onDelivered = { [weak self] in self?.log.delivered($0) }
-        link?.onStatus = { [weak self] in self?.log.receive($0) }
+        link?.onStatus = { [weak self] in self?.log.receive($0, saved: $1) }
         link?.activate()
     }
 
@@ -207,7 +206,7 @@ final class WatchModel {
 #if DEBUG
 /// Stands in for the phone in UI tests: delivers at once when reachable, never otherwise.
 final class FakeTransport: Transport {
-    var onDelivered: ((Entry) -> Void)?
+    var onSaved: (([String]) -> Void)?
     let isReachable: Bool
     let isReady = true
     var queued: [Entry] = []
@@ -224,7 +223,7 @@ final class FakeTransport: Transport {
         // Later, as the real callback is: the log is still being changed when this is called.
         Task {
             queued.removeAll { $0.id == entry.id && $0.deleted == entry.deleted }
-            onDelivered?(entry)
+            onSaved?([entry.deleted ? "\(entry.id.raw)!" : entry.id.raw])
         }
     }
 }

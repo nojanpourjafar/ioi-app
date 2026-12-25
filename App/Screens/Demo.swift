@@ -56,7 +56,7 @@ private struct FixedDevice: Device {
     func now() -> Int { time }
     func utcOffset(at: Int) -> Int { 0 }
     func makeID() -> String { UUID().uuidString.lowercased() }
-    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int) {}
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {}
     func notifyNewEntry(_ id: IOIID) {}
     func requestNotifications() async -> Bool { true }
 }

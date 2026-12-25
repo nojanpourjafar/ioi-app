@@ -75,10 +75,12 @@ struct Checks {
         check(log.undo(a.id, now: t + 10), "undo at 10 s")
         let tombstone = log.state.pending.first
         check(tombstone?.deleted == true && tombstone?.occurredAt == t && fake.queued.last == tombstone, "tombstone queued")
-        log.delivered(a)
-        check(log.state.pending.count == 1, "finished original leaves the tombstone")
-        log.delivered(tombstone!)
-        check(log.state.pending.isEmpty && disk.pending.isEmpty, "delivered tombstone removed")
+        log.receive(saved: [a.id.raw])
+        check(log.state.pending.count == 1, "confirmed original leaves the tombstone")
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day))
+        check(log.state.pending.count == 1, "no confirmation keeps the entry")
+        log.receive(saved: ["\(a.id.raw)!"])
+        check(log.state.pending.isEmpty && disk.pending.isEmpty, "confirmed tombstone removed")
         check(log.count(day: day) == 0, "count 0 after undo")
         guard case .saved = add(&log, "c", t + 20) else { return check(false, "log again straight after undo") }
         check(true, "log again straight after undo")
@@ -100,8 +102,7 @@ struct Checks {
         disk = WatchState()
         log = make()
         guard case .saved(let gone) = add(&log, "g", t) else { return check(false, "log saves") }
-        log.delivered(gone)
-        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day))
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day), saved: [gone.id.raw])
         check(log.count(day: day) == 0, "deleted on the phone is not counted")
 
         disk = WatchState()

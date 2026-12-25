@@ -2,6 +2,7 @@ import Foundation
 import IOIBackend
 import IOICore
 import IOIWire
+import UIKit
 import UserNotifications
 import WatchConnectivity
 
@@ -60,19 +61,29 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
     /// Call once at launch, so nothing sent by the watch is missed.
     func activate() {
         UNUserNotificationCenter.current().delegate = self
+        // The background one covers a lock that happens while the app is suspended.
+        for name in [UIApplication.didEnterBackgroundNotification, UIApplication.protectedDataWillBecomeUnavailableNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(mayLock), name: name, object: nil)
+        }
         guard WCSession.isSupported() else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
+    }
+
+    /// UIKit posts these on the main thread.
+    @objc private func mayLock() {
+        MainActor.assumeIsolated { model?.forgetContacts() }
     }
 
     func now() -> Int { Int(Date().timeIntervalSince1970) }
     func utcOffset(at: Int) -> Int { TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: Double(at))) }
     func makeID() -> String { UUID().uuidString.lowercased() }
 
-    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int) {
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {
         guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
         // Fails when no watch app is installed; the next change sends again.
-        try? WCSession.default.updateApplicationContext(["count": count, "lastLoggedAt": lastLoggedAt, "day": day])
+        try? WCSession.default.updateApplicationContext(["count": count, "lastLoggedAt": lastLoggedAt, "day": day,
+                                                       "saved": saved])
     }
 
     func notifyNewEntry(_ id: IOIID) {
@@ -86,7 +97,7 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
     }
 
-    /// WatchConnectivity calls on a background queue; the entry is saved before this returns.
+    /// WatchConnectivity calls on a background queue; the entry is handled before this returns.
     private func deliver(_ message: [String: Any]) {
         guard let data = message["entry"] as? Data else { return }
         let bytes = [UInt8](data)
