@@ -11,6 +11,7 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     // Everything below the session is only touched on this queue.
     private let queue = DispatchQueue(label: "selfie.camera")
     private var waiting: CheckedContinuation<Data?, Never>?
+    private var stopped = false
 
     func start() async -> State {
         #if targetEnvironment(simulator)
@@ -20,6 +21,7 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
         #endif
         return UserDefaults.standard.string(forKey: "camera") == "denied" ? .denied : .ready
         #else
+        queue.async { self.stopped = false }
         guard await AVCaptureDevice.requestAccess(for: .video) else { return .denied }
         return await withCheckedContinuation { done in
             queue.async {
@@ -34,7 +36,8 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
                     self.session.addOutput(self.output)
                     self.session.commitConfiguration()
                 }
-                self.session.startRunning()
+                // Skipped while access was being asked for: leave the camera off.
+                if !self.stopped { self.session.startRunning() }
                 done.resume(returning: .ready)
             }
         }
@@ -42,7 +45,10 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     }
 
     func stop() {
-        queue.async { if self.session.isRunning { self.session.stopRunning() } }
+        queue.async {
+            self.stopped = true
+            if self.session.isRunning { self.session.stopRunning() }
+        }
     }
 
     /// A JPEG without metadata, or nil when no photo could be taken.
