@@ -155,7 +155,7 @@ public actor FakeServer {
     }
 
     private func profiles(_ ids: [UserID]) -> [Profile] {
-        ids.compactMap(profile).sorted { ($0.name, $0.id.raw) < ($1.name, $1.id.raw) }
+        ids.compactMap(profile).sorted(by: Profile.inNameOrder)
     }
 
     func createProfile(_ me: UserID, name: String, birthDate: String, systemBand: AgeBand?) throws -> Profile {
@@ -354,10 +354,16 @@ public actor FakeServer {
     func react(_ me: UserID, owner: UserID, day: Int, with reaction: Reaction?) throws {
         try check(me)
         let key = ReactionKey(owner: owner, day: day, from: me)
+        // A reported person's rows are out of reach, as in the database.
+        let visible = canRead(me, owner) && !hasReported(me, person: owner)
         if let reaction {
-            guard canRead(me, owner), day <= Self.floorDay(now()) + 1 else { throw BackendError.rejected }
+            // Only to a day with something posted that the reactor has not reported.
+            let hidden = Set(reports.filter { $0.reporter == me }.compactMap(\.entry))
+            guard visible, rows.values.contains(where: {
+                $0.owner == owner && $0.entry.posted && Self.day(of: $0.entry) == day && !hidden.contains($0.entry.id)
+            }) else { throw BackendError.rejected }
             reactionRows[key] = reaction
-        } else if canRead(me, owner) {
+        } else if visible {
             reactionRows[key] = nil
         }
     }
@@ -397,13 +403,14 @@ public actor FakeServer {
         try check(me)
         return blocks.filter { $0.key.from == me }
             .map { Profile(id: $0.key.to, name: $0.value) }
-            .sorted { ($0.name, $0.id.raw) < ($1.name, $1.id.raw) }
+            .sorted(by: Profile.inNameOrder)
     }
 
     func report(_ me: UserID, _ user: UserID, entry: IOIID?, reason: ReportReason) throws {
         try requireProfile(me)
-        // Like the database, this does not check that the entry belongs to the person.
         guard user != me, let person = people[user] else { throw BackendError.rejected }
+        // One person cannot be named with another's entry. An id that is gone is still accepted.
+        if let entry, let row = rows[entry], row.owner != user { throw BackendError.rejected }
         let time = now()
         let recent = (reportTimes[me] ?? []).filter { $0 > time - 86400 }
         guard recent.count < 50 else { throw BackendError.rejected }

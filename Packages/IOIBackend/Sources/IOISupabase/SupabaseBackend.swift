@@ -157,7 +157,19 @@ public struct SupabaseBackend: Backend {
     public func myProfile() async throws -> Profile? {
         let id = try me()
         let found: [Profile] = try await value { db.from("profiles").select("id,name").eq("id", value: id) }
+        if found.isEmpty { try await requireAccount() }
         return found.first
+    }
+
+    /// A deleted account's token still reads, as nothing, for up to an hour. So ask the auth
+    /// server before calling the account new, and drop the session of one that is gone.
+    private func requireAccount() async throws {
+        do {
+            try await run { _ = try await auth.user() }
+        } catch BackendError.signedOut {
+            try await signOut()
+            throw BackendError.signedOut
+        }
     }
 
     public func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
@@ -250,7 +262,8 @@ public struct SupabaseBackend: Backend {
 
     public func requests() async throws -> [Profile] {
         _ = try me()
-        return try await value { try db.rpc("requests") }
+        let found: [Profile] = try await value { try db.rpc("requests") }
+        return found.sorted(by: Profile.inNameOrder)
     }
 
     public func answerRequest(from user: UserID, accept: Bool) async throws {
@@ -265,9 +278,8 @@ public struct SupabaseBackend: Backend {
     /// The server shows a profile only to its owner and current friends.
     public func friends() async throws -> [Profile] {
         let id = try me()
-        return try await value {
-            db.from("profiles").select("id,name").neq("id", value: id).order("name", ascending: true)
-        }
+        let found: [Profile] = try await value { db.from("profiles").select("id,name").neq("id", value: id) }
+        return found.sorted(by: Profile.inNameOrder)
     }
 
     public func removeFriend(_ user: UserID) async throws {
@@ -299,14 +311,17 @@ public struct SupabaseBackend: Backend {
     }
 
     public func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
-        _ = try me()
+        let id = UserID(raw: try me())
         let found: [StatsRow] = try await value {
             try db.rpc("stats", params: ["from_day": fromDay, "to_day": toDay])
         }
-        return found.map {
+        let all = found.map {
             FriendStats(user: Profile(id: $0.user_id, name: $0.name), iois: $0.iois, approaches: $0.approaches,
                         days: $0.days.sorted(), approachDays: $0.approach_days.sorted())
         }
+        // Mine first, then friends by name.
+        return all.filter { $0.user.id == id }
+            + all.filter { $0.user.id != id }.sorted { Profile.inNameOrder($0.user, $1.user) }
     }
 
     public func react(owner: UserID, day: Int, with reaction: Reaction?) async throws {
@@ -360,7 +375,8 @@ public struct SupabaseBackend: Backend {
 
     public func blocked() async throws -> [Profile] {
         _ = try me()
-        return try await value { try db.rpc("blocked_profiles") }
+        let found: [Profile] = try await value { try db.rpc("blocked_profiles") }
+        return found.sorted(by: Profile.inNameOrder)
     }
 
     public func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {

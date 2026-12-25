@@ -26,6 +26,14 @@ public struct RecapReaction: Equatable, Sendable {
     }
 }
 
+extension Profile {
+    /// The one order for lists of people. The database's collation differs from Swift's,
+    /// and its functions promise no order at all.
+    package static func inNameOrder(_ a: Profile, _ b: Profile) -> Bool {
+        (a.name.lowercased(), a.id.raw) < (b.name.lowercased(), b.id.raw)
+    }
+}
+
 public enum BackendError: Error, Equatable, Sendable {
     /// The server refused this for good. Retrying cannot help; any other error can be retried.
     case rejected
@@ -42,6 +50,7 @@ public protocol Backend: Sendable {
     func signOut() async throws
     func deleteAccount() async throws
 
+    /// Throws `signedOut` for an account that was deleted elsewhere, so nil always means "not set up yet".
     func myProfile() async throws -> Profile?
     /// `birthDate` is `yyyy-MM-dd`, so no time zone can move it.
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile

@@ -59,13 +59,19 @@ public actor FakeBackend: Backend {
     /// Works offline: it only forgets the session on this device.
     public func signOut() { user = nil }
 
+    /// The session stays until `signOut`, as with the real server.
     public func deleteAccount() async throws {
         try await server.deleteAccount(me())
-        user = nil
     }
 
     public func myProfile() async throws -> Profile? {
-        try await server.myProfile(me())
+        do {
+            return try await server.myProfile(me())
+        } catch BackendError.signedOut {
+            // Deleted from another device: the session is dropped.
+            user = nil
+            throw BackendError.signedOut
+        }
     }
 
     public func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {

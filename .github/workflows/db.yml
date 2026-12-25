@@ -34,13 +34,21 @@ jobs:
           eval "$(supabase status -o env)"
           set +a
           export IOI_TEST_SUPABASE_URL="$API_URL" IOI_TEST_SUPABASE_KEY="$PUBLISHABLE_KEY" IOI_TEST_MAIL_URL="$MAILPIT_URL"
+          # A review account, as supabase/README.md sets it up, with a throwaway code.
+          export IOI_TEST_REVIEW_EMAIL=review@example.test IOI_TEST_REVIEW_CODE=123456789012345678901234
+          curl -fsS -o /dev/null "$API_URL/auth/v1/admin/users" -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$IOI_TEST_REVIEW_EMAIL\",\"email_confirm\":true}"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c \
+            "select private.set_review_login('$IOI_TEST_REVIEW_EMAIL', '$IOI_TEST_REVIEW_CODE')"
           docker run --rm --network host -v "$PWD:/src" -w /src \
             -e IOI_TEST_SUPABASE_URL -e IOI_TEST_SUPABASE_KEY -e IOI_TEST_MAIL_URL \
+            -e IOI_TEST_REVIEW_EMAIL -e IOI_TEST_REVIEW_CODE \
             swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6 \
             swift test --package-path Packages/IOIBackend --filter LocalStackTests 2>&1 | tee integration.log
-          # A skipped test also exits 0, so insist that exactly one ran and none was skipped.
+          # A skipped test also exits 0, so insist that all five ran and none was skipped.
           grep -E 'Executed [0-9]+ tests?,' integration.log | tail -1
-          grep -qE 'Executed 1 test, with 0 failures' integration.log
+          grep -qE 'Executed 5 tests, with 0 failures' integration.log
       - name: Function logs
         if: failure()
         run: |

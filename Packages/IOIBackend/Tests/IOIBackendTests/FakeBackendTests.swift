@@ -331,6 +331,7 @@ final class FakeBackendTests: XCTestCase {
         let (a, aID) = try await world.user("Ana")
         let (b, bID) = try await world.user("Ben")
         try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1"))
         let ahead = await failure { try await b.react(owner: aID, day: today + 2, with: .fire) }
         XCTAssertEqual(ahead, .rejected)
         try await b.react(owner: aID, day: today, with: .fire)
@@ -340,6 +341,35 @@ final class FakeBackendTests: XCTestCase {
         try await b.react(owner: aID, day: today, with: nil)
         let cleared = try await a.reactions(fromDay: today)
         XCTAssertEqual(cleared, [])
+    }
+
+    func testReactionsNeedAPostedDay() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1", posted: false))
+        let unposted = await failure { try await b.react(owner: aID, day: today, with: .fire) }
+        XCTAssertEqual(unposted, .rejected)
+        try await a.upsert(ioi("a1"))
+        try await b.react(owner: aID, day: today, with: .fire)
+        // A day whose only entry the reactor reported is out of reach too.
+        try await b.report(aID, entry: IOIID(raw: "a1"), reason: .spam)
+        let reported = await failure { try await b.react(owner: aID, day: today, with: .clap) }
+        XCTAssertEqual(reported, .rejected)
+    }
+
+    func testAReportCannotNameAnotherPersonsEntry() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (_, bID) = try await world.user("Ben")
+        let (c, _) = try await world.user("Cam")
+        try await c.upsert(ioi("c1"))
+        let forged = await failure { try await a.report(bID, entry: IOIID(raw: "c1"), reason: .spam) }
+        XCTAssertEqual(forged, .rejected)
+        try await a.report(bID, entry: IOIID(raw: "gone"), reason: .spam)
+        let count = await world.server.reports.count
+        XCTAssertEqual(count, 1)
     }
 
     func testDailyCapIgnoresEditsAndRollsOverAtFour() async throws {
@@ -388,12 +418,14 @@ final class FakeBackendTests: XCTestCase {
         let (b, bID) = try await world.user("Ben")
         try await befriend(a, b, bID)
         try await a.upsert(ioi("a1"))
+        try await b.upsert(ioi("b1"))
         try await a.react(owner: bID, day: today, with: .fire)
         try await b.react(owner: aID, day: today, with: .clap)
         let code = try await a.createInvite()
         let (otherDevice, _) = try await world.signIn("Ana@example.com")
 
         try await a.deleteAccount()
+        try await a.signOut()
 
         let user = await a.currentUser()
         XCTAssertNil(user)

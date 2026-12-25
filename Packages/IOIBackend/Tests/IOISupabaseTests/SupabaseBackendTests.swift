@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 import Auth
 import IOIBackend
@@ -15,6 +16,21 @@ final class MemoryStorage: AuthLocalStorage, @unchecked Sendable {
     func store(key: String, value: Data) throws { lock.withLock { values[key] = value } }
     func retrieve(key: String) throws -> Data? { lock.withLock { values[key] } }
     func remove(key: String) throws { lock.withLock { values[key] = nil } }
+
+    /// Makes the stored access token look expired, so the next call has to refresh it.
+    func expire() throws {
+        try lock.withLock {
+            values = try values.mapValues { data in
+                var session = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+                XCTAssertNotNil(session["expiresAt"], "the library stores sessions differently now")
+                session["expiresAt"] = 0
+                return try JSONSerialization.data(withJSONObject: session)
+            }
+        }
+    }
+
+    func copy() -> [String: Data] { lock.withLock { values } }
+    func restore(_ copy: [String: Data]) { lock.withLock { values = copy } }
 }
 
 /// Stands in for the network: records each request and answers by path.
@@ -22,15 +38,17 @@ private final class Recorder: @unchecked Sendable {
     private let lock = NSLock()
     private var seen: [URLRequest] = []
     private var override: (status: Int, body: String)?
+    private var paths: [String: (status: Int, body: String)] = [:]
 
     var requests: [URLRequest] { lock.withLock { seen } }
 
     func answer(status: Int, body: String) { lock.withLock { override = (status, body) } }
+    func answer(_ path: String, status: Int, body: String) { lock.withLock { paths[path] = (status, body) } }
 
     func fetch(_ request: URLRequest) -> (Data, URLResponse) {
         let (status, body) = lock.withLock {
             seen.append(request)
-            return override ?? (200, Self.body(for: request))
+            return paths[request.url!.path] ?? override ?? (200, Self.body(for: request))
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil,
                                        headerFields: ["Content-Type": "application/json"])!
@@ -53,8 +71,31 @@ private final class Recorder: @unchecked Sendable {
     }
 }
 
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
+}
+
 private let other = UserID(raw: "22222222-2222-4222-8222-222222222222")
 private let entryID = IOIID(raw: "33333333-3333-4333-8333-333333333333")
+
+private func signedIn(_ recorder: Recorder) async throws -> (SupabaseBackend, MemoryStorage) {
+    let storage = MemoryStorage()
+    let backend = SupabaseBackend(url: URL(string: "https://project.example.com")!,
+                                  publishableKey: "sb_publishable_test", storage: storage,
+                                  fetch: { recorder.fetch($0) })
+    _ = try await backend.verify(email: "ana@example.com", code: "123456")
+    return (backend, storage)
+}
+
+private func thrown(_ body: () async throws -> Void) async -> (any Error)? {
+    do { try await body(); return nil } catch { return error }
+}
+
+private let queued = SharedIOI(id: entryID, occurredAt: 1, loggedAt: 1, utcOffset: 0,
+                               approached: false, posted: false)
 
 final class SupabaseBackendTests: XCTestCase {
     private func backend(_ recorder: Recorder) -> SupabaseBackend {
@@ -129,6 +170,79 @@ final class SupabaseBackendTests: XCTestCase {
             let keys = Self.keys(try JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed))
             XCTAssertTrue(keys.isSubset(of: allowed), "\(request.url!.path): \(keys.subtracting(allowed))")
         }
+    }
+
+    /// 429, 500, and 540 (a paused free project): never "refused", never signed out, so
+    /// nothing queued is dropped. With a fresh token and with one that has to be refreshed.
+    func testABusyBrokenOrPausedServerKeepsTheSessionAndTheEntry() async throws {
+        for status in [429, 500, 540] {
+            for expired in [false, true] {
+                let recorder = Recorder()
+                let (backend, storage) = try await signedIn(recorder)
+                if expired { try storage.expire() }
+                recorder.answer(status: status, body: #"{"message":"no"}"#)
+                let calls: [(String, () async throws -> Void)] = [
+                    ("upsert", { try await backend.upsert(queued) }),
+                    ("delete", { try await backend.delete(entryID) }),
+                    ("redeem", { try await backend.redeemInvite(code: "ABCDEFGHJK") }),
+                    ("profile", { _ = try await backend.myProfile() }),
+                    ("delete account", { try await backend.deleteAccount() }),
+                    ("send code", { try await backend.sendCode(email: "ana@example.com", creating: true) }),
+                    ("verify", { _ = try await backend.verify(email: "ana@example.com", code: "123456") }),
+                ]
+                for (name, call) in calls {
+                    let error = await thrown(call)
+                    XCTAssertNotNil(error, "\(status) \(name)")
+                    XCTAssertNil(error as? BackendError, "\(status) \(name): \(String(describing: error))")
+                }
+                let user = await backend.currentUser()
+                XCTAssertNotNil(user, "\(status) signed the user out")
+            }
+        }
+    }
+
+    /// The app stops its upload queue on a `URLError`, so it must arrive as one.
+    func testASlowOrDeadNetworkStaysAURLError() async throws {
+        for expired in [false, true] {
+            let recorder = Recorder()
+            let storage = MemoryStorage()
+            let down = Flag()
+            let backend = SupabaseBackend(url: URL(string: "https://project.example.com")!,
+                                          publishableKey: "sb_publishable_test", storage: storage,
+                                          fetch: {
+                                              if down.isSet { throw URLError(.timedOut) }
+                                              return recorder.fetch($0)
+                                          })
+            _ = try await backend.verify(email: "ana@example.com", code: "123456")
+            if expired { try storage.expire() }
+            down.set()
+            let error = await thrown { try await backend.upsert(queued) }
+            XCTAssertTrue(error is URLError, String(describing: error))
+            let user = await backend.currentUser()
+            XCTAssertNotNil(user)
+        }
+    }
+
+    func testARevokedRefreshTokenSignsOut() async throws {
+        let recorder = Recorder()
+        let (backend, storage) = try await signedIn(recorder)
+        try storage.expire()
+        recorder.answer(status: 400, body: #"{"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}"#)
+        let error = await thrown { try await backend.upsert(queued) }
+        XCTAssertEqual(error as? BackendError, .signedOut, String(describing: error))
+        let user = await backend.currentUser()
+        XCTAssertNil(user)
+    }
+
+    func testADeletedAccountIsSignedOutNotNew() async throws {
+        let recorder = Recorder()
+        let (backend, _) = try await signedIn(recorder)
+        recorder.answer("/rest/v1/profiles", status: 200, body: "[]")
+        recorder.answer("/auth/v1/user", status: 403, body: #"{"error_code":"user_not_found","msg":"gone"}"#)
+        let error = await thrown { _ = try await backend.myProfile() }
+        XCTAssertEqual(error as? BackendError, .signedOut, String(describing: error))
+        let user = await backend.currentUser()
+        XCTAssertNil(user)
     }
 
     func testPastedCodeMayHaveSpaces() async throws {
