@@ -755,6 +755,20 @@ final class AppDataTests: XCTestCase {
         XCTAssertTrue(phone.device.clearedPrompts > 1)
     }
 
+    func testACardTickReturnsOnceSavedAndRefreshesBehindIt() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let sam = UserID(raw: "sam")
+        phone.backend.friendList = [Profile(id: sam, name: "Sam")]
+        await model.refreshSocial()
+        let card = try XCTUnwrap(model.card(with: sam))
+        let asked = phone.backend.sent.filter { $0 == "feed" }.count
+        try await model.tickCard(with: sam, card, done: true)
+        XCTAssertEqual(phone.backend.sent.filter { $0 == "feed" }.count, asked)
+        XCTAssertEqual(model.card(with: sam)?.mine, true)
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

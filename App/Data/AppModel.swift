@@ -884,7 +884,8 @@ final class AppModel {
             }
         }
         // The friend may already have done theirs: the server only says so now.
-        await refreshSocial()
+        // Not waited for: the buttons would stay off as long as a slow server takes.
+        Task { await refreshSocial() }
     }
 
     private func hide(_ user: UserID) {
