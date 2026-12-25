@@ -29,8 +29,10 @@ struct FollowUpScreen: View {
                 case nil: done(entry)
                 }
             }
-            .confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible) {
-                Button("Erase contact", role: .destructive) { erasing?() }
+            .confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible,
+                                presenting: erasing) { erase in
+                // The dialog may clear `erasing` before this runs.
+                Button("Erase contact", role: .destructive) { erase() }
                 Button("Keep it", role: .cancel) {}
             }
         } else {
