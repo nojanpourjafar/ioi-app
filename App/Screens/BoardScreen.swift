@@ -99,12 +99,12 @@ struct BoardScreen: View {
     /// The name gets its own line, so it never breaks mid-word.
     private func stacked(_ row: LeaderboardRow) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            Text(name(row)).bold()
             HStack(spacing: 12) {
                 rank(row)
                 Spacer()
                 points(row)
             }
-            Text(name(row)).bold()
             // One count to a line, so a number never parts from its word.
             Muted(row.iois == 0 ? "Nothing yet" : iois(row), font: .footnote)
             if row.approaches > 0 { Muted(approaches(row), font: .footnote) }
