@@ -228,6 +228,9 @@ struct FriendsScreen: View {
     private func react(to recap: FriendRecap, with choice: Reaction?) {
         taps.send(recap.key, choice) {
             try await model.react(owner: recap.owner.id, day: recap.day, with: choice)
+        } done: { worked in
+            // A recap that was taken down, or a friendship that ended, leaves the list.
+            if !worked { Task { await model.refreshSocial() } }
         }
     }
 }
