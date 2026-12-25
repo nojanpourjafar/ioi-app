@@ -103,6 +103,9 @@ final class RecapExportTests: XCTestCase {
         // The tune runs as long as the picture; AAC is allowed a little padding.
         let sound = try await XCTUnwrap(audio.first).load(.timeRange)
         XCTAssertEqual(sound.duration.seconds, seconds, accuracy: 0.05)
+        let peak = try peak(of: XCTUnwrap(audio.first), in: asset)
+        // The tune peaks between 6000 and 20000 before it is encoded.
+        XCTAssertGreaterThan(peak, 3_000, "the sound track is silent")
         let picture = try await track.load(.timeRange)
         XCTAssertEqual(picture.duration.seconds, seconds, accuracy: 0.001)
 
@@ -110,6 +113,28 @@ final class RecapExportTests: XCTestCase {
         let last = try await generator.image(at: CMTime(seconds: seconds - 0.1, preferredTimescale: 600)).image
         assertCorner(of: last, is: card)
         attach(last, "recap-video-last-\(seconds)")
+    }
+
+    /// The loudest sample of the track, decoded to 16 bits.
+    private func peak(of track: AVAssetTrack, in asset: AVAsset) throws -> Int {
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false,
+        ])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var peak = 0
+        while let buffer = output.copyNextSampleBuffer() {
+            guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
+            var samples = [Int16](repeating: 0, count: CMBlockBufferGetDataLength(block) / 2)
+            samples.withUnsafeMutableBytes {
+                _ = CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: $0.count, destination: $0.baseAddress!)
+            }
+            peak = samples.reduce(peak) { max($0, abs(Int($1))) }
+        }
+        XCTAssertEqual(reader.status, .completed)
+        return peak
     }
 
     private func assertCorner(of image: CGImage, is expected: [Int],

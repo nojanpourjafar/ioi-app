@@ -48,7 +48,9 @@ final class RecapTuneTests: XCTestCase {
         let entry = RecapEntry(id: "a", occurredAt: 20810 * 86400 + 43_200, utcOffset: 0,
                                approached: false, late: false)
         let script = RecapScript(quiet: 20811, date: "Thu 24 Dec", name: "sam.k",
-                                 mine: [RecapDated(day: 20810, entry: entry), RecapDated(day: 20800, entry: entry)])
+                                 mine: [RecapDated(day: 20810, entry: entry), RecapDated(day: 20800, entry: entry),
+                                        // Today's, logged since: not one of the seven days before.
+                                        RecapDated(day: 20811, entry: entry)])
         XCTAssertEqual(script.summary, "Recap: a quiet one.")
         XCTAssertEqual(script.quiet?.before.count, 1)
         XCTAssertEqual(script.notes().count, 3)

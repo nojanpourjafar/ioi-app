@@ -1,3 +1,4 @@
+import IOIBackend
 import XCTest
 @testable import IOIApp
 
@@ -88,5 +89,25 @@ final class IntentTests: XCTestCase {
         XCTAssertEqual(reply, .logged)
         let again = await phone.launch()
         XCTAssertEqual(again.entries.count, 1)
+    }
+
+    /// The system's way in, against the one model of this process: the demo backend, as in CI.
+    func testPerformLogsIntoTheAppsModel() async throws {
+        try XCTSkipIf(liveServer != nil, "would sign up on a real server")
+        let model = await AppProcess.model()
+        await model.start()
+        if case .ready = model.account { try await model.signOut() }
+        let email = "intent-test@example.com"
+        try await model.sendCode(email: email, creating: true)
+        try await model.verify(email: email, code: FakeServer.code)
+        try await model.createProfile(name: "Intent", birthDate: "2000-01-01", systemBand: nil)
+        // A run that was stopped half way may have left entries.
+        for entry in model.entries { model.delete(entry.id) }
+
+        _ = try await LogIOIIntent().perform()
+        let logged = model.entries.count
+        // Erases what this wrote, so the next run starts empty.
+        try await model.deleteAccount()
+        XCTAssertEqual(logged, 1)
     }
 }
