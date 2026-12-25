@@ -17,7 +17,7 @@ confidence,courage,shy,social,journal,hello,talk,brave,kindness,recap,friends,wa
 ## Description (limit 4000)
 You know when someone smiles at you and you only think of what to say an hour later? This app is for that.
 
-It is a small private log for people who are a bit shy. An IOI is a sign of interest, like a glance or a smile. Note the ones you caught and whether you said hello.
+It is a small private log for people who are a bit shy. An IOI is a look or a smile someone gives you. Note the ones you caught and whether you said hello.
 
 • One tap on Apple Watch or iPhone logs it. There is also a watch face button, a Lock Screen and Control Center button, a Home Screen widget, Siri, Shortcuts and the Action button.
 • Later, say whether you went over. If you like, guess how awkward it will feel, then note how it really was. That stays on your iPhone.

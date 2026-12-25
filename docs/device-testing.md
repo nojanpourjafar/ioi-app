@@ -209,7 +209,7 @@ Add it first (see **For the widget** in section 3).
 
 ### Invite links
 
-Needs a real server ([server guide](../supabase/README.md)) and two accounts in the same age group. On the first phone open **Friends > Invite a friend > Share invite link** and send it in Messages to the second. Make a new code each time: one works once. Note whether the `ioi://` link can be tapped at all, and try it in any other chat app you use.
+Needs a real server ([server guide](../supabase/README.md)) and two accounts in the same age group. On the first phone open **Friends > Invite a friend > Share invite code** (**Share invite link** once there is an invite page) and send it in Messages to the second. Make a new code each time: one works once. Note whether the `ioi://` link can be tapped at all, and try it in any other chat app you use.
 
 | Second phone | Tap the link | Expected |
 |---|---|---|
