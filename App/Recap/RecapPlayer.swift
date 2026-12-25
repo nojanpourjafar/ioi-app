@@ -136,6 +136,9 @@ struct RecapPlayer: View {
         VStack(spacing: 12) {
             if let onPost {
                 button("Post to friends", filled: true) { onPost() }
+            } else if let onShare {
+                // With nothing to post, sharing is the main action.
+                button(shareTitle, filled: true) { onShare() }
             }
             // Side by side while every word fits on one line with room inside its border.
             ViewThatFits(in: .horizontal) {
@@ -154,7 +157,7 @@ struct RecapPlayer: View {
         if script.quiet == nil {
             button("Replay", oneLine: true) { play() }
         }
-        if let onShare {
+        if let onShare, onPost != nil {
             button(shareTitle, oneLine: true) { onShare() }
         }
         button("Close", oneLine: true) { close() }
