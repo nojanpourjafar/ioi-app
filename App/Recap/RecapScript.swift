@@ -232,8 +232,8 @@ struct RecapScript: Sendable {
 
             if t >= pull + 0.4 && lit { // end card
                 let p = ease(t - (pull + 0.4), 0.7)
-                text("Said Hello", 32, 28, p)
-                // 250 leaves room for "Said Hello" on the left.
+                text("Eyes Met", 32, 28, p)
+                // 250 leaves room for "Eyes Met" on the left.
                 caption("\(name) · \(date)", Self.width - 24, 40, p, ink, trailing: true, maxWidth: 250)
                 text(String(a > 0 ? a : n), 66, 460, p) {
                     // The figure has a wider side bearing than the words under it.

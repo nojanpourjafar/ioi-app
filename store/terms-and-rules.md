@@ -1,4 +1,4 @@
-# Said Hello terms and community rules
+# Eyes Met terms and community rules
 
 *Draft. Not reviewed by a lawyer.*
 

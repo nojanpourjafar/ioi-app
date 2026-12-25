@@ -1,4 +1,4 @@
-# Running Said Hello on a real iPhone and Apple Watch
+# Running Eyes Met on a real iPhone and Apple Watch
 
 Checked against Apple's pages on 25 December 2026. No step here has been tried on a real device yet, so if something differs, fix this page.
 
@@ -120,7 +120,7 @@ The free account is enough for everything on this page. This app uses 3 App IDs 
 
 `com.example.ioi` is a placeholder and won't sign.
 
-1. In `project.yml`, change only `BUNDLE_ID: com.example.ioi` to something unique to you, like `com.yourname123.saidhello`. Keep it the same every time.
+1. In `project.yml`, change only `BUNDLE_ID: com.example.ioi` to something unique to you, like `com.yourname123.eyesmet`. Keep it the same every time.
 2. Run `~/ioi-tools/xcodegen/bin/xcodegen generate`.
 3. **Change `project.yml` back straight away**, so your ID is never committed. The generated project keeps it, and Git ignores that project.
 4. `open IOI.xcodeproj`. In **Xcode > Settings > Apple Accounts** (called Accounts in older versions), add your Apple Account.
@@ -144,7 +144,7 @@ The first time, Xcode spends a long while preparing the Watch. Keep it charged a
 
 **For the heart-rate version:** before running, use **Product > Scheme > Edit Scheme > Run > Build Configuration > Development**, for both schemes. The normal Debug build contains no HealthKit at all.
 
-**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick Said Hello. It only opens the app.
+**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick Eyes Met. It only opens the app.
 
 After 7 days on a free account the app stops opening. Plug in and Run again. **Don't delete the app first**, or you lose its data.
 
@@ -152,7 +152,7 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 
 ### Before you start
 
-- On the iPhone choose **Set up Said Hello** and register a made-up email such as `me@example.com`, code `123456`. This gives an empty account and is the only path that asks for notification permission. **Allow** it.
+- On the iPhone choose **Set up Eyes Met** and register a made-up email such as `me@example.com`, code `123456`. This gives an empty account and is the only path that asks for notification permission. **Allow** it.
 - With no server set, the app runs on demo data that forgets your session when the app is fully restarted. Choose **I have an account** and use the same email again (it may ask for your name again). Your entries are still on the phone.
 - For the same reason, **don't swipe the iPhone app away** during tests 1 to 6: just go to the Home Screen. Delivery to a fully closed app can only be judged once a real server is set in `project.yml`.
 - The app allows one log per 30 seconds and 10 a day. Deleted and undone ones don't count.

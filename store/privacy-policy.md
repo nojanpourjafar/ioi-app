@@ -1,8 +1,8 @@
-# Said Hello privacy policy
+# Eyes Met privacy policy
 
 *Draft. Not reviewed by a lawyer.*
 
-Effective [DATE]. [COMPANY NAME], [ADDRESS], runs Said Hello. Contact: [SUPPORT EMAIL].
+Effective [DATE]. [COMPANY NAME], [ADDRESS], runs Eyes Met. Contact: [SUPPORT EMAIL].
 
 ## What we keep on our server
 - Your email, display name and birth date.
@@ -36,7 +36,7 @@ We keep your data until you delete it. **You > Delete account** removes your acc
 To see, correct or delete your data, or to withdraw your agreement, write to [SUPPORT EMAIL]. Withdrawing means closing the account.
 
 ## Age
-Said Hello is for ages 14 and over. A parent who believes a child under 14 has an account should write to us and we will delete it.
+Eyes Met is for ages 14 and over. A parent who believes a child under 14 has an account should write to us and we will delete it.
 
 ## Changes
 We will post changes here with a new date, and tell you in the app if they are significant.

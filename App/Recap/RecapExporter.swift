@@ -36,7 +36,7 @@ enum RecapExporter {
 
     @MainActor
     private static func encode(_ script: RecapScript) async throws -> URL {
-        let url = try freshFile("Said Hello recap.mp4")
+        let url = try freshFile("Eyes Met recap.mp4")
         let renderer = makeRenderer(script, at: 0)
         do {
             let movie = try Movie(url: url)
@@ -71,7 +71,7 @@ enum RecapExporter {
 
     @MainActor
     static func stillImage(_ script: RecapScript) throws -> URL {
-        let url = try freshFile("Said Hello recap.png")
+        let url = try freshFile("Eyes Met recap.png")
         let image = try rendered(makeRenderer(script, at: script.total))
         guard let data = UIImage(cgImage: image).pngData() else { throw Failure(reason: "PNG encoding") }
         try data.write(to: url, options: .atomic)

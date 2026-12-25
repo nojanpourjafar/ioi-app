@@ -148,4 +148,4 @@ struct TodayScreen: View {
     }
 }
 
-let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Said Hello"
+let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Eyes Met"

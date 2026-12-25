@@ -22,7 +22,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 ## Only you can do
 
 - [ ] 1. Decide who is the seller. A company is recommended. An individual's legal name is shown on the store; a minor needs a parent, guardian or company to [enrol](https://developer.apple.com/help/account/membership/program-enrollment/).
-- [ ] 2. Confirm: the name "Said Hello" (search the store and trademarks), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
+- [ ] 2. Confirm: the name "Eyes Met" (search the store and trademarks), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
 - [ ] 3. Join the Apple Developer Program ($99 a year), accept the agreements, declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
 - [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
 - [ ] 5. Set up a support email.

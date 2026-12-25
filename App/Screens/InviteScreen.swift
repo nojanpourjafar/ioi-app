@@ -3,7 +3,7 @@ import IOIWire
 import SwiftUI
 
 /// The custom scheme an invite link uses; registered in project.yml.
-let inviteScheme = "saidhello"
+let inviteScheme = "eyesmet"
 
 struct InviteScreen: View {
     @Environment(AppModel.self) var model

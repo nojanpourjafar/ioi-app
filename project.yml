@@ -14,7 +14,7 @@ configs:
 settings:
   base:
     # Working title and bundle identifier: change them here and nowhere else.
-    APP_DISPLAY_NAME: Said Hello
+    APP_DISPLAY_NAME: Eyes Met
     BUNDLE_ID: com.example.ioi
     # The Supabase project's URL and publishable key, never a secret key. Empty runs the demo.
     SERVER_URL: ""
@@ -57,7 +57,7 @@ targets:
         ServerKey: $(SERVER_KEY)
         CFBundleURLTypes:
           - CFBundleURLName: $(BUNDLE_ID)
-            CFBundleURLSchemes: [saidhello]
+            CFBundleURLSchemes: [eyesmet]
         NSCameraUsageDescription: Takes a selfie for your own recap. It stays on this iPhone.
         NSPhotoLibraryAddUsageDescription: Saves your recap video or picture to your photos.
         UIAppFonts:

@@ -1,7 +1,7 @@
-# Said Hello: look, flow and copy
+# Eyes Met: look, flow and copy
 
 ## Summary
-- Name **Said Hello**. Icon `icon.svg`: the day line, one ring, one large orange dot.
+- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring, one large orange dot.
 - Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45.
 - Signature: the **day line** (04:00 to 04:00): ring = IOI, filled = approached, dotted = added late. Same mark on Today, recap, feed, watch, icon.
 - Type: Sofia Sans Extra Condensed 300/700 (bundled, OFL, `fonts/`) for figures and headings; SF for text. Sizes 13/17/28/44/96/160.
@@ -64,7 +64,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 - `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function.
 - Canvas 393 x 699 points (9:16). In the app, scale to width, place it 44 pt down, and run the background and flood to all screen edges. Export scales the canvas to 1080 x 1920, silent.
 - While playing: nothing on screen but the frame. Tap skips to the end card; swipe down or the VoiceOver escape closes. Post to friends, Replay, Share and Close fade in 0.4 s after the end card settles (0.25 s), bottom inset 32; on a lit card the primary is base fill, the others base outline.
-- Own selfie: in-app player only, 120 x 150 at (136, 368), with the approach words. **Export and posted recap carry no selfie, contact or heart-rate mark.** Still image = last frame.
+- Own selfie: in-app player only, 120 x 150 at (136, 352), with the approach words. **Export and posted recap carry no selfie, contact or heart-rate mark.** Still image = last frame.
 - Canvas type is fixed artwork (no Dynamic Type). VoiceOver reads one summary: "Recap: 3 IOIs, 2 approaches, 9 points."
 - Feed never autoplays and ends at the last recap; no reaction tallies.
 
@@ -88,7 +88,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 | next beat is IOI | circle shrinks back to the old mark | .25 io |
 | next beat is approach | stays orange, only the words change (no flashing) | |
 | pull-back | to wide, line to y 610, marks settle into their spaced places | .7 io |
-| pull + .4 | numeral 460 at y 66, scale 1.14→1; "Said Hello" and handle · date at y 32-40 | .7 out |
+| pull + .4 | numeral 460 at y 66, scale 1.14→1; "Eyes Met" and handle · date at y 32-40 | .7 out |
 | pull + .6 | noun 96 at y 450; light or orange circle from the line, radius 0→900 (io .45) if not already orange | .4 out |
 | pull + .8 | "3 IOIs · 9 points" 28 at y 542 ("3 points" with no approaches) | .4 out |
 
@@ -106,7 +106,7 @@ Motion only explains change: recap, mark landing on Done, standard navigation. N
 | "Catch an IOI?" | `WKHapticType.notification`, once |
 | Recap mark lands | impact light; approach medium (player only) |
 | Error | `.failure` / notification error |
-Complication: accessoryCircular = ring in ink; inline = "Said Hello · 3 today".
+Complication: accessoryCircular = ring in ink; inline = "Eyes Met · 3 today".
 
 ## Copy
 Short, plain, sentence case, second person. Name the next action on buttons. Never describe or guess about the other person. A no is normal. No urgency, no streak warnings, no "they like you", no medical words.

@@ -115,9 +115,9 @@ final class AppTests: XCTestCase {
 
     func testOnboarding() {
         launch("signedOut")
-        see(app.buttons["Set up Said Hello"])
+        see(app.buttons["Set up Eyes Met"])
         shot("onboarding-intro")
-        tap("Set up Said Hello")
+        tap("Set up Eyes Met")
         see(text("When were you born?"))
         shot("onboarding-birth")
         enterBirthDate(year: "2010")
@@ -143,7 +143,7 @@ final class AppTests: XCTestCase {
 
     func testUnderFourteenIsStopped() {
         launch("signedOut")
-        tap("Set up Said Hello")
+        tap("Set up Eyes Met")
         enterBirthDate(year: "2020")
         see(text("Not yet."))
         XCTAssertFalse(app.buttons["Continue"].exists)
@@ -238,7 +238,7 @@ final class AppTests: XCTestCase {
         see(app.buttons["Delete everything"])
         shot("delete-account")
         tap("Delete everything")
-        see(app.buttons["Set up Said Hello"])
+        see(app.buttons["Set up Eyes Met"])
     }
 
     func testDeniedCamera() {

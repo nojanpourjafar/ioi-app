@@ -1,4 +1,4 @@
-# Said Hello support
+# Eyes Met support
 
 Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 

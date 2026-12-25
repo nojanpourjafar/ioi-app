@@ -1,7 +1,7 @@
 # App Store listing (US storefront first)
 
 ## Name (limit 30)
-Said Hello
+Eyes Met
 
 ## Subtitle (limit 30)
 Log it. Say hello.
@@ -15,7 +15,7 @@ confidence,social,courage,journal,recap,friends,streak,approach,talk,watch,shy,h
 ## Description (limit 4000)
 Noticed an indicator of interest (IOI)? A glance, a smile, a reason to say hello.
 
-Said Hello is your own log of those moments, and of the times you found the nerve to walk over.
+Eyes Met is your own log of those moments, and of the times you found the nerve to walk over.
 
 - Log it in one tap on Apple Watch or iPhone.
 - Note later whether you said hello. An approach counts more than the noticing, however it goes.

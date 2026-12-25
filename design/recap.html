@@ -96,7 +96,7 @@ function frame(t,day,{exporting=false,rm=false,bleed:[up,down]=[0,0]}={}){
     let h='';
     if(t>=pull+.4&&lit){ // end card
       const p=ease(t-(pull+.4),.7),num=a||n;
-      h+=txt(32,28,'Said Hello',p)+`<div class="cap" style="right:24px;top:40px;opacity:${p}">sam.k · Thu 24 Dec</div>`;
+      h+=txt(32,28,'Eyes Met',p)+`<div class="cap" style="right:24px;top:40px;opacity:${p}">sam.k · Thu 24 Dec</div>`;
       h+=txt(66,460,num,p,`transform:scale(${mix(1.14,1,p)});transform-origin:0 60%;letter-spacing:-.03em`);
       h+=txt(450,96,a?(a===1?'approach':'approaches'):(n===1?'IOI':'IOIs'),ease(t-(pull+.6),.4));
       h+=txt(542,28,(a?many(n,'IOI')+' · ':'')+many(n+3*a,'point'),ease(t-(pull+.8),.4));
