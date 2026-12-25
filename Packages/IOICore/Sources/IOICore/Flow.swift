@@ -10,7 +10,7 @@ public func nextStep(_ entry: Entry, hasContact: Bool, now: Int) -> Step? {
         if entry.gotContact == .unanswered { return .gotContact }
         if entry.gotContact == .yes && !hasContact { return .contact }
     }
-    return entry.selfieFile == nil ? .selfie : nil
+    return entry.approached == .yes && entry.selfieFile == nil ? .selfie : nil
 }
 
 public enum LogCheck: Sendable { case ok, tooSoon, dayFull }

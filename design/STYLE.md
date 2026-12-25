@@ -43,7 +43,7 @@ Row dividers #232A2E are decoration only. Watch background is pure black.
 
 ## Flow
 1. Onboarding: intro → birth date, neutral (under 14: stop; iOS Declared Age Range wins if shared) → consent, unticked → email → code → display name (+ heart-rate opt-in where that feature is enabled).
-2. Watch tap → saved (+1) → one phone notification → Approached? → (yes) contact? → (yes) Instagram/number → selfie → done.
+2. Watch tap → saved (+1) → one phone notification → Approached? → (yes) contact? → (yes) Instagram/number → selfie → done; (no) done.
 3. Every step has Skip, styled as a full button. Unfinished entries show **Finish** on Today.
 4. Today → Recap → **Post to friends** or Share (Share alone with no friends to post to). From Monday to Wednesday, an empty Today can offer last week instead of yesterday. Friends → react → Board.
 Tabs: Today, Friends, Board, You.

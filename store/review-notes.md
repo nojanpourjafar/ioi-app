@@ -17,7 +17,7 @@ Logging:
 - A local notification may ask to finish an entry logged away from the app.
 
 Features:
-- Follow-up: did you approach, an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types for themselves and an optional selfie of the user. Contact and selfie never leave the iPhone.
+- Follow-up: did you approach, an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types for themselves and, after an approach, an optional selfie of the user. Contact and selfie never leave the iPhone.
 - Recap: the day as a short animation with a tune made in the app (silent switch respected). Save or share as video. No selfie or contact in the file. A past day with nothing shows a quiet card.
 - Friends tab, and Today from Monday to Wednesday: "Play last week" replays my week, with friends' posted days. The shared video has only my own.
 - Board: weekly and all-time points among accepted friends.

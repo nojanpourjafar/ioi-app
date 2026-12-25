@@ -10,7 +10,8 @@ enum Route: Identifiable {
     /// `at` is the picked time of a backdated add, kept for a retry.
     case log(LogResult, at: Int? = nil)
     case backdate
-    case followUp(IOIID, Step)
+    /// A nil step is the done screen.
+    case followUp(IOIID, Step?)
     case detail(IOIID)
     case recap(Int)
     #if WALK_BY
@@ -97,7 +98,7 @@ private struct LoggedScreen: View {
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     let id: IOIID
     let close: () -> Void
-    let follow: (Step) -> Void
+    let follow: (Step?) -> Void
     @State private var undoLeft = 10
     /// The time settles and the new mark drops onto the line, with the haptic.
     @State private var landed = false
@@ -162,7 +163,7 @@ private struct LoggedScreen: View {
                 .accessibilitySortPriority(1)
                 Button("Not this time") {
                     model.answer(id, approached: .no)
-                    follow(.selfie)
+                    follow(nil)
                 }
                 .buttonStyle(.app(.secondary))
                 .accessibilitySortPriority(1)
@@ -313,8 +314,11 @@ private struct DetailScreen: View {
                     row("Contact", kind ?? (entry.gotContact == .no ? "No" : "None saved"), contact == nil ? "Add" : "Edit",
                         entry.gotContact == .yes ? { follow(.contact) } : editable ? { follow(.gotContact) } : nil)
                 }
-                row("Selfie", entry.selfieFile == nil ? "None" : "Stays on this iPhone",
-                    entry.selfieFile == nil ? "Add" : "Retake", editable ? { follow(.selfie) } : nil)
+                // The recap only shows one on an approach.
+                if entry.approached == .yes || entry.selfieFile != nil {
+                    row("Selfie", entry.selfieFile == nil ? "None" : "Stays on this iPhone",
+                        entry.selfieFile == nil ? "Add" : "Retake", editable ? { follow(.selfie) } : nil)
+                }
                 // Here for someone who closed the logged screen and hasn't gone over yet.
                 ExpectedScale(entry: entry).padding(.top, 12)
                 SelfieImage(url: model.selfieURL(entry))

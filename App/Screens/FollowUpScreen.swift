@@ -16,7 +16,7 @@ struct FollowUpScreen: View {
     /// Too short for the time, the line, the question and three answers.
     @State var short = false
 
-    init(id: IOIID, start: Step, close: @escaping () -> Void) {
+    init(id: IOIID, start: Step?, close: @escaping () -> Void) {
         self.id = id
         self.close = close
         _step = State(initialValue: start)
@@ -30,8 +30,11 @@ struct FollowUpScreen: View {
                     switch step {
                     case .approached: approached(entry)
                     case .gotContact: gotContact(entry)
-                    case .contact: ContactStep(entry: entry, progress: progress(entry, 3)) { afterContact(entry) }
-                    case .selfie: SelfieStep(entry: entry, progress: progress(entry, 4)) { step = nil }
+                    case .contact:
+                        ContactStep(entry: entry, progress: progress(entry, 3, of: model.canEdit(entry) ? 4 : 3)) {
+                            afterContact(entry)
+                        }
+                    case .selfie: SelfieStep(entry: entry, progress: selfieProgress(entry)) { step = nil }
                     case nil: DoneStep(entry: entry, close: close)
                     }
                 }
@@ -59,17 +62,23 @@ struct FollowUpScreen: View {
         if model.contact(id) == nil { action() } else { erasing = action }
     }
 
-    private func progress(_ entry: Entry, _ count: Int) -> Progress {
-        Progress(entry: entry, count: count, close: close)
+    private func progress(_ entry: Entry, _ count: Int, of total: Int) -> Progress {
+        Progress(entry: entry, count: count, total: total, close: close)
+    }
+
+    /// The contact step was only part of it after a yes to their contact.
+    private func selfieProgress(_ entry: Entry) -> Progress {
+        let total = entry.approached != .yes ? 1 : entry.gotContact == .yes ? 4 : 3
+        return progress(entry, total, of: total)
     }
 
     /// The moment being asked about at the top, the question beside its answers.
-    @ViewBuilder private func moment(_ entry: Entry, _ count: Int) -> some View {
+    @ViewBuilder private func moment(_ entry: Entry, _ count: Int, of total: Int) -> some View {
         // At accessibility sizes and on small phones the question and answers need the room.
         if textSize.isAccessibilitySize || short {
-            progress(entry, count)
+            progress(entry, count, of: total)
         } else {
-            Progress(entry: entry, count: count, close: close, timed: false)
+            Progress(entry: entry, count: count, total: total, close: close, timed: false)
             EntryMoment(entry: entry)
         }
     }
@@ -85,7 +94,8 @@ struct FollowUpScreen: View {
 
     private func approached(_ entry: Entry) -> some View {
         Page {
-            moment(entry, 1)
+            // Only this step is certain: "Not this time" ends it.
+            moment(entry, 1, of: 1)
         } footer: {
             question("Did you approach?", "An approach adds 3 points, however it goes.")
             Button("Yes, I did") {
@@ -96,7 +106,7 @@ struct FollowUpScreen: View {
             Button("Not this time") {
                 unlessContact {
                     model.answer(id, approached: .no)
-                    step = .selfie
+                    step = nil
                 }
             }
             .buttonStyle(.app(.secondary))
@@ -107,7 +117,8 @@ struct FollowUpScreen: View {
 
     private func gotContact(_ entry: Entry) -> some View {
         Page {
-            moment(entry, 2)
+            // The contact step joins the count on a yes.
+            moment(entry, 2, of: 3)
         } footer: {
             // Only beside a guess, and on this screen so that it adds no step.
             if let answer = model.awkwardness(entry.id), model.canEdit(entry) {
@@ -138,10 +149,11 @@ struct FollowUpScreen: View {
     }
 }
 
-/// The time, a way out, and four bars.
+/// The time, a way out, and a bar for each step that is certain to come.
 struct Progress: View {
     let entry: Entry
     let count: Int
+    let total: Int
     let close: () -> Void
     /// False where the screen already shows the time large.
     var timed = true
@@ -155,13 +167,16 @@ struct Progress: View {
                 Spacer()
                 Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
             }
-            HStack(spacing: 4) {
-                ForEach(1...4, id: \.self) { index in
-                    Capsule().fill(index <= count ? Color.ink : Color.edge).frame(height: 4)
+            // A lone step needs no bar.
+            if total > 1 {
+                HStack(spacing: 4) {
+                    ForEach(1...total, id: \.self) { index in
+                        Capsule().fill(index <= count ? Color.ink : Color.edge).frame(height: 4)
+                    }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Step \(count) of \(total)")
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Step \(count) of 4")
         }
         .padding(.bottom, 20)
     }

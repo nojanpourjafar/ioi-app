@@ -212,7 +212,10 @@ final class AppTests: XCTestCase {
         see(app.buttons["Erase contact"])
         shot("contact-erase-confirm")
         tap("Erase contact")
-        skipSelfie()
+        // No approach, so no selfie is asked.
+        see(text("On your line"))
+        tap("Done")
+        see(app.buttons["entry"].firstMatch)
 
         tap("Add an earlier one")
         tap("Add IOI")
@@ -490,7 +493,13 @@ final class AppTests: XCTestCase {
             XCTAssertFalse(text("Already logged").exists)
             shot("logged-answers")
             app.buttons[answer].tap()
-            see(text(answer == "Yes, I did" ? "Did you get their contact?" : "Selfie for the recap?"))
+            see(text(answer == "Yes, I did" ? "Did you get their contact?" : "On your line"))
+            if answer == "Not this time" {
+                tap("Done")
+                tap(app.buttons["entry"].firstMatch)
+                see(app.buttons["Change approach answer"])
+                XCTAssertFalse(app.buttons["Add selfie"].exists, "a selfie is only for an approach")
+            }
         }
     }
 
@@ -598,7 +607,9 @@ final class AppTests: XCTestCase {
     func testDeniedCamera() {
         launch("fresh", ["-camera", "denied"])
         tap("Log an IOI")
-        tap("Not this time")
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("No")
         see(text("Camera is off"))
         shot("camera-off")
         tap("Finish without one")
@@ -761,7 +772,9 @@ final class AppTests: XCTestCase {
     func testRefusedUploadWithoutCamera() {
         launch("friends", ["-demoFault", "refused", "-camera", "unavailable"])
         tap("Log an IOI")
-        tap("Not this time")
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("No")
         see(text("Camera isn't available"))
         see(text("Your entry is saved either way."))
         XCTAssertFalse(app.buttons["Open Settings"].exists)
