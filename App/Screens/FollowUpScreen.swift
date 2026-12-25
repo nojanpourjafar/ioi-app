@@ -87,7 +87,6 @@ struct FollowUpScreen: View {
         Page {
             moment(entry, 1)
         } footer: {
-            ExpectedScale(entry: entry).padding(.bottom, 12)
             question("Did you approach?", "An approach adds 3 points, however it goes.")
             Button("Yes, I did") {
                 model.answer(id, approached: .yes)
