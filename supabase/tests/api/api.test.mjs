@@ -140,6 +140,20 @@ test("ten per day holds under parallel inserts, and resends still work", async (
   assert(resent.every((r) => r.status < 300));
 });
 
+test("a resend racing a delete never writes new times", async () => {
+  const a = await newUser("Nell");
+  const later = Math.floor(Date.now() / 1000) + 86400;
+  for (let round = 0; round < 20; round++) {
+    const row = entry();
+    assert.equal((await upsert(a, row)).status, 201);
+    await Promise.all([
+      call(`/rest/v1/iois?id=eq.${row.id}`, { token: a.token, method: "DELETE" }),
+      upsert(a, { ...row, occurred_at: later, logged_at: later }),
+    ]);
+    assert.equal(sql(`select count(*) from iois where owner = '${a.id}' and occurred_at = ${later}`), "0", `round ${round}`);
+  }
+});
+
 test("one code redeemed by two people at once makes one request", async () => {
   const [a, b, c] = [await newUser("Dru"), await newUser("Eli"), await newUser("Flo")];
   const code = await invite(a);

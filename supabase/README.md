@@ -216,9 +216,12 @@ from reports where resolved_at is null order by created_at;
 | Problem | Run |
 |---|---|
 | Offensive name | `update profiles set name = 'Someone' where id = 'TARGET';` |
-| One entry (the report has an `ioi_id`) | `delete from iois where id = 'IOI_ID';` |
+| One entry (the report has an `ioi_id`) | `delete from iois where id = 'IOI_ID' and owner = 'TARGET';` |
 | Everything they posted | `update iois set posted = false where owner = 'TARGET';` |
 | Remove the person for good | `update auth.users set banned_until = now() + interval '100 years' where id = 'TARGET';` then `delete from profiles where id = 'TARGET';` |
+
+A report is one person's word: anyone can send one, true or not. Look for evidence (the name,
+other reports from unrelated people) before removing anyone.
 
 The first three don't stop them doing it again. The last removes their entries, friendships and
 reactions, and that email address can't sign in again (a different address still can). If a
