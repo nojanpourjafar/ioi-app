@@ -19,6 +19,7 @@ final class AppModel {
     /// `entries`, and the list it was made from: a screen reads it several times, each a sort of years of logs.
     @ObservationIgnored private var sorted: (from: [Entry], live: [Entry]) = ([], [])
     @ObservationIgnored private var indexLoaded = false
+    @ObservationIgnored private var indexUnsaved = false
     @ObservationIgnored private var loadedFolder: String?
     @ObservationIgnored private var switching = false
     /// The sign-out of a session that must not be used, while it runs.
@@ -29,6 +30,8 @@ final class AppModel {
     /// The answers are read from their file each time; this tells screens it changed.
     private var awkwardnessSaves = 0
     private var uploading: Task<Void, Never>?
+    /// Selfie files to remove once the entry that stopped naming them is saved.
+    @ObservationIgnored private var unnamed: [String] = []
     @ObservationIgnored private var refreshing: Task<Void, Never>?
     /// Bumped by each change friends' data must reflect; an answer asked for before it is dropped.
     @ObservationIgnored private var socialVersion = 0
@@ -238,7 +241,8 @@ final class AppModel {
     /// Every contact of this account, in one write.
     func deleteAllContacts() {
         guard !hidden, load() else { return }
-        try? disk.write("\(folder)/contacts", Array(ContactBook().fileContents.utf8), .contacts)
+        // Removing works on a full disk, where writing an empty book would not.
+        disk.remove("\(folder)/contacts")
         forgetContacts()
     }
 
@@ -304,8 +308,7 @@ final class AppModel {
             $0.selfieFile = name
             $0.selfieAt = now
         }
-        // Unsaved, the state on disk still names the old file.
-        if entry.selfieFile != name, !saveFailed { removeSelfie(entry) }
+        if entry.selfieFile != name { removeSelfie(entry) }
         return true
     }
 
@@ -316,15 +319,18 @@ final class AppModel {
 
     func delete(_ id: IOIID) {
         guard let entry = editable(id) else { return }
-        removeSelfie(entry)
-        setContact(nil, for: id)
-        setAwkwardness(nil, for: id)
         update(id, upload: true) {
             $0.deleted = true
             $0.selfieFile = nil
             $0.selfieAt = nil
         }
         device.removeNotification(id)
+        // Unsaved, the entry would be back after a relaunch: keep what belongs to it. `purge` gets the contact later.
+        removeSelfie(entry)
+        if !saveFailed {
+            setContact(nil, for: id)
+            setAwkwardness(nil, for: id)
+        }
         if openEntry == id { openEntry = nil }
         tellWatch()
     }
@@ -378,24 +384,27 @@ final class AppModel {
         }
         let isNew = before == nil && !entry.deleted
         let undone = before?.deleted == false && entry.deleted
-        if undone, let before {
-            removeSelfie(before, in: home)
-            device.removeNotification(before.id)
-            // Another account's contact and answers go at its next sign-in (`purge`).
-            if current {
-                setContact(nil, for: before.id)
-                setAwkwardness(nil, for: before.id)
-            }
-        }
+        // Also one announced while it couldn't be saved, then refused when sent again.
+        if entry.deleted { device.removeNotification(entry.id) }
         let apply = { (state: inout AccountState) in
             state.entries = merge(state.entries, entry)
             if isNew || undone { state.dirty.insert(entry.id) }
         }
         if !current {
             apply(&other)
-            return write(other, to: home)
+            let saved = write(other, to: home)
+            // Another account's contact and answers go at its next sign-in (`purge`).
+            if saved, undone, let file = before?.selfieFile { disk.remove("\(home)/selfies/\(file)") }
+            return saved
         }
         let saved = change(apply)
+        if undone, let before {
+            removeSelfie(before)
+            if saved {
+                setContact(nil, for: before.id)
+                setAwkwardness(nil, for: before.id)
+            }
+        }
         // One that waited on the watch past its 48 hours has nothing left to finish.
         if isNew && canEdit(entry) { device.notifyNewEntry(entry.id) }
         kick()
@@ -798,6 +807,8 @@ final class AppModel {
     }
 
     private func send() async {
+        // Only what is on disk is sent: the server must never be ahead of a phone that could forget.
+        if saveFailed, !change({ _ in }) { return }
         purge()
         // Without a profile the server would refuse every entry for good.
         guard let user = me, state.profile != nil, await backend.currentUser() == user else { return }
@@ -807,7 +818,7 @@ final class AppModel {
         // Answers are written 20 at a time: a lost one only means sending that entry again.
         var unsaved = 0
         defer { if unsaved > 0 { change { _ in } } }
-        while !switching, me == user, await backend.currentUser() == user {
+        while !saveFailed, !switching, me == user, await backend.currentUser() == user {
             // Deletions first, so a freed place in the day is free on the server too.
             let next = state.entries
                 .filter { state.dirty.contains($0.id) && tried[$0.id] != $0 }
@@ -900,10 +911,6 @@ final class AppModel {
             // The session is the new account's.
             index.endSession = nil
         }
-        // Entries made before any account existed go to the first one.
-        if index.last == nil && disk.list("accounts").isEmpty && !disk.list("local").isEmpty {
-            try? disk.move("local", to: "accounts/\(user.raw)")
-        }
         if let last = index.last, last != user {
             index.switches = (index.switches ?? []) + [.init(at: device.now(), from: last)]
         }
@@ -955,7 +962,10 @@ final class AppModel {
                     saveIndex()
                 }
             }
+            if indexUnsaved { saveIndex() }
             if index.deleted == true { erase() }
+            // Not while memory is ahead of the disk: adopting reads the files afresh.
+            if let user = index.last, loadedFolder != folder || !saveFailed { adoptLocal(user) }
             if loadedFolder != folder {
                 if let saved = try read(AccountState.self, "\(folder)/state") {
                     state = saved
@@ -964,6 +974,8 @@ final class AppModel {
                     state = AccountState(needsRestore: true)
                 }
                 state.social = try read(AccountState.Social.self, "\(folder)/social") ?? .init()
+                // Read afresh, the state names whatever it did when last saved.
+                unnamed = []
                 loadedFolder = folder
             }
             return true
@@ -972,6 +984,35 @@ final class AppModel {
             loadedFolder = nil
             return false
         }
+    }
+
+    /// Entries saved while no account was on this phone (before the first one, or after one was deleted)
+    /// go to the next to sign in. Tried again at later loads until it works.
+    private func adoptLocal(_ user: UserID) {
+        guard !disk.list("local").isEmpty else { return }
+        let home = "accounts/\(user.raw)"
+        if disk.list(home).isEmpty {
+            guard (try? disk.move("local", to: home)) != nil else { return }
+        } else {
+            do {
+                var mine = try read(AccountState.self, "\(home)/state") ?? AccountState(needsRestore: true)
+                for var entry in try read(AccountState.self, "local/state")?.entries ?? []
+                    where !mine.entries.contains(where: { $0.id == entry.id }) {
+                    if canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: mine.entries) != .ok {
+                        entry.deleted = true
+                        device.removeNotification(entry.id)
+                    } else if !entry.deleted {
+                        mine.dirty.insert(entry.id)
+                    }
+                    mine.entries.append(entry)
+                }
+                try disk.write("\(home)/state", coder.encode(mine), .state)
+                disk.remove("local")
+            } catch {
+                return
+            }
+        }
+        loadedFolder = nil
     }
 
     /// A damaged file is renamed and kept, and reads as absent.
@@ -984,7 +1025,9 @@ final class AppModel {
 
     private func saveIndex() {
         guard indexLoaded else { return }
-        do { try disk.write("index", coder.encode(index), .state) } catch { saveFailed = true }
+        indexUnsaved = (try? disk.write("index", coder.encode(index), .state)) == nil
+        // Kept in memory, and written again at the next `load`.
+        if indexUnsaved { saveFailed = true }
     }
 
     /// A failed save keeps the change in memory; the next save writes it again. True once on disk.
@@ -993,6 +1036,7 @@ final class AppModel {
         guard load() else { return false }
         body(&state)
         let saved = write(state, to: folder)
+        if saved { removeUnnamed() }
         tellWidget()
         return saved
     }
@@ -1007,13 +1051,10 @@ final class AppModel {
     }
 
     private func write(_ state: AccountState, to folder: String) -> Bool {
-        do {
-            try disk.write("\(folder)/state", coder.encode(state), .state)
-            saveFailed = false
-        } catch {
-            saveFailed = true
-        }
-        return !saveFailed
+        let saved = (try? disk.write("\(folder)/state", coder.encode(state), .state)) != nil
+        // Another account's file says nothing about whether this one's changes are saved.
+        if folder == self.folder { saveFailed = !saved }
+        return saved
     }
 
     private func editable(_ id: IOIID) -> Entry? {
@@ -1074,16 +1115,26 @@ final class AppModel {
         return true
     }
 
-    private func removeSelfie(_ entry: Entry, in home: String? = nil) {
-        if let name = entry.selfieFile { disk.remove("\(home ?? folder)/selfies/\(name)") }
+    /// Call after the change that stops naming the file.
+    private func removeSelfie(_ entry: Entry) {
+        guard let name = entry.selfieFile else { return }
+        unnamed.append("\(folder)/selfies/\(name)")
+        if !saveFailed { removeUnnamed() }
     }
 
-    /// Contacts and answers of entries deleted while the phone was locked.
+    private func removeUnnamed() {
+        unnamed.forEach(disk.remove)
+        unnamed = []
+    }
+
+    /// Contacts and answers of entries deleted, and contacts of those answered "no", while the file couldn't be written.
     private func purge() {
         guard let contacts = contactBook(), let answers = awkwardnessBook() else { return }
-        for entry in state.entries where entry.deleted {
-            if contacts.get(entry.id) != nil { setContact(nil, for: entry.id) }
-            if answers.get(entry.id) != nil { setAwkwardness(nil, for: entry.id) }
+        for entry in state.entries {
+            if entry.deleted || entry.approached == .no || entry.gotContact == .no, contacts.get(entry.id) != nil {
+                setContact(nil, for: entry.id)
+            }
+            if entry.deleted, answers.get(entry.id) != nil { setAwkwardness(nil, for: entry.id) }
         }
     }
 

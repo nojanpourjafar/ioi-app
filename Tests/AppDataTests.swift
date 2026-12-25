@@ -150,6 +150,149 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.device.notified, [])
     }
 
+    // Deleting one of two accounts used to strand what the watch logged before the next sign-in.
+    func testWatchEntriesLoggedAfterADeletionReachTheNextAccount() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        try await model.signOut()
+        try await phone.signIn(model, "bob")
+        try await model.deleteAccount()
+        phone.device.time += 100
+        model.receive(try phone.watchEntry("w1", at: phone.device.time))
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.map(\.id.raw), ["w1"])
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 1)
+    }
+
+    func testNothingIsSentBeforeItIsSaved() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.disk.full = true
+        _ = logged(model.log())
+        await model.upload()
+        XCTAssertTrue(phone.backend.upserts.isEmpty)
+        phone.disk.full = false
+        await model.upload()
+        XCTAssertEqual(phone.backend.upserts.count, 1)
+    }
+
+    func testAnEntryMadeDuringAnUploadWaitsUntilItIsSaved() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.duringUpsert = {
+            phone.backend.duringUpsert = nil
+            phone.disk.full = true
+            phone.device.time += 60
+            model.log()
+        }
+        _ = logged(model.log())
+        await model.upload()
+        XCTAssertEqual(phone.backend.upserts.count, 1)
+    }
+
+    func testADeletionThatCannotBeSavedKeepsTheSelfieAndContact() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .instagram, "sam")
+        model.setSelfie(id, jpeg: [1])
+        phone.disk.full = true
+        model.delete(id)
+        await model.upload()
+        phone.disk.full = false
+        model = await phone.launch()
+        let entry = try XCTUnwrap(model.entries.first)
+        let selfie = try XCTUnwrap(model.selfiePath(entry))
+        XCTAssertNotNil(phone.disk.files[selfie])
+        XCTAssertEqual(model.contact(id)?.value, "sam")
+        // Saved on a second try, without a relaunch, both go.
+        phone.disk.full = true
+        model.delete(id)
+        phone.disk.full = false
+        await model.upload()
+        XCTAssertFalse(phone.disk.files.keys.contains { $0.contains("selfies/") })
+        XCTAssertNil(model.contact(id))
+    }
+
+    func testAContactThatCouldNotBeErasedAfterNoIsErasedLater() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .instagram, "sam")
+        model.forgetContacts()
+        phone.disk.locked = ["accounts/alice/contacts"]
+        model.answer(id, approached: .no)
+        await model.upload()
+        phone.disk.locked = []
+        await model.upload()
+        XCTAssertNil(model.contact(id))
+    }
+
+    func testDeletingAllContactsWorksOnAFullDisk() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .instagram, "sam")
+        phone.disk.full = true
+        model.deleteAllContacts()
+        XCTAssertNil(model.contact(id))
+    }
+
+    func testAnEntryRefusedWhenSentAgainLosesItsPrompt() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let bytes = try phone.watchEntry("w1", at: phone.device.time)
+        phone.disk.full = true
+        model.receive(bytes)
+        phone.disk.full = false
+        model = await phone.launch()
+        _ = logged(model.log())
+        model.receive(bytes)
+        XCTAssertEqual(phone.device.unnotified, [IOIID(raw: "w1")])
+    }
+
+    func testSavingAnotherAccountsEntryDoesNotHideAFailedSave() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let early = try phone.watchEntry("w1", at: phone.device.time)
+        phone.device.time += 60
+        try await model.signOut()
+        try await phone.signIn(model, "bob")
+        phone.disk.full = true
+        _ = logged(model.log())
+        phone.disk.full = false
+        model.receive(early)
+        XCTAssertTrue(model.sync.saveFailed)
+    }
+
+    func testAnAccountChangeThatCouldNotBeSavedIsSavedLater() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        try await model.signOut()
+        phone.disk.full = true
+        try await phone.signIn(model, "bob")
+        phone.disk.full = false
+        await model.refresh()
+        phone.device.time += 100
+        let bytes = try phone.watchEntry("w1", at: phone.device.time)
+        phone.device.time += 100
+        model = await phone.launch()
+        model.receive(bytes)
+        XCTAssertEqual(model.entries.map(\.id.raw), ["w1"])
+    }
+
     func testRefusedAndUndoneWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()
