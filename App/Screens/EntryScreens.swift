@@ -288,9 +288,12 @@ private struct DetailScreen: View {
             let editable = model.canEdit(entry)
             let contact = model.contact(id)
             Page {
-                // A short word is centred in its 44 pt, so it is held to the margin.
-                Button(action: close) { Text("Back").frame(minWidth: 44, alignment: .leading) }
-                    .buttonStyle(.app(.quiet, compact: true))
+                // The same chevron as the screens pushed from You, held to the margin.
+                Button(action: close) {
+                    Image(systemName: "chevron.left").fontWeight(.semibold).frame(minWidth: 44, alignment: .leading)
+                }
+                .buttonStyle(.app(.quiet, compact: true))
+                .accessibilityLabel("Back")
                 Text(entry.mark.clock).font(.number).lineLimit(1).minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .padding(.leading, -2)
