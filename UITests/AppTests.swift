@@ -81,7 +81,7 @@ final class AppTests: XCTestCase {
         type("sam.example\n", into: "contactField")
         see(starting("Stays on this iPhone"))
         shot("followup-contact")
-        tap("Save on this phone")
+        tap("Save on this iPhone")
         see(text("Selfie for the recap?"))
         shot("followup-selfie")
         tap("Take selfie")

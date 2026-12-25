@@ -19,13 +19,14 @@ struct YouScreen: View {
                     Muted(model.braveWeeks == 1 ? "brave week" : "brave weeks")
                 }
                 .accessibilityElement(children: .combine)
+                Muted("A week with an approach. One empty week is fine, two in a row start over.", font: .footnote)
+                link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
                 Heading("Only on your devices", font: .title).padding(.top, 12)
                 VStack(spacing: 0) {
                     link("Saved contacts", "\(model.entries.filter { model.contact($0.id) != nil }.count) on this iPhone") {
                         ContactsScreen()
                     }
                     link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
-                    link("Your entries", counted(model.entries.count, "entry", "entries")) { EntriesScreen(open: open) }
                 }
                 Heading("Friends can see", font: .title).padding(.top, 12)
                 VStack(spacing: 0) {
@@ -114,7 +115,7 @@ private struct ContactsScreen: View {
         let saved = model.entries.compactMap { entry in model.contact(entry.id).map { (entry: entry, contact: $0) } }
         Page {
             Heading("Saved contacts")
-            Muted("Only on this iPhone. Not backed up to \(appName).", font: .footnote)
+            Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
             if saved.isEmpty { Muted("None saved.") }
             VStack(spacing: 0) {
                 ForEach(saved, id: \.entry.id.raw) { item in
@@ -209,7 +210,7 @@ private struct DeleteAccountScreen: View {
     var body: some View {
         Page(centred: true) {
             Heading("Delete your account?")
-            Muted("Your entries, friends and scores are removed from our servers. Contacts and selfies on this phone are erased too. This can't be undone.")
+            Muted("Your entries, friends and scores are removed from our servers. Safety reports are kept for 12 months. Contacts and selfies on this iPhone are erased too. This can't be undone.")
             ErrorText(text: error)
         } footer: {
             Button("Delete everything") {

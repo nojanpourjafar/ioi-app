@@ -144,7 +144,7 @@ private struct LogRefusedScreen: View {
 
     private var detail: String {
         switch result {
-        case .tooSoon: "That was under 30 seconds ago."
+        case .tooSoon: "You already have one within 30 seconds of that time."
         case .dayFull: "10 entries is the most a day holds."
         default: "This iPhone couldn't save it. Free some space or unlock it, then try again."
         }
@@ -174,7 +174,7 @@ private struct BackdateScreen: View {
             DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark)
                         + [DayMark(occurredAt: picked, utcOffset: offset, approached: false, late: true)],
                     axis: true, label: dayName(day, today: model.today))
-            Muted("Once added, the time can't be edited. Delete it and add again.", font: .footnote)
+            Muted("You can't edit the time later. To change it, delete the entry and add it again.", font: .footnote)
         } footer: {
             Button("Add IOI") {
                 let result = model.log(at: picked)
@@ -249,7 +249,7 @@ private struct DetailScreen: View {
             if let action {
                 Button(verb, action: action)
                     .buttonStyle(.app(.quiet, compact: true))
-                    .accessibilityLabel("\(verb) \(title.lowercased())")
+                    .accessibilityLabel(title == "Approached" ? "Change approach answer" : "\(verb) \(title.lowercased())")
             }
         }
     }

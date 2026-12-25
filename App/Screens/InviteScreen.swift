@@ -29,7 +29,7 @@ struct InviteScreen: View {
     private var mine: some View {
         Page {
             Heading("Invite a friend")
-            Muted("Works with friends in your age group.")
+            Muted("For friends in your age group: 14 to 17, or 18 and over.")
             if let code {
                 Text(split(code))
                     .font(.number)

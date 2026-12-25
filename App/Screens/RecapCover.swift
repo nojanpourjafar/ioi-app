@@ -58,7 +58,7 @@ struct RecapCover: View {
     private func post() {
         Task {
             await model.postDay(day)
-            message = model.sync.pending == 0 ? "Posted to friends" : "It posts when you're back online"
+            message = model.sync.pending == 0 ? "Posted to friends" : "Not posted yet. It will post once it can connect."
         }
     }
 

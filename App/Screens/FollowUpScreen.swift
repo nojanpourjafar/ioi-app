@@ -177,7 +177,7 @@ private struct ContactStep: View {
             Notice(title: "Stays on this iPhone",
                    detail: "Never uploaded. Not in your recap, feed or the leaderboard. Delete it any time.")
         } footer: {
-            Button("Save on this phone", action: save).buttonStyle(.app())
+            Button("Save on this iPhone", action: save).buttonStyle(.app())
             Button("Skip", action: next).buttonStyle(.app(.secondary))
         }
         .onAppear {
@@ -199,7 +199,7 @@ private struct ContactStep: View {
         switch model.setContact(entry.id, kind, text) {
         case .saved: next()
         case .invalid:
-            error = kind == .instagram ? "That isn't an Instagram handle." : "That isn't a phone number."
+            error = kind == .instagram ? "That isn't an Instagram handle. Use letters, numbers, dots or underscores." : "That isn't a phone number. Enter 7 to 15 digits, with + for a country code."
         case .unavailable: error = "Couldn't save it. Try again."
         }
     }
@@ -257,7 +257,7 @@ private struct SelfieStep: View {
     private var off: some View {
         Page(centred: true) {
             progress
-            Heading("Camera is off")
+            Heading(state == .denied ? "Camera is off" : "Camera isn't available")
             Muted(state == .denied
                   ? "Allow camera access in Settings to add a selfie. Your IOI is saved either way."
                   : "The front camera isn't available. Your IOI is saved either way.")

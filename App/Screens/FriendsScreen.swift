@@ -26,7 +26,7 @@ struct FriendsScreen: View {
         Page(centred: failed || (feed.isEmpty && model.friends.isEmpty)) {
             if failed {
                 Heading("Couldn't load your friends", font: .title)
-                Muted("Check your connection. Your own logs are safe on this phone.")
+                Muted("Check your connection. Your own logs are safe on this iPhone.")
                 Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
             } else {
                 requestsButton
@@ -205,6 +205,7 @@ struct SafetySheet: View {
                 Muted("They aren't told if you report or block them.", font: .footnote)
                 ErrorText(text: error)
                 if reporting {
+                    Muted("Why are you reporting?")
                     ForEach(ReportReason.allCases, id: \.self) { reason in
                         button(reason.title) { try await model.report(person.user.id, entries: person.entries, reason: reason) }
                     }

@@ -72,7 +72,7 @@ struct TodayScreen: View {
             Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
         }
         if model.sync.offline {
-            Notice(title: "You're offline", detail: "Logs are saved on this phone and upload when you're back.")
+            Notice(title: "You're offline", detail: "Entries are saved on this iPhone and upload when you're back online.")
         }
     }
 
@@ -97,7 +97,7 @@ struct TodayScreen: View {
             if let step = model.step(entry) {
                 Button("Finish") { open(.followUp(entry.id, step)) }
                     .buttonStyle(.app(.secondary, compact: true))
-                    .accessibilityLabel("Finish \(entry.mark.clock)")
+                    .accessibilityLabel("Finish entry from \(entry.mark.clock)")
             }
         }
     }
@@ -106,11 +106,11 @@ struct TodayScreen: View {
         var parts: [String] = []
         if model.day(of: entry) != model.today { parts.append(dayName(model.day(of: entry), today: model.today)) }
         if model.sync.refused.contains(entry.id) {
-            parts.append("Not shared: the server refused it")
+            parts.append("Couldn't upload. It stays on this iPhone")
         } else if model.sync.offline && model.sync.waiting.contains(entry.id) {
             parts.append("Waiting to upload")
         } else if let contact = model.contact(entry.id) {
-            parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this phone")
+            parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this iPhone")
         } else if entry.approached == .no {
             parts.append("Didn't approach")
         } else if entry.approached == .unanswered {

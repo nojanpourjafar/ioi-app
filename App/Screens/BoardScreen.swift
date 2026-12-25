@@ -16,7 +16,7 @@ struct BoardScreen: View {
             if !alone, let leader = rows.first, leader.points > 0 {
                 Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare).padding(.top, 16)
                     .accessibilityHidden(true)
-                Heading(leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
+                Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
             }
             VStack(spacing: 0) {
                 ForEach(rows, id: \.user.id.raw) { row($0) }

@@ -49,7 +49,7 @@ struct Onboarding: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Muted("Tap your watch when you catch an IOI. Tonight, watch the day replay.")
+            Muted("An IOI is a sign of interest, like a glance or a smile. Log one on your watch or iPhone, then replay your day tonight.")
                 .padding(.vertical, 12)
             DayLine(marks: [(10, false), (13, true), (18, false), (21, true)].map {
                 DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
@@ -141,7 +141,7 @@ private struct BirthDateStep: View {
         if model.checkBirthDate(text) {
             next(text)
         } else if !model.isUnderAge {
-            error = "Check the date."
+            error = "That date is in the future. Check the year."
         }
     }
 }
@@ -226,7 +226,7 @@ private struct EmailStep: View {
                         try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces))
                         next()
                     } catch {
-                        self.error = "Couldn't send a code. Check the address and your connection."
+                        self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
                     }
                     busy = false
                 }
@@ -273,7 +273,7 @@ private struct CodeStep: View {
                         try await model.sendCode(email: email)
                         error = nil
                     } catch {
-                        self.error = "Couldn't send a code. Try again."
+                        self.error = "Couldn't send a code. Wait a minute, then try again."
                     }
                 }
             }
