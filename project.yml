@@ -33,6 +33,8 @@ packages:
     path: Packages/IOIBackend
   SpikeDetector:
     path: Packages/SpikeDetector
+  WalkBy:
+    path: Packages/WalkBy
 
 targets:
   IOIApp:
@@ -58,6 +60,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: $(BUNDLE_ID)
             CFBundleURLSchemes: [ioi]
+        NSBluetoothAlwaysUsageDescription: Checks with iPhones near you whether you both pressed, only while walk-by is open.
         NSCameraUsageDescription: Takes a selfie for your own recap. It stays on this iPhone.
         NSPhotoLibraryAddUsageDescription: Saves your recap video or picture to your photos.
         UIAppFonts:
@@ -80,6 +83,7 @@ targets:
         product: IOIBackend
       - package: IOIBackend
         product: IOISupabase
+      - package: WalkBy
 
   IOIWatch:
     type: application

@@ -14,7 +14,7 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Other User Content | entry time, time zone, time logged, approached yes/no, posted flag; invites, friend requests, friends, blocks, reactions, reports, wrong-code times |
 | Other Data Types | birth date |
 
-**Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, location, health or heart rate, address book, photo library, diagnostics.
+**Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, location, health or heart rate, address book, photo library, diagnostics. Walk-by sends display names from phone to phone over Bluetooth; we never receive them, or who matched.
 
 Checked 2026-12-25 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
 
@@ -36,7 +36,7 @@ Answer the App Store Connect questionnaire like this, and check each answer agai
 | Advertising | No |
 | Unrestricted web access | No |
 | Shared location | No |
-| Dating and relationships | No |
+| Dating and relationships | Decide before submitting: walk-by (18+) tells two people they both pressed |
 | Contests | Frequent (the leaderboard is always there). A judgement call |
 | Mature or suggestive themes | Infrequent |
 | Health or wellness topics | No (it logs, it gives no advice) |
@@ -45,4 +45,4 @@ Answer the App Store Connect questionnaire like this, and check each answer agai
 Then override to **16+**. The terms require 14+; Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/). Checked 2026-12-25: social media or frequent contests calculate to 13+, so the override is still needed.
 
 ## Export compliance
-The app uses only the standard encryption built into iOS (HTTPS).
+The app uses only the standard encryption built into iOS (HTTPS, and CryptoKit for walk-by).

@@ -29,7 +29,8 @@ WHO SEES WHAT
 - Contacts you save and selfies you take are never uploaded.
 - Accepted friends see your name, your score and your counts for each day, including which days you approached. By checking often, they can work out roughly when you logged.
 - They see the exact times only for days you post.
-- No public profiles, no matching, no messages.
+- No public profiles, no messages.
+- Walk-by (18+): someone nearby sees your name only if you both pressed.
 - No ads, no tracking.
 - You can delete your entries and your account inside the app.
 

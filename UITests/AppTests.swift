@@ -441,6 +441,31 @@ final class AppTests: XCTestCase {
         shot("today-full-end")
     }
 
+    // The practice person stands in for the second iPhone.
+    func testWalkBy() {
+        launch("fresh")
+        tap("Open walk-by")
+        see(app.buttons["adult"])
+        XCTAssertFalse(app.buttons["Switch on"].exists, "walk-by stays shut until they say they are 18")
+        XCTAssertFalse(app.buttons["Continue"].isEnabled, "the box must start unticked")
+        shot("walkby-age")
+        tap("adult")
+        tap("Continue")
+        tap("practice")
+        tap("Switch on")
+        see(app.buttons["I like them"])
+        shot("walkby-on")
+        tap("I like them")
+        see(text("You both pressed"))
+        see(text("Practice person"))
+        shot("walkby-match")
+        tap("Done")
+        see(app.buttons["Switch off"])
+        tap("Close")
+        // The practice person is not an IOI.
+        see(text("Nothing yet. Noticing counts when it happens."))
+    }
+
     // MARK: - When things go wrong
 
     func testOffline() {

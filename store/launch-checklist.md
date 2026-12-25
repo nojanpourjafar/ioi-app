@@ -19,6 +19,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 - [ ] Say in the report sheet that reporting a person also blocks them.
 - [ ] Show a note when the app erased its copy before the server confirmed an account deletion (the privacy policy says to sign in again or write to us).
 - [ ] Set up the email alert for new reports: "Set up the alert" in `supabase/README.md`. The terms promise a look within 24 hours.
+- [ ] Walk-by, or take its button off Today: try it between two real iPhones. Its age check is a tick box, not the birth date (lawyer). A match can be blocked but not reported. Check whether other Bluetooth apps can read the iPhone's name while it is on. Choose the dating answer in `privacy-labels.md`.
 
 ## Only you can do
 

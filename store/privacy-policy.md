@@ -27,6 +27,9 @@ Signing out does not erase what is on your iPhone.
 ## Logging without opening the app
 You can log with Siri, Shortcuts or the Action button, even while your iPhone is locked. So can anyone holding it. The app answers without saying any names or counts. Apple handles what you say to Siri under its own privacy policy.
 
+## Walk-by
+Walk-by is optional and for people who confirm they are 18 or older. While its screen is open and switched on, your iPhone uses Bluetooth to check with iPhones nearby that have it on too whether you both pressed. Until you both have, the app tells neither of you anything about the other, though Bluetooth devices nearby can tell that walk-by is on. Then each sends the other its display name, encrypted, straight from phone to phone. We never receive it, or who you met. The name you receive stays on your iPhone, is left out of backups, is hidden after 24 hours and is erased the next time you open walk-by. A match also logs an ordinary IOI, which says nothing about the other person. A changed copy of the app on the other iPhone could find out that you pressed without a match showing, and could get your display name.
+
 ## Who sees what
 - Accepted friends see your name, counts and score, including entries you have not posted. Counts are by day, so friends can tell which days have entries and approaches. This includes days from before you became friends.
 - A friend who checks your counts often can work out roughly when you logged or approached, even if you never post.
@@ -34,6 +37,7 @@ You can log with Siri, Shortcuts or the Action button, even while your iPhone is
 - The friend you react to sees your reaction. Friends you both have can receive it too.
 - Someone you send a friend request to, by using their invite code, sees your name.
 - We don't tell people that you reported or blocked them, though they may notice you are gone.
+- With walk-by, someone nearby sees your display name only if you both pressed.
 - Nobody sees your birth date or email in the app.
 
 ## Why we use it

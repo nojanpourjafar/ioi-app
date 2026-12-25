@@ -15,9 +15,9 @@ Effective [DATE]. These are an agreement between you and [COMPANY NAME]. By crea
 There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts.
 
 ## Terms
-- You must be 14 or older. If you are under 18, a parent or guardian should agree to these terms with you.
+- You must be 14 or older, and 18 or older to use walk-by. If you are under 18, a parent or guardian should agree to these terms with you.
 - One account per person, with your true birth date.
-- You are responsible for what you do offline. The app does not tell you anyone is interested in you, and does not encourage approaching anyone who has not welcomed it.
+- You are responsible for what you do offline. Apart from a walk-by match, which only means that you and someone nearby both pressed, the app does not tell you anyone is interested in you. It does not encourage approaching anyone who has not welcomed it.
 - You can stop and delete your account at any time.
 - The app is provided as it is, to the extent the law allows. [LIABILITY AND GOVERNING LAW: lawyer to write]
 - Apple is not a party to these terms. Apple's standard licence also applies to the app.

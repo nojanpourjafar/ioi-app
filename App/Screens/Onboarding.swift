@@ -391,7 +391,7 @@ private struct NameStep: View {
                 .accessibilityIdentifier("nameField")
                 .onTapGesture { typing = true }
                 .padding(.top, 12)
-            Muted("Shown to accepted friends only.", font: .footnote)
+            Muted("Shown to accepted friends, and to a walk-by match.", font: .footnote)
             ErrorText(text: error)
         } footer: {
             finishButton

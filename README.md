@@ -14,6 +14,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 
 - **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
 - **Own up to it.** Did you say hi? Did you get their number? A no is fine, most of them are.
+- **Walk past each other.** Both open walk-by and press "I like them". Only if you both did do both iPhones show it, and it goes on your day. 18 and over.
 - **Watch your day.** A short recap you can post to friends or save as a video.
 - **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
 
@@ -23,7 +24,7 @@ Getting turned down is worth the same points as getting a number. That's kind of
 
 - **Upload their number.** Contacts and selfies stay on your phone. A script checks our code for this, because we don't trust ourselves either.
 - **Show your friends everything.** They see your name, your score and how many you had each day. They only see the times if you post that day.
-- **Mix teens and adults.** It's 14 and up, and the two groups can't add each other. That goes by the birth date you enter, so don't lie about it.
+- **Mix teens and adults.** It's 14 and up, and the two groups can't add each other. That goes by the birth date you enter, so don't lie about it. Walk-by is for adults and takes your word for it.
 
 ## Run it
 
@@ -49,6 +50,7 @@ Want it on your real phone and watch? [Here's how with Xcode](docs/device-testin
 ```sh
 xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,name=iPhone 17"
 swift test --package-path Packages/IOICore
+swift test --package-path Packages/WalkBy
 bash scripts/check-privacy.sh
 ```
 
@@ -63,6 +65,7 @@ The first one taps through the app like a person would. It takes a while, go get
 | `Packages/IOICore` | Points, days and streaks |
 | `Packages/IOIBackend` | The fake server, and the real one for later |
 | `Packages/SpikeDetector` | Notices when your heart jumps |
+| `Packages/WalkBy` | The walk-by check between two iPhones |
 | `supabase` | The database and who's allowed to see what |
 | `design` | Mockups and the icon |
 
@@ -70,6 +73,7 @@ The first one taps through the app like a person would. It takes a while, go get
 
 - **There's no server.** Sign up works, but only on fake data. [Here's how to hook up a real one](supabase/README.md).
 - **It's never been on a real wrist.** Simulators only so far.
+- **Walk-by has never run between two real phones.** A press isn't aimed: if someone else near you presses too, you could match them. A changed app could find out who near it pressed, without them knowing, and learn their name. With one phone, tick Practice person.
 - **The heart rate thing is a guess.** If your heart rate goes up while you're still and stays up for about a minute, a test build asks if you just caught one. We checked it against public heart recordings, not Apple Watches: it asked a couple of times a day about nothing, and missed most stressful moments. It can't tell a crush from coffee or stairs.
 - **No lawyer has read our policies.** We'll get to it before launch.
 

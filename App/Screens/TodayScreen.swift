@@ -40,6 +40,8 @@ struct TodayScreen: View {
             }
         } footer: {
             if !pinned { addEarlier }
+            Button("Open walk-by") { open(.walkBy) }
+                .buttonStyle(.app(.quiet))
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {

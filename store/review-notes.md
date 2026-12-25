@@ -4,11 +4,13 @@ Do not paste this until every line is true in the build you submit (see launch-c
 
 ---
 
-The app, IOI, is a self-reflection log for social confidence, named after what it logs. Users record that they noticed interest (an "indicator of interest", or IOI) and whether they went over to say hello. It is not a dating app: there is no matching, no discovery, no messaging and no profile of the other person.
+The app, IOI, is a self-reflection log for social confidence, named after what it logs. Users record that they noticed interest (an "indicator of interest", or IOI) and whether they went over to say hello. It is not a dating app: there is no messaging, no browsing and no profile of the other person. The one thing that matches two people is walk-by, below.
 
-Privacy of third parties: nothing about the other person is uploaded (no name, photo, description or location). A contact the user chooses to save for themselves stays on the iPhone, as do selfies, which show only the user.
+Walk-by (Today > Open walk-by): for users who confirm they are 18 or older. Two people near each other, both with the walk-by screen open and switched on, can each press "I like them". Only if both pressed within 20 seconds do both iPhones show the other's display name. The phones talk over Bluetooth and nothing about who matched reaches our server; a match adds an ordinary entry to each user's own log. A match can be blocked; it has no report button. To try it on one device: tick "I am 18 or older", Continue, tick "Practice person", Switch on, then press "I like them".
 
-Ages: 14+. The first screens ask for date of birth; under 14 cannot continue. Users aged 14-17 and 18+ cannot connect with each other. This is enforced by the server.
+Privacy of third parties: nothing about the other person is uploaded (no name, photo, description or location). A contact the user chooses to save for themselves stays on the iPhone, as do selfies, which show only the user. So does a walk-by match's display name, shown for 24 hours.
+
+Ages: 14+. The first screens ask for date of birth; under 14 cannot continue. Users aged 14-17 and 18+ cannot connect with each other. This is enforced by the server. Walk-by does not go through the server: it relies on the user confirming they are 18 or older.
 
 Social features: friends join only by invite code (or an ioi:// link carrying one) and must be accepted. Friends see name and counts by day, and a leaderboard compares them; entry times only for days the user posts. Reactions are four fixed emoji. There is no free text apart from the display name, which is filtered. Every friend, friend request and posted recap has report and block ("•••"). Reporting a person also blocks them; reporting a recap hides it. Friends can work out roughly when a user logs by watching the daily count; the consent text and privacy policy say what friends see. An email alerts us to new reports; we read them within 24 hours and remove content or close accounts. Contact details are in the app under You > Contact. Account deletion: You > Delete account.
 
