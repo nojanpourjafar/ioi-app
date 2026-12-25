@@ -4,7 +4,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-printf '#!/bin/sh\ncat "$FAKE_LOG"\nexit "$FAKE_STATUS"\n' > "$tmp/xcodebuild"
+# The workflow sets these for the real xcodebuild; the cases below set their own.
+unset CI_ARCHS CI_PACKAGES
+printf '#!/bin/sh\necho "$*" > "$(dirname "$0")/args"\ncat "$FAKE_LOG"\nexit "$FAKE_STATUS"\n' > "$tmp/xcodebuild"
 chmod +x "$tmp/xcodebuild"
 
 run() { # status, log text
@@ -31,4 +33,8 @@ has "something else went wrong"
 
 run 0 "error: printed by a passing run"
 [ ! -s "$tmp/summary" ] || { echo "a passing run wrote a summary"; exit 1; }
+CI_ARCHS=arm64 run 0 ""
+grep -qx 'test ARCHS=arm64' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
+CI_ARCHS= run 0 ""
+grep -qx test "$tmp/args" || { echo "added settings without CI_ARCHS"; exit 1; }
 echo ok

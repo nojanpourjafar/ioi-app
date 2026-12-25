@@ -2,7 +2,8 @@
 # Runs xcodebuild. If it fails, the errors and failed tests go in the job summary.
 set -uo pipefail
 log=$(mktemp)
-xcodebuild "$@" 2>&1 | tee "$log"
+# CI_ARCHS=arm64 for simulator builds on Apple-silicon runners; never set it for a device archive.
+xcodebuild "$@" ${CI_ARCHS:+"ARCHS=$CI_ARCHS"} 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
   found=$(grep -E "(^|[ :])(error|fatal error): |Test Case '.*' failed \(|exceeded execution time allowance|Restarting after unexpected exit" "$log" |
