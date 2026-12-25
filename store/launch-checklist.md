@@ -13,7 +13,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer. Nothing her
 
 ## Still to build before submission
 
-- [ ] Retake every file in `store/screenshots/captures/` from the build you submit, then run `make.mjs`. `store-approach.png` is smaller than the rest (786x1704) and the board's footnote has since changed.
+- [ ] Retake every file in `store/screenshots/captures/` from the build you submit, then run `make.mjs`. `store-approach.png` is smaller than the rest (786x1704), and the board's heading and footnote have since changed. `docs/images/` and `store/site/img/` show the old heading too.
 - [ ] Declared Age Range entitlement in `project.yml`. Without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range". Needed before release: Texas and, from 1 January 2027, California accounts share age through it.
 - [x] Ask for the age range again at launch and at sign-in, where `isEligibleForAgeFeatures` says it is required. Still to do for Texas: parental consent, significant changes and revoked consent. See "Age laws" below.
 - [ ] Demo world out of the store build (2.1(a), 2.5.19). In place: a build with a server compiles out `App/Screens/Demo.swift`, CI looks for demo people in one, and a TestFlight run ticked **For the App Store** stops without a real server address and publishable key. Left: the fake server's code in `Packages/IOIBackend` may still be compiled in, unreachable.
@@ -51,17 +51,16 @@ For a lawyer (from news and law firm summaries, or not read):
 - [ ] 3. Join the Apple Developer Program ($99 a year), accept the agreements, declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
 - [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
 - [ ] 5. Set up a support email.
-- [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`.
-- [ ] 7. Lawyer: privacy policy, terms (including the liability and governing law gap), teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
+- [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`. A store build stops while `Legal.swift` has any.
+- [ ] 7. Lawyer: privacy policy, terms, teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
 - [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect.
 - [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
 - [ ] 9. Create the Supabase project and an email (SMTP) provider. Apply the migrations and the `delete-account` function. Paste the code email template. Confirm the `purge-old-reports` job runs.
 - [ ] 10. Set `SERVER_URL` and `SERVER_KEY`, and make the build you submit with **For the App Store** ticked (`docs/testflight.md`).
 - [ ] 11. Test on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in.
-- [ ] 12. Retake the captures from that build into `store/screenshots/captures/` and rebuild the images.
-- [ ] 13. In App Store Connect: paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in, upload the images, set price and US storefront, submit.
-- [ ] 14. Every day after launch: read reports and act within 24 hours.
-- [ ] 15. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+- [ ] 12. In App Store Connect: paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in, upload the images, set price and US storefront, submit.
+- [ ] 13. Every day after launch: read reports and act within 24 hours.
+- [ ] 14. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
 
 ## Later: invite links that open the app directly
 
@@ -89,6 +88,6 @@ The app already reads `https://…/invite.html#CODE` when iOS hands it one. This
 | [DATE] | date the policy and terms take effect | you, at publishing | Legal.swift, privacy, terms, site |
 | [YEAR] | copyright year | you | listing |
 | [PRIVACY URL], [SUPPORT URL] | published page addresses | you, step 8 | listing |
-| [REVIEW EMAIL], [REVIEW CODE] | review sign-in | a developer builds it, you create the account | review notes |
+| [REVIEW EMAIL], [REVIEW CODE] | review sign-in | you, "App Review account" in `supabase/README.md` | review notes |
 
 The policy says backups expire within 30 days. Check that against the Supabase plan you choose, and that the plan makes backups at all.
