@@ -131,6 +131,8 @@ private struct MainTabs: View {
                 }
             }
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
         }
     }
 }

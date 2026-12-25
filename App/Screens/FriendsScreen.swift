@@ -156,7 +156,7 @@ struct FriendsScreen: View {
         .padding(.vertical, 8)
         // So a reaction button is heard as belonging to this person's recap.
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(recap.owner.name)'s recap")
+        .accessibilityLabel("\(recap.owner.name)'s recap, \(dayName(recap.day, today: model.today))")
     }
 
     private func reactions(_ recap: FriendRecap) -> some View {

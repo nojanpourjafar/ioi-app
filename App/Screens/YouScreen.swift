@@ -186,7 +186,8 @@ private struct ContactsScreen: View {
                         }
                         .buttonStyle(.app(.secondary, compact: true))
                         .accessibilityLabel(
-                            "\(shown.contains(item.entry.id) ? "Hide" : "Show") contact saved \(item.entry.mark.clock)")
+                            "\(shown.contains(item.entry.id) ? "Hide" : "Show") contact saved \(item.entry.mark.clock), "
+                                + dayName(model.day(of: item.entry), today: model.today))
                     }
                 }
             }

@@ -49,6 +49,8 @@ struct RecapPlayer: View {
                     .onTapGesture { skip() }
                     .accessibilityElement()
                     .accessibilityLabel(script.summary)
+                    // Voice Control needs something shorter than the summary.
+                    .accessibilityInputLabels(finished ? [script.summary] : ["Skip", script.summary])
                     .accessibilityValue("\(script.name), \(script.date)")
                     // The end card has nothing left to skip, so it is not offered as a button.
                     .accessibilityAddTraits(finished ? [] : .isButton)

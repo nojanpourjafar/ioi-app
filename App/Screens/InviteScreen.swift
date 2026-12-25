@@ -194,6 +194,9 @@ struct RequestsScreen: View {
                     .disabled(busy.contains(request.id))
                     Rectangle().fill(Color.divider).frame(height: 1)
                 }
+                // So Accept and Decline are heard as belonging to this person.
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("\(request.name)'s request")
             }
         } footer: {
             Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
