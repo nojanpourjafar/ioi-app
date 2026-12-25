@@ -358,9 +358,10 @@ private struct CodeStep: View {
                 }
             }
             .buttonStyle(.app(.quiet))
-            Button("Change email", action: changeEmail).buttonStyle(.app(.quiet))
+            // Not while a code is checked: the answer would sign in the address they just left.
+            Button("Change email", action: changeEmail).buttonStyle(.app(.quiet)).disabled(busy)
             if !creating {
-                Button("Set up a new account", action: setUp).buttonStyle(.app(.quiet))
+                Button("Set up a new account", action: setUp).buttonStyle(.app(.quiet)).disabled(busy)
             }
         }
     }
@@ -370,7 +371,12 @@ private struct CodeStep: View {
         let sent = code
         Task {
             do {
-                try await model.verify(email: email, code: sent)
+                if model.account == .loading {
+                    // The code was accepted and works only once. What is missing is the profile.
+                    await model.refresh()
+                } else {
+                    try await model.verify(email: email, code: sent)
+                }
                 // With a profile the app has already moved on.
                 if model.account == .needsProfile { next() }
                 if model.account == .loading { error = "Couldn't load your account. Check your connection, then tap Verify." }
@@ -383,6 +389,8 @@ private struct CodeStep: View {
                 self.error = "Couldn't connect. Check your connection, then tap Verify."
             }
             busy = false
+            // Corrected while the first one was being checked.
+            if model.account == .signedOut && code != sent && code.filter(\.isNumber).count == 6 { verify() }
         }
     }
 }
