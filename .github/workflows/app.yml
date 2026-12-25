@@ -18,7 +18,8 @@ permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Two people push to main: one push must not stop the other's tests.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   XCODEGEN_VERSION: 2.49.1
