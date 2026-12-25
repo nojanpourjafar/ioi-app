@@ -209,7 +209,7 @@ private struct DoneStep: View {
                     axis: true, label: dayName(day, today: model.today), highlight: entry.mark.time)
                 .padding(.vertical, 24)
             Heading("On your line", font: .title)
-            Muted(entry.approached == .yes ? "1 IOI, 1 approach." : "1 IOI.")
+            Muted(entry.approached == .yes ? "This one: 1 IOI, 1 approach." : "This one: 1 IOI.")
             if model.sync.saveFailed {
                 Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
             }
@@ -381,15 +381,15 @@ private struct SelfieStep: View {
             Heading(state == .denied ? "Camera is off" : "Camera isn't available")
             Muted(state == .denied
                   ? "Allow camera access in Settings to add a selfie. Your entry is saved either way."
-                  : "The front camera isn't available. Your entry is saved either way.")
+                  : "Your entry is saved either way.")
         } footer: {
+            Button("Finish without one", action: next).buttonStyle(.app())
             if state == .denied {
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 .buttonStyle(.app(.secondary))
             }
-            Button("Finish without one", action: next).buttonStyle(.app())
         }
     }
 }

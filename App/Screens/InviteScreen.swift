@@ -17,6 +17,8 @@ struct InviteScreen: View {
     @State var error: String?
     @State var sent = false
     @State var busy = false
+    /// No code was made for a reason another try can fix.
+    @State var retry = false
     @FocusState var typing: Bool
 
     var body: some View {
@@ -51,6 +53,9 @@ struct InviteScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
             }
             ErrorText(text: error)
+            if retry {
+                Button("Try again") { Task { await makeCode() } }.buttonStyle(.app(.secondary))
+            }
         } footer: {
             if let code {
                 ShareLink(item: inviteMessage(code: code, app: appName, page: invitePage)) {
@@ -61,14 +66,18 @@ struct InviteScreen: View {
             Button("Enter a friend's code") { entering = true }.buttonStyle(.app(.secondary))
             Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
         }
-        .task {
-            guard code == nil else { return }
-            do { code = try await model.createInvite() } catch BackendError.rejected {
-                // The server allows 20 unused codes, and every visit to this screen makes one.
-                error = "You have too many unused codes. Send one you already shared, or try again in a few days."
-            } catch {
-                self.error = "Couldn't make a code. Check your connection, close this and try again."
-            }
+        .task { if code == nil { await makeCode() } }
+    }
+
+    private func makeCode() async {
+        retry = false
+        error = nil
+        do { code = try await model.createInvite() } catch BackendError.rejected {
+            // The server allows 20 unused codes, and every visit to this screen makes one.
+            error = "You have too many unused codes. Send one you already shared, or try again in a few days."
+        } catch {
+            self.error = "Couldn't make a code. Check your connection and try again."
+            retry = true
         }
     }
 

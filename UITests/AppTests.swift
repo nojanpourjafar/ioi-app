@@ -99,6 +99,16 @@ final class AppTests: XCTestCase {
         add(attachment)
     }
 
+    /// Waits until a screen that is sliding in has stopped, so a picture isn't taken halfway.
+    private func settle(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        see(element, file: file, line: line)
+        var last = CGRect.null
+        for _ in 0..<10 where element.frame != last {
+            last = element.frame
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
     private func choose(_ menu: String, _ option: String) {
         tap(menu)
         let item = app.buttons[option].firstMatch
@@ -582,8 +592,9 @@ final class AppTests: XCTestCase {
         XCTAssertFalse(app.buttons["Fire"].firstMatch.isSelected, "a refused reaction must not look sent")
         shot("offline-reaction")
         tap("Invite")
-        see(text("Couldn't make a code. Check your connection, close this and try again."))
+        see(text("Couldn't make a code. Check your connection and try again."))
         XCTAssertFalse(app.staticTexts["inviteCode"].exists)
+        see(app.buttons["Try again"])
         shot("offline-invite")
         tap("Enter a friend's code")
         type("ABCDEFGHJK", into: "codeField")
@@ -610,6 +621,7 @@ final class AppTests: XCTestCase {
         see(text("Couldn't load your friends"))
         tap("Board")
         see(text("You're offline."))
+        see(app.buttons["Try again"])
         shot("board-never-loaded")
         tap("You")
         see(text("Only on your devices"))
@@ -645,7 +657,7 @@ final class AppTests: XCTestCase {
         tap("Log an IOI")
         tap("Not this time")
         see(text("Camera isn't available"))
-        see(text("The front camera isn't available. Your entry is saved either way."))
+        see(text("Your entry is saved either way."))
         XCTAssertFalse(app.buttons["Open Settings"].exists)
         shot("camera-unavailable")
         tap("Finish without one")
@@ -744,11 +756,14 @@ final class AppTests: XCTestCase {
         see(app.buttons["Log an IOI"])
         shot("large-today")
         tap("Log an IOI")
+        settle(text("IOI logged, just now"))
         shot("large-logged")
         tap("Yes, I did")
+        settle(text("Did you get their contact?"))
         shot("large-contact-question")
         tap("No")
         tap("Skip")
+        settle(text("On your line"))
         shot("large-done")
         tap("Done")
         tap("Play your day")
