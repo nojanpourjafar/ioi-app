@@ -99,6 +99,13 @@ struct Checks {
 
         disk = WatchState()
         log = make()
+        guard case .saved(let gone) = add(&log, "g", t) else { return check(false, "log saves") }
+        log.delivered(gone)
+        log.receive(PhoneStatus(count: 0, lastLoggedAt: 0, day: day))
+        check(log.count(day: day) == 0, "deleted on the phone is not counted")
+
+        disk = WatchState()
+        log = make()
         log.receive(PhoneStatus(count: 9, lastLoggedAt: t - 100, day: day))
         _ = add(&log, "j", t)
         check(add(&log, "k", t + 60) == .dayFull, "11th of the day refused")

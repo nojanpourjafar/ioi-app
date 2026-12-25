@@ -47,7 +47,10 @@ struct WatchLog {
         let today = state.recent.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
         guard let phone = state.phone, phone.day == day else { return today.filter { !$0.deleted }.count }
         // Add what the phone hasn't counted yet, take away undos it hasn't heard of.
-        let unseen = today.filter { !$0.deleted && $0.occurredAt > phone.lastLoggedAt }.count
+        // A delivered entry the phone doesn't count was deleted or refused there.
+        let unseen = today.filter { entry in
+            !entry.deleted && entry.occurredAt > phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
+        }.count
         let undoing = today.filter { entry in
             entry.deleted && entry.occurredAt <= phone.lastLoggedAt && state.pending.contains { $0.id == entry.id }
         }.count
