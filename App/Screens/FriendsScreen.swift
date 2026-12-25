@@ -206,8 +206,16 @@ struct FriendsScreen: View {
     }
 
     /// The way to the week's card. Only a card both have done changes what it says.
-    private func cardRow(_ friend: Profile) -> some View {
-        let done = model.card(with: friend.id)?.both == true
+    /// With no card, say with someone reported, the row is the name alone.
+    @ViewBuilder private func cardRow(_ friend: Profile) -> some View {
+        if let card = model.card(with: friend.id) {
+            cardButton(friend, done: card.both)
+        } else {
+            TwoLines(title: friend.name).frame(minHeight: 44)
+        }
+    }
+
+    private func cardButton(_ friend: Profile, done: Bool) -> some View {
         let detail = done ? "You both did this week's card" : "This week's card"
         return Button { sharing = Person(user: friend) } label: {
             HStack(spacing: 12) {

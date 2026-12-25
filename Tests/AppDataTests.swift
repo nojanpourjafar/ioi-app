@@ -1065,6 +1065,19 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.backend.sent.contains("block bob"))
     }
 
+    func testNoCardIsOfferedWithSomeoneReported() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = UserID(raw: "bob")
+        XCTAssertNotNil(model.card(with: bob))
+        try await model.report(bob, entries: [IOIID(raw: "b1")], reason: .spam)
+        XCTAssertNil(model.card(with: bob))
+        XCTAssertNotNil(model.card(with: UserID(raw: "carol")))
+        let again = await phone.launch()
+        XCTAssertNil(again.card(with: bob))
+    }
+
     private func guessedAndRated(_ model: AppModel, _ expected: Int, _ was: Int) -> IOIID {
         let id = logged(model.log())
         XCTAssertTrue(model.guess(id, expected: expected))

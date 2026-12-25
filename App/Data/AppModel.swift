@@ -186,9 +186,9 @@ final class AppModel {
         }.sorted { ($1.day, $0.owner.name) < ($0.day, $1.owner.name) }
     }
 
-    /// This week's card with a friend, and who is known to have done it.
+    /// This week's card with a friend, and who is known to have done it. None with someone reported.
     func card(with friend: UserID) -> WeekCard? {
-        guard let me, !isAgeHeld else { return nil }
+        guard let me, !isAgeHeld, state.reported?.contains(friend) != true else { return nil }
         let week = weekStart(ofDay: today)
         let ticks = (state.social.ticks ?? []).filter { $0.friend == friend && $0.week == week }
         let mine = ticks.contains { $0.from == me }
@@ -887,14 +887,21 @@ final class AppModel {
             // Blocked first: a refused report must not leave them connected.
             try await backend.block(user)
             hide(user)
+            noteReported(user)
             try await backend.report(user, entry: nil, reason: reason)
         }
         for entry in entries {
             try await backend.report(user, entry: entry, reason: reason)
             changeSocial { $0.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
+            noteReported(user)
             socialVersion += 1
         }
         await refreshSocial()
+    }
+
+    /// A reported recap leaves them a friend, but nothing should ask the two to do something together.
+    private func noteReported(_ user: UserID) {
+        if state.reported?.contains(user) != true { change { $0.reported = ($0.reported ?? []) + [user] } }
     }
 
     func react(owner: UserID, day: Int, with reaction: Reaction?) async throws {

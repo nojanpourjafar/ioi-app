@@ -145,7 +145,9 @@ struct AccountState: Codable {
     var sentInvite: String?
     /// They asked for the evening note.
     var evening: Bool?
+    /// Friends reported from this phone: no card is offered with them.
+    var reported: [UserID]?
 
     /// Not `social`: it is saved on its own.
-    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, adult, sentInvite, evening }
+    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile, adult, sentInvite, evening, reported }
 }
