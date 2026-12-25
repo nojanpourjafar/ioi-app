@@ -32,6 +32,8 @@ plant "HealthKit in the #else branch" "HealthKit code" Watch/A.swift '#if HEART_
 plant "HealthKit under a negated flag" "HealthKit code" Watch/A.swift '#if !HEART_CATCH\nimport HealthKit\n#endif'
 plant "HealthKit entitlement" "HealthKit key" App/A.entitlements '<key>com.apple.developer.healthkit</key>'
 plant "HEART_CATCH for every build" "HEART_CATCH enabled" project.yml 'settings:\n  base:\n    SWIFT_ACTIVE_COMPILATION_CONDITIONS: HEART_CATCH'
+plant "development plist for every build" "Development files" project.yml '    settings:\n      base:\n        INFOPLIST_FILE: Development/Watch-Info.plist'
+plant "development files as sources" "Development files" project.yml '    sources:\n      - Development/Watch.entitlements'
 
 rm -rf "$tmp/case" && cp -R "$base" "$tmp/case" && rm -rf "$tmp/case/Packages/IOICore"
 if "$root/scripts/check-privacy.sh" "$tmp/case" >/dev/null 2>&1; then echo "NOT CAUGHT: missing IOIWire" >&2; exit 1; fi

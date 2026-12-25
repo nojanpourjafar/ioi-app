@@ -88,6 +88,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).watchkitapp
+      configs:
+        Development:
+          INFOPLIST_FILE: Development/Watch-Info.plist
+          CODE_SIGN_ENTITLEMENTS: Development/Watch.entitlements
     dependencies:
       - package: IOICore
         product: IOIWire

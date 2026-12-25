@@ -60,7 +60,7 @@ fi
 report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Watch Packages)"
 
 # 3. No HealthKit outside the development configuration.
-# shortcut: forbids every HealthKit key or entitlement; scope this to Release once the development build needs them.
+# The development build's own keys and entitlement live in Development/, which nothing else may use.
 report "HealthKit key or entitlement" "$(search '[Hh]ealth[Kk]it|NSHealth' project.yml; find App Watch -type f \( -name '*.plist' -o -name '*.entitlements' \) -exec grep -HniE 'healthkit|NSHealth' {} + || true)"
 report "HealthKit code outside #if HEART_CATCH" "$(find App Watch Packages -type f -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 awk '
   FNR == 1 { depth = 0; open = 0 }
@@ -76,6 +76,11 @@ report "HEART_CATCH enabled outside Development" "$(awk '
   /^    [A-Za-z]+:/ { config = $1 }
   { line = $0; sub(/#.*/, "", line) }
   line ~ /HEART_CATCH/ && !(section == "settings:" && config == "Development:") { print "project.yml:" FNR ":" $0 }
+' project.yml)"
+report "Development files used outside Development" "$(awk '
+  /^ *[A-Za-z]+: *$/ { key = $1 }
+  { line = $0; sub(/#.*/, "", line) }
+  line ~ /Development\// && key != "Development:" { print "project.yml:" FNR ":" $0 }
 ' project.yml)"
 
 [ "$fail" = 0 ] && echo "static privacy checks: ok"
