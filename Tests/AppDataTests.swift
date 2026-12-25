@@ -695,6 +695,35 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(model.contact(id))
     }
 
+    func testAnswersAreReadOnceAndForgotten() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        XCTAssertTrue(model.guess(id, expected: 4))
+        let path = "accounts/alice/awkwardness"
+        XCTAssertEqual(model.awkwardness(id)?.expected, 4)
+        phone.disk.locked = [path]
+        // Still cached, until the phone may have locked.
+        XCTAssertEqual(model.awkwardness(id)?.expected, 4)
+        model.forgetContacts()
+        XCTAssertNil(model.awkwardness(id))
+        phone.disk.locked = []
+        // A change is seen at once.
+        XCTAssertEqual(model.awkwardness(id)?.expected, 4)
+        XCTAssertTrue(model.guess(id, expected: 2))
+        XCTAssertEqual(model.awkwardness(id)?.expected, 2)
+        // Another account and deletion leave nothing cached.
+        try await model.signOut()
+        try await phone.signIn(model, "carol")
+        XCTAssertNil(model.awkwardness(id))
+        try await model.signOut()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.awkwardness(id)?.expected, 2)
+        try await model.deleteAccount()
+        XCTAssertNil(model.awkwardness(id))
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

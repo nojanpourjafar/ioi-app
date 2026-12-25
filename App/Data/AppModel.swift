@@ -27,7 +27,9 @@ final class AppModel {
     @ObservationIgnored private var deletionsAsked = 0
     /// For `contact(_:)` only, which screens call once per row. Writes always read the file.
     @ObservationIgnored private var contacts: ContactBook?
-    /// The answers are read from their file each time; this tells screens it changed.
+    /// For what screens show, once per row. Writes always read the file.
+    @ObservationIgnored private var answers: AwkwardnessBook?
+    /// Tells screens that answers changed.
     private var awkwardnessSaves = 0
     private var uploading: Task<Void, Never>?
     /// Selfie files to remove once the entry that stopped naming them is saved.
@@ -265,8 +267,11 @@ final class AppModel {
         return contacts?.get(id)
     }
 
-    /// Call when the phone may have locked: the file can't be read then, so no copy stays in memory.
-    func forgetContacts() { contacts = nil }
+    /// Call when the phone may have locked: the files can't be read then, so no copy stays in memory.
+    func forgetContacts() {
+        contacts = nil
+        answers = nil
+    }
 
     /// Every contact of this account, in one write.
     func deleteAllContacts() {
@@ -292,7 +297,7 @@ final class AppModel {
 
     func awkwardness(_ id: IOIID) -> Awkwardness? {
         _ = awkwardnessSaves
-        return hidden ? nil : awkwardnessBook()?.get(id)
+        return hidden ? nil : shownAnswers()?.get(id)
     }
 
     /// A guess counts only before the approach is answered for, and on an entry just logged:
@@ -324,7 +329,7 @@ final class AppModel {
     var awkwardnessAverages: (count: Int, expected: Int, was: Int)? {
         _ = awkwardnessSaves
         let approached = entries.filter { $0.approached == .yes }.map(\.id)
-        return hidden ? nil : awkwardnessBook()?.averages(of: approached)
+        return hidden ? nil : shownAnswers()?.averages(of: approached)
     }
 
     /// `jpeg` must already be stripped of metadata. It is never uploaded.
@@ -1191,12 +1196,18 @@ final class AppModel {
         }
     }
 
+    private func shownAnswers() -> AwkwardnessBook? {
+        if answers == nil { answers = awkwardnessBook() }
+        return answers
+    }
+
     @discardableResult
     private func setAwkwardness(_ answer: Awkwardness?, for id: IOIID) -> Bool {
         guard var book = awkwardnessBook() else { return false }
         if book.get(id) == answer { return true }
         book.set(answer, for: id)
         do { try disk.write("\(folder)/awkwardness", Array(book.fileContents.utf8), .sealed) } catch { return false }
+        answers = nil
         awkwardnessSaves += 1
         return true
     }
