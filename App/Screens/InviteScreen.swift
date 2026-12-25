@@ -50,7 +50,7 @@ struct InviteScreen: View {
                 // Little enough that Close is whole on a small phone.
                 .padding(.top, 8)
             } else if error == nil {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
+                ProgressView().tint(.ink).frame(maxWidth: .infinity).padding(.top, 32)
                     .accessibilityLabel("Making your code")
             }
             ErrorText(text: error)

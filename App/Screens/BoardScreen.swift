@@ -34,7 +34,7 @@ struct BoardScreen: View {
             // No rows is not an empty board: they are on their way, or last week's were put away on Monday.
             if rows.isEmpty && !model.sync.offline {
                 if model.socialUpdatedAt == nil {
-                    ProgressView("Loading the board").tint(.ink).frame(maxWidth: .infinity).padding(.top, 16)
+                    ProgressView("Loading the board").tint(.ink).frame(maxWidth: .infinity).padding(.top, 32)
                 } else {
                     Muted("Scores haven't loaded yet. Pull down to refresh.").padding(.top, 16)
                 }

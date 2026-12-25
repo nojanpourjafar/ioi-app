@@ -266,7 +266,8 @@ private struct BlockedScreen: View {
             Heading("Blocked people")
             if model.blocked.isEmpty {
                 if !loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
+                    ProgressView().tint(.ink).frame(maxWidth: .infinity).padding(.top, 32)
+                        .accessibilityLabel("Loading blocked people")
                 } else {
                     Muted(model.sync.offline ? "Couldn't load the list. Check your connection." : "Nobody is blocked.")
                         .padding(.top, 12)
