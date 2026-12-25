@@ -1,13 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IOI</title>
+<!-- Nothing but this folder's own files can load. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="IOI is an iPhone and Apple Watch app for noticing a smile, saying hello and playing your day back. Not on the App Store yet.">
+<title>IOI · A little braver about hello</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to content</a>
 <nav aria-label="Site">
 <ul>
@@ -19,17 +24,83 @@
 </ul>
 </nav>
 <main id="main" tabindex="-1">
-<h1>IOI</h1>
-<h2>A little braver about hello</h2>
-<p>You know when someone smiles at you and you only think of what to say an hour later? This app is for that. Tap your Apple Watch or iPhone (or ask Siri), note later whether you walked over, and play your day back.</p>
-<p>IOI is short for indicator of interest: a glance or a smile. An entry is your own note. It doesn't prove what anyone else was thinking.</p>
-<p>It isn't a dating app: no public profiles, no matching, no messages. For ages 14 and over. A no is a normal answer, so leave it there.</p>
-<ul>
-<li><a href="privacy.html">Privacy policy</a></li>
-<li><a href="terms.html">Terms and community rules</a></li>
-<li><a href="support.html">Support</a></li>
-<li><a href="delete-account.html">Delete your account</a></li>
-</ul>
+
+<div class="hero">
+<div>
+<h1>A little braver about hello</h1>
+<p class="lead">You know when someone looks at you for a second too long? IOI is for that.</p>
+<p>It's an app for iPhone and Apple Watch. IOI is short for indicator of interest: a glance, a smile, whatever you count. Note the ones you caught, say whether you went over, and play your day back.</p>
+<p class="notice"><strong>Not on the App Store yet.</strong> It runs on made-up data for now, so the people and scores you see here aren't real. So far it has only run in simulators.</p>
+</div>
+<video class="phone" width="540" height="1170" poster="img/poster.webp" preload="none" muted loop playsinline controls aria-label="Silent screen recording of the iPhone app: logging an IOI, answering that you went over, the day playing back and the weekly leaderboard">
+<source src="img/preview.mp4" type="video/mp4">
+</video>
+</div>
+
+<!-- The day line from the app, showing the day in the pictures. -->
+<div class="day" aria-hidden="true">
+<svg width="100%" height="32">
+<line x1="0" y1="16" x2="100%" y2="16"/>
+<circle class="ring" cx="24%" cy="16" r="7"/>
+<circle class="ring" cx="28%" cy="16" r="7"/>
+<circle class="went" cx="48%" cy="16" r="8"/>
+<circle class="went" cx="61%" cy="16" r="8"/>
+<circle class="went" cx="72%" cy="16" r="8"/>
+</svg>
+<p><span>04</span><span>16</span><span>04</span></p>
+</div>
+
+<section class="split">
+<div class="shots watches">
+<img class="watch" src="img/watch-log.webp" width="312" height="372" loading="lazy" alt="Apple Watch with one big orange button, Log an IOI">
+<img class="watch" src="img/watch-logged.webp" width="312" height="372" loading="lazy" alt="Apple Watch showing 21:14 logged, with Undo and OK">
+</div>
+<div>
+<h2>Catch one</h2>
+<p>One tap on your wrist and it's saved with the time. No watch on? Log it from your iPhone, or ask Siri.</p>
+<p>An entry is your own note. It doesn't prove what anyone else was thinking. Maybe they were reading the sign behind you.</p>
+</div>
+</section>
+
+<section class="pair">
+<div>
+<h2>Own up to it</h2>
+<p>Did you say hi? A no is fine, most of them are.</p>
+<img class="phone" src="img/approach.webp" width="540" height="1170" loading="lazy" alt="The app asking Did you approach, with the answers Yes I did, Not this time and Skip">
+</div>
+<div>
+<h2>Watch your day</h2>
+<p>A short recap with its own little tune. Post it to friends or save it as a video.</p>
+<img class="phone" src="img/recap-end.webp" width="540" height="1174" loading="lazy" alt="The end of a recap: 2 approaches, 4 IOIs and 10 points on an orange screen">
+</div>
+</section>
+
+<section class="split flip">
+<div>
+<h2>Beat your friends</h2>
+<p>1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.</p>
+<p>Getting turned down is worth the same points as getting a number. That's kind of the point.</p>
+<p>Friends join with a one-time invite code. You can cheer on the days they post.</p>
+</div>
+<div class="shots">
+<img class="phone" src="img/feed.webp" width="540" height="1174" loading="lazy" alt="The Friends screen with two friends' days and four reaction buttons under each">
+<img class="phone" src="img/board.webp" width="540" height="1174" loading="lazy" alt="This week's leaderboard with four people, led by you with 22 points">
+</div>
+</section>
+
+<section class="rules">
+<h2>What we won't do</h2>
+<h3>Upload their number</h3>
+<p>Contacts you save and selfies you take are never uploaded.</p>
+<h3>Show your friends everything</h3>
+<p>They see your name, your score and your counts by day, including days before you connected. They only see the times if you post that day.</p>
+<h3>Mix teens and adults</h3>
+<p>It's for ages 14 and over, and the two age groups can't add each other. That goes by the birth date you enter.</p>
+<h3>Turn into a dating app</h3>
+<p>No public profiles, no matching, no messages, no ads, no tracking.</p>
+<p class="house">A no is a normal answer. Leave it there. Never follow, pressure, record or name anyone.</p>
+</section>
+
 </main>
 <footer>IOI · [COMPANY NAME], [ADDRESS] · [SUPPORT EMAIL]</footer>
 </body>

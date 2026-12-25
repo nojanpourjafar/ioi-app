@@ -1,24 +1,64 @@
 /* Tokens match design/theme.css */
 @font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Light.ttf);font-weight:300;font-display:swap}
 @font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Bold.ttf);font-weight:700;font-display:swap}
-:root{--base:#0D1012;--line:#5E686E;--muted:#ADB8BD;--ink:#ECF1F0;--accent:#FF7A45;color-scheme:dark}
+:root{--base:#0D1012;--surface:#171C1F;--line:#5E686E;--muted:#ADB8BD;--ink:#ECF1F0;--accent:#FF7A45;--rule:#232A2E;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--base);color:var(--ink);font:400 1.0625rem/1.55 -apple-system,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:24px;overflow-wrap:break-word}
+body{background:var(--base);color:var(--ink);font:400 1.0625rem/1.55 -apple-system,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:24px;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-underline-offset:3px}
-a:focus-visible,main:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+a:focus-visible,main:focus-visible,video:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .skip{position:absolute;left:-999rem}
 .skip:focus{position:static;display:inline-block;margin-bottom:12px}
-nav ul{display:flex;flex-wrap:wrap;column-gap:24px;list-style:none;border-bottom:1px solid #232A2E;padding-bottom:12px}
-nav a{display:inline-block;padding:10px 0}
+nav ul{display:flex;flex-wrap:wrap;column-gap:24px;list-style:none;border-bottom:1px solid var(--rule);padding-bottom:12px}
+nav a{display:inline-block;padding:8px 0;min-height:44px;line-height:28px}
 nav a[aria-current]{color:var(--ink)}
-h1,h2{font-family:Display,system-ui,sans-serif;font-weight:700;line-height:1.05}
-h1{font-size:2.75rem;margin:32px 0 16px}
+/* the app icon stands beside Home on every page */
+nav li:first-child a::before{content:"";display:inline-block;width:28px;height:28px;margin-right:8px;vertical-align:top;border-radius:4px;background:url(icon.svg)}
+h1,h2,h3{font-family:Display,system-ui,sans-serif;font-weight:700;line-height:1.05}
+h1{font-size:2.75rem;letter-spacing:-.02em;margin:32px 0 16px}
 h2{font-size:1.75rem;margin:32px 0 8px}
+h3{font-size:1.75rem;margin:24px 0 4px}
 p,ul,ol{margin-bottom:12px}
-main ul,main ol{padding-left:1.4em}
+main ul,main ol{padding-left:24px}
 li{margin-bottom:8px}
 .mute{color:var(--muted)}
-footer{border-top:1px solid #232A2E;margin-top:48px;padding-top:16px;color:var(--muted);font-size:.875rem}
-.button{display:inline-block;background:var(--ink);color:var(--base);border-radius:12px;padding:15px 24px;font-weight:700;text-decoration:none;margin-bottom:12px}
-.code{font:700 3rem/1.1 Display,system-ui,sans-serif;letter-spacing:.08em;user-select:all;-webkit-user-select:all}
+footer{border-top:1px solid var(--rule);margin-top:48px;padding-top:16px;color:var(--muted);font-size:.8125rem}
+.button{display:inline-block;background:var(--ink);color:var(--base);border-radius:12px;padding:16px 24px;font-weight:700;text-decoration:none;margin-bottom:12px}
+.code{font:700 2.75rem/1.1 Display,system-ui,sans-serif;letter-spacing:.08em;background:var(--surface);border-radius:12px;padding:16px;user-select:all;-webkit-user-select:all}
 a[href=""],.button:not([href=""])+.soon{display:none}
+
+/* front page */
+.home{max-width:66rem}
+.home img,.home video{display:block;max-width:100%;height:auto}
+.phone{border:1px solid var(--line);border-radius:12% / 5.5%;background:var(--base)}
+.watch{border:1px solid var(--line);border-radius:22% / 18%;background:#000}
+.hero{display:grid;gap:48px;align-items:center;padding:48px 0 64px}
+.hero h1{font-size:clamp(3.5rem,12vw,6rem);line-height:1;margin:0 0 24px;max-width:8em;text-wrap:balance}
+.hero p{max-width:34em}
+.lead{font-size:1.75rem;line-height:1.3;font-family:Display,system-ui,sans-serif;font-weight:300}
+.notice{background:var(--surface);border-radius:12px;padding:16px;color:var(--muted);margin-top:24px}
+.notice strong{color:var(--ink)}
+.hero video{width:100%;max-width:300px;justify-self:center}
+.day line{stroke:var(--line);stroke-width:2}
+.day .ring{fill:var(--base);stroke:var(--ink);stroke-width:3}
+.day .went{fill:var(--accent)}
+.day p{display:flex;justify-content:space-between;font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.home section{padding-top:96px}
+.home section h2{font-size:2.75rem;margin:0 0 12px}
+.home section p{max-width:30em}
+.split,.pair{display:grid;gap:32px;align-items:center}
+.shots{display:flex;justify-content:center;gap:16px}
+.shots img{width:calc(50% - 8px);max-width:260px}
+.watches img{max-width:156px}
+.pair{gap:64px;align-items:start}
+.pair img{width:100%;max-width:300px;margin:24px auto 0}
+.rules{max-width:36rem}
+.house{margin-top:32px;border-top:1px solid var(--rule);padding-top:16px;color:var(--muted)}
+@media (min-width:48rem){
+  .hero{grid-template-columns:7fr 5fr}
+  .split{grid-template-columns:1fr 1fr;gap:64px}
+  .flip{grid-template-columns:5fr 7fr}
+  .pair{grid-template-columns:1fr 1fr}
+  .flip .shots img:last-child{margin-top:48px}
+}
+/* narrow screens: the text of a split comes before its pictures */
+@media (max-width:47.99rem){.split>.shots{order:1}}
