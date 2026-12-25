@@ -211,7 +211,11 @@ struct FriendsScreen: View {
         let done = model.card(with: friend.id)?.both == true
         let detail = done ? "You both did this week's card" : "This week's card"
         return Button { sharing = Person(user: friend) } label: {
-            TwoLines(title: friend.name, detail: detail)
+            HStack(spacing: 12) {
+                TwoLines(title: friend.name, detail: detail)
+                // Says the row opens something.
+                Text("›").foregroundStyle(Color.muted).accessibilityHidden(true)
+            }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
