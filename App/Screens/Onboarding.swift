@@ -521,17 +521,21 @@ private struct AgeRangeButton: View {
     let title: String
     let disabled: Bool
     let finish: (AgeBand?) -> Void
+    /// The system's sheet takes a moment, and a second tap must not ask twice.
+    @State private var asking = false
 
     var body: some View {
         Button(title) {
+            asking = true
             Task {
+                defer { asking = false }
                 // UI tests run the self-declared path; the system sheet can't be driven.
                 if isDemoRun { return finish(nil) }
                 finish(await sharedBand(requestAgeRange))
             }
         }
         .buttonStyle(.app())
-        .disabled(disabled)
+        .disabled(disabled || asking)
     }
 }
 
