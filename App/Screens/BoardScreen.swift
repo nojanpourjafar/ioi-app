@@ -57,7 +57,10 @@ struct BoardScreen: View {
                 stacked(row)
             } else {
                 Line {
-                    rank(row).frame(minWidth: 32, alignment: .leading)
+                    // With nobody ranked, an empty column would only indent the names.
+                    if (allTime ? model.allTime : model.week).contains(where: { $0.rank != nil }) {
+                        rank(row).frame(minWidth: 32, alignment: .leading)
+                    }
                     TwoLines(title: name(row), detail: detail(row), bold: true)
                     points(row)
                 }
