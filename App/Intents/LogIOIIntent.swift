@@ -45,7 +45,8 @@ enum IntentReply: Equatable {
             // It is only in memory: take it back, so that "nothing was logged" stays true.
             model.delete(entry.id)
             return .notSaved
-        case .tooSoon: return .tooSoon
+        // After a failed save, the entry it is too soon after may be only in memory.
+        case .tooSoon: return model.sync.saveFailed ? .notSaved : .tooSoon
         case .dayFull: return .dayFull
         case .outOfRange, .unavailable: return .notSaved
         }
@@ -55,9 +56,9 @@ enum IntentReply: Equatable {
 struct AppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: LogIOIIntent(),
-                    phrases: ["Log an IOI in \(.applicationName)",
-                              "Log an IOI with \(.applicationName)",
-                              "\(.applicationName) log an IOI"],
+                    phrases: ["Log an \(.applicationName)",
+                              "Log \(.applicationName)",
+                              "Add an \(.applicationName)"],
                     shortTitle: "Log IOI",
                     systemImageName: "circle")
     }

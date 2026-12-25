@@ -64,6 +64,16 @@ final class IntentTests: XCTestCase {
         XCTAssertEqual(phone.disk.files, saved)
     }
 
+    func testAnUnsavedEntryIsNeverCalledAlreadyLogged() async throws {
+        let phone = try await signedInPhone()
+        let model = cold(phone)
+        await model.resume()
+        phone.disk.full = true
+        _ = model.log()
+        let reply = await IntentReply.log(into: model)
+        XCTAssertEqual(reply, .notSaved)
+    }
+
     func testFailedSaveIsNeverCalledLogged() async throws {
         let phone = try await signedInPhone()
         let model = cold(phone)
