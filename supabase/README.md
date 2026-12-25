@@ -1,67 +1,260 @@
 # Server
 
-The app talks to a Supabase project: the database rules in `migrations/`, one function
-(`functions/delete-account`) and email sign-in codes. With `SERVER_URL` and `SERVER_KEY`
-empty it runs on demo data instead.
+Out of the box the app runs on demo data. This page takes you from no accounts at all to a real
+sign-up with a real email. **Do the steps in order**, because some only unlock after earlier ones.
 
-## Set up a hosted project
+What's in here: database rules in `migrations/`, one function (`functions/delete-account`) and
+the sign-in email (`templates/code.html`). Users have no passwords: they sign in with a 6-digit
+code sent by email (the one exception is the [App Review account](#app-review-account)).
 
-Run the commands from the repository root, with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+Steps 1 to 7 work on any Mac. Step 8 needs Xcode ([device guide, sections 0 and 1](../docs/device-testing.md)).
+Checked against Supabase's and Resend's docs on 25 December 2026. Nobody has run it on a real
+hosted project yet, so if a screen differs, fix this page.
 
-1. Create a project at [supabase.com](https://supabase.com/dashboard). Note its reference ID
-   (the first part of its URL) and keep the database password.
-2. Apply the migrations and deploy the function:
+## Before you start
 
-   ```sh
-   supabase login
-   supabase link --project-ref <reference-id>
-   supabase db push
-   supabase functions deploy delete-account
-   ```
+**What it costs.** Supabase and Resend (which sends the emails) both have free plans. The one
+thing you pay for is a **domain name** (roughly 10 to 20 dollars a year) so that codes can reach
+other people. If you own one already, use it.
 
-3. Set up your own SMTP sender under Authentication > Emails > SMTP settings. The built-in
-   sender only mails your own organisation's members, two an hour, and free projects cannot
-   edit templates while using it.
-4. Under Authentication > Email Templates, set **both** "Confirm sign up" and "Magic link or OTP"
-   to the subject `Your Eyes Met sign-in code` and the body of `templates/code.html`. The body must keep
-   `{{ .Token }}`: the app asks for that code and has no link to follow.
-5. Under Authentication, in the email provider and sign-in settings, match `config.toml`:
-   "Confirm email" on, code length 6, code expiry 600 seconds, anonymous sign-ins off.
-   Sign-in is by emailed code only: a migration blanks any password, so none ever works.
-6. Under Authentication > Rate Limits, raise the emails per hour (30 with custom SMTP) to
-   what you expect at launch.
+**The free limits:**
 
-Do not run `supabase config push`: `config.toml` holds local addresses.
+| | Free plan |
+|---|---|
+| [Supabase](https://supabase.com/pricing) | 2 active projects, 500 MB database, 50,000 monthly users, 5 GB traffic, **no automatic backups** |
+| [Pausing](https://supabase.com/docs/guides/platform/free-project-pausing) | A project with very little use for 7 days is paused. You get a warning email first. Open the project and press **Resume project** (you have a year) |
+| Built-in Supabase email | **Useless for this app**: 2 an hour, only to your own team, and on new free projects you [can't edit the template](https://supabase.com/docs/guides/auth/auth-email-templates), so it can't send a code |
+| [Resend](https://resend.com/pricing) | 100 emails a day, 3,000 a month |
+| Supabase, with your own sender | 30 emails an hour until you raise it (step 6), one code per address per minute |
 
-## Point the app at it
+While a project is paused, the app can't sign anyone in or sync.
 
-In `project.yml`, under `settings.base`:
+**Secrets.** Only two values ever go into the app: the **project URL** and the **publishable key**
+(`sb_publishable_...`). Both are public by design.
 
-```yaml
-SERVER_URL: "https://<reference-id>.supabase.co"
-SERVER_KEY: "sb_publishable_..."
+Never put any of these in the app, this repository, an issue, a chat or a screenshot:
+
+- a **secret** key (`sb_secret_...`) or the old `service_role` key: it skips every access rule
+- the **database password**
+- your Supabase **access token**
+- the **Resend API key**
+
+Keep them in a password manager. If one leaks, replace it in that dashboard straight away.
+
+## 1. Create the project
+
+1. Sign up at [supabase.com](https://supabase.com/dashboard) and stay on the Free plan.
+2. [Create a new project](https://supabase.com/dashboard/new). Pick the region closest to your
+   users. Press the button to generate a database password and save it. Leave the Data API on.
+3. When it has finished setting up, look at the address bar: `.../project/abcdefgh...`. That last
+   part is your **reference ID**.
+
+## 2. Put the database and function on it
+
+You need [Node.js](https://nodejs.org) 20 or later (`node -v` prints the version). From the
+repository folder, with your reference ID in the first line:
+
+```sh
+REF=paste-your-reference-id
+npx --yes supabase@3.8.0 login
+npx --yes supabase@3.8.0 link --project-ref "$REF"
+npx --yes supabase@3.8.0 db push --remote
+npx --yes supabase@3.8.0 functions deploy delete-account --use-api
 ```
 
-Both are in the dashboard under Project Settings > API keys. Use the **publishable** key only.
-It is meant to be public. Never put a secret or `service_role` key in the app or in this
-repository: it bypasses every access rule.
+What you should see: `login` opens your browser and confirms you're logged in. `link` may ask
+for the database password. `db push` lists the files in `migrations/` and asks before doing
+anything: type `y`, and it ends with `Finished supabase db push.` The last one ends with
+`Deployed Functions`, and `delete-account` appears under Edge Functions in the dashboard.
 
-Then check sign-up, sign-in and account deletion once with a real email address. CI tests them
-against the local stack only, not against your project or your SMTP sender.
+`--remote` matters: without it, `db push` aims at a database on your own computer. Never run
+`supabase config push`, because `config.toml` holds local test addresses.
+
+## 3. Set up the email sender
+
+1. Sign up at [resend.com](https://resend.com).
+2. Under **Domains**, add your domain. Resend shows some DNS records: copy them into the DNS page
+   of wherever you bought the domain. Wait until Resend says **Verified** (minutes, sometimes hours).
+3. Under **API Keys**, create a key that can only send. Copy it now: it is shown once.
+
+No domain yet? You can skip 2 and use `onboarding@resend.dev` as the sender in step 4. It
+[only delivers to your own Resend account's email](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain),
+which is enough to try things, and nobody else can sign up.
+
+## 4. Point Supabase at the sender
+
+Open [Authentication > SMTP settings](https://supabase.com/dashboard/project/_/auth/smtp), pick
+your project, turn on custom SMTP and fill in:
+
+| Field | Value |
+|---|---|
+| Sender email | `codes@yourdomain.com` (your verified domain) |
+| Sender name | `IOI` |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | the Resend API key |
+
+Save. The settings stay filled in when you reload.
+
+## 5. Make the email send a code
+
+Do this after step 4, or the templates are locked. Copy the body:
+
+```sh
+pbcopy < supabase/templates/code.html
+```
+
+Under [Authentication > Email Templates](https://supabase.com/dashboard/project/_/auth/templates),
+open **Confirm sign up**, set the subject to `Your IOI sign-in code`, replace the whole body
+with what you copied, and save. Then do exactly the same for **Magic link or OTP**.
+
+Both must still contain `{{ .Token }}`. That's the code; the app has no link to follow.
+
+## 6. Sign-in settings
+
+Under [Authentication > Sign In / Providers](https://supabase.com/dashboard/project/_/auth/providers):
+
+- **Allow new users to sign up**: on
+- **Allow anonymous sign-ins**: off
+- In the **Email** provider: enabled, **Confirm email** on, **Email OTP length** `6`,
+  **Email OTP expiration** `600` seconds
+
+Under [Authentication > Rate Limits](https://supabase.com/dashboard/project/_/auth/rate-limits)
+you can raise emails per hour before a launch. Resend's 100 a day still applies.
+
+## 7. Send yourself a test code
+
+Get the publishable key from
+[Settings > API Keys](https://supabase.com/dashboard/project/_/settings/api-keys). Then, with
+your own values in the first three lines (no domain: use your Resend account's email):
+
+```sh
+REF=paste-your-reference-id
+KEY=paste-your-publishable-key
+EMAIL=you@yourdomain.com
+curl -i "https://$REF.supabase.co/auth/v1/otp" -H "apikey: $KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"create_user\":true}"
+```
+
+You should see `HTTP/2 200`, then an email with a 6-digit code within a minute (check spam).
+No email? Look at **Logs** in Resend, then the Auth logs in Supabase. Don't go on until it arrives.
+
+## 8. Point the app at it
+
+The values live in `project.yml`, but don't commit them yet: everyone else's copy should keep
+running on demo data. So put them in, generate, and take them straight out again. The generated
+project keeps them, and Git ignores it. In the same Terminal window as step 7:
+
+```sh
+URL="https://$REF.supabase.co"
+sed -i '' -e "s|SERVER_URL: \"\"|SERVER_URL: \"$URL\"|" -e "s|SERVER_KEY: \"\"|SERVER_KEY: \"$KEY\"|" -e "s|BUNDLE_ID: com.example.ioi|BUNDLE_ID: ${MYID:-com.example.ioi}|" project.yml
+~/ioi-tools/xcodegen/bin/xcodegen generate
+sed -i '' -e "s|SERVER_URL: \"$URL\"|SERVER_URL: \"\"|" -e "s|SERVER_KEY: \"$KEY\"|SERVER_KEY: \"\"|" -e "s|BUNDLE_ID: ${MYID:-com.example.ioi}|BUNDLE_ID: com.example.ioi|" project.yml
+git diff project.yml
+open IOI.xcodeproj
+```
+
+`~/ioi-tools` is where [the device guide](../docs/device-testing.md) puts XcodeGen. If you used
+Homebrew, type `xcodegen generate` instead. `git diff` should print nothing. Every time you
+generate again, repeat this.
+
+For a real iPhone, first type `MYID=com.yourname123.ioi` (your own, see the device guide) in the
+same window, then run the block above.
+
+## 9. Sign up in the app
+
+Run the `IOIApp` scheme, tap **Set up IOI** and use a real address. The code screen must
+**not** say "This is a demo". If it does, redo step 8. Enter the emailed code and pick a name.
+Then check all of these:
+
+1. In [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), your address is there.
+2. Sign out in the app (You tab), then **I have an account** gets you back in with a new code.
+3. **Delete account** (You tab) removes you from that Users list.
+
+Automated tests only ever run against a local copy of the server, so this is the only check of
+your project and your sender.
 
 ## Safety reports
 
-**Before release, set up an alert: nothing tells you about a new report yet.** The terms
-promise a review within 24 hours. Once you have an email service, add a Database Webhook
-(dashboard, under Database) on inserts into `public.reports` that reaches it. Most email
-services need a small Edge Function in between to build the message; it is not written yet.
-Until then, read the `reports` table every day.
+The terms promise that reports are looked at within 24 hours. Once you have done the alert
+setup below, the database emails you while any report is open: within 10 minutes of a new one,
+at most one email an hour, and again every 6 hours until you close it. The email only says how
+many are open and since when. **Until you set it up, nothing tells you about a report.**
 
-Each report has `target` (the account), `target_name` (its name when reported), `ioi_id` and
-`reason`. To remove an account, delete its user under Authentication > Users; their profile,
-entries, friendships and reactions go with it, and the report stays. They can sign up again.
+### Set up the alert (once, after step 2)
+
+Make a second Resend API key that can only send. Then open the
+[SQL editor](https://supabase.com/dashboard/project/_/sql/new) and run this with your own
+three values: the key, a sender on your verified domain, and the inbox you read every day.
+
+```sql
+select vault.create_secret('paste-the-resend-key', 'report_alert_key');
+select vault.create_secret('alerts@yourdomain.com', 'report_alert_from');
+select vault.create_secret('you@example.com', 'report_alert_to');
+```
+
+Delete that query from the editor's saved list afterwards: it holds the key. To change a value
+later, use [Vault](https://supabase.com/dashboard/project/_/integrations/vault/overview).
+
+**Test it.** Make a report in the app from a test account and wait 10 minutes. No email? Run
+`select status_code, content, error_msg from net._http_response order by created desc limit 5;`
+and look at Logs in Resend. `select * from private.report_alert;` shows the last attempt
+(`tried_at`) and the last one Resend accepted (`told_at`). A paused project sends nothing.
+
+### When the email arrives
+
+1. List what is open:
+
+```sql
+select id, created_at, reason, target, target_name, ioi_id,
+       (select name from profiles where id = target) as name_now
+from reports where resolved_at is null order by created_at;
+```
+
+2. Decide, and do what fits. Put the report's `target` in place of `TARGET`.
+
+| Problem | Run |
+|---|---|
+| Offensive name | `update profiles set name = 'Someone' where id = 'TARGET';` |
+| One entry (the report has an `ioi_id`) | `delete from iois where id = 'IOI_ID';` |
+| Everything they posted | `update iois set posted = false where owner = 'TARGET';` |
+| Remove the person for good | `update auth.users set banned_until = now() + interval '100 years' where id = 'TARGET';` then `delete from profiles where id = 'TARGET';` |
+
+The first three don't stop them doing it again. The last removes their entries, friendships and
+reactions, and that email address can't sign in again (a different address still can). If a
+child or anyone else may be in danger, contact the police first and keep the data.
+
+3. Close the report, even when you did nothing: `update reports set resolved_at = now() where id = 123;`
+
+Reports are deleted after 12 months.
+
+## App Review account
+
+Apple's reviewer can't read your email, so one account, and only that one, can sign in with a
+long number instead of the emailed code. Do this on the real project before you submit.
+
+1. Make up the number: `LC_ALL=C tr -dc 0-9 </dev/urandom | head -c 24; echo`. Keep it in your
+   password manager. It is a password: never put it in the repository or a chat.
+2. Under [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), **Add user**
+   > **Create new user**: an address on your own domain that doesn't bounce, **Auto Confirm User** on.
+   Any password will do; it is thrown away.
+3. In the SQL editor, then delete the query from the saved list:
+
+```sql
+select private.set_review_login('review@yourdomain.com', 'paste-the-24-digits');
+```
+
+4. In the release build: **I have an account**, the review address, **Send code**, and type the
+   24 digits as the code. Choose an adult birth date and a name.
+5. From a second adult account of yours, add it as a friend and post a day. Post again if review
+   drags on, so there is something to see.
+6. Put the address and the number in App Store Connect's sign-in fields (see
+   [review notes](../store/review-notes.md)).
+
+The reviewer may delete the account. If so, repeat steps 2 to 5 with the same number before you
+resubmit. After approval you can delete the user; do this again for the next version.
 
 ## Tests
 
-`.github/workflows/db.yml` starts the local stack and runs the database tests, the HTTP tests
-and the app's own backend code (`LocalStackTests`) against it.
+`.github/workflows/db.yml` starts a local copy of the server and runs the database tests, the
+HTTP tests and the app's own backend code (`LocalStackTests`) against it.

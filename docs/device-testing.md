@@ -1,6 +1,8 @@
-# Running Eyes Met on a real iPhone and Apple Watch
+# Running IOI on a real iPhone and Apple Watch
 
 Checked against Apple's pages on 25 December 2026. No step here has been tried on a real device yet, so if something differs, fix this page.
+
+Some words: **Xcode** is Apple's app for building apps. A **simulator** is a pretend iPhone or Watch on your Mac. **Signing** is Xcode stamping the app with your Apple Account so your device will open it. A **bundle ID** is the app's unique name, like `com.yourname.app`. A **scheme** is what to build, picked in the bar at the top of Xcode.
 
 Your iPhone needs iOS 18 or later and your Watch watchOS 11 or later. The Mac downloads take a few hours; the rest fits in one sitting.
 
@@ -13,13 +15,13 @@ On the iPhone open **Settings > General > About** and read the iOS version. On t
 | iOS and watchOS 26.5 or older | **Xcode 26.6** | macOS Tahoe 26.2 or later 26.x | Same Xcode as GitHub Actions |
 | anything newer (26.6+ or 27) | **Xcode 27.3** | macOS Tahoe 26.6 or later | Newer compiler (Swift 6.4) than GitHub Actions; this project has not been built with it |
 
-Install only one. There isn't room for both.
+Install only one. There isn't room for both. If your Mac can't install macOS Tahoe, you can't build this app on it.
 
 ## 1. Get the Mac ready
 
 ### Free up space
 
-19 GB is not enough. **Aim for 60 GB free before you start** (an estimate with headroom, not an Apple figure). Look in **System Settings > General > Storage**, and move large files to an external drive or delete them.
+15 to 20 GB free is not enough. **Aim for 60 GB free before you start** (an estimate with headroom, not an Apple figure). Look in **System Settings > General > Storage**, and move large files to an external drive or delete them.
 
 | What | Download | On disk | Source |
 |---|---|---|---|
@@ -34,6 +36,8 @@ Install only one. There isn't room for both.
 1. Back up the Mac.
 2. Open **System Settings > General > Software Update** and install **macOS Tahoe**. ([how to upgrade](https://support.apple.com/en-us/122727))
 3. If it offers macOS 27 first, **don't take it** if you want Xcode 26.6, which does not support it. Look for Tahoe under the other updates.
+
+Done when **Apple menu > About This Mac** says Tahoe.
 
 ### Install Xcode
 
@@ -51,13 +55,15 @@ xcodebuild -downloadPlatform watchOS
 xcodebuild -version
 ```
 
+You should see your password asked for (nothing shows as you type), two long downloads, and last a line starting `Xcode 26.6` or `Xcode 27.3`.
+
 ([Apple: downloading Xcode components](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components))
 
 With 8 GB of memory, close your browser and other apps while building, and run one simulator at a time.
 
-## 2. Run all the tests on the Mac
+## 2. Get the project and test it
 
-From the repository folder. The first block installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once.
+No copy of the code yet? Run `git clone https://github.com/nojanpourjafar/ioi-app.git`. Then `cd` into the folder; every command below runs from there. The first block installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once. It ends with a line saying the project was created.
 
 ```sh
 mkdir -p ~/ioi-tools
@@ -67,6 +73,8 @@ RUNNER_TEMP=~/ioi-tools bash scripts/ci-setup.sh
 ```
 
 Later, regenerate with `~/ioi-tools/xcodegen/bin/xcodegen generate`.
+
+Only want it on your phone? Skip to section 3. The tests below take a long while.
 
 Package tests and privacy checks (GitHub runs these on Linux, so they are untried on a Mac):
 
@@ -114,63 +122,84 @@ plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.a
 | Limits | [3 devices, 3 apps per device, 10 App IDs per 7 days](https://developer.apple.com/help/account/basics/about-your-developer-account) | Much higher |
 | TestFlight and App Store | No | Yes |
 
-The free account is enough for everything on this page. This app uses 3 App IDs (app, Watch app, widget). Enrolling in the paid programme requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
+The free account is enough for everything on this page. If you pay for the programme, [TestFlight](testflight.md) can put the app on your phone without a cable. This app uses 3 App IDs (app, Watch app, widget). Enrolling in the paid programme requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
 
-### Set your own bundle ID and team
+### Set your own bundle ID
 
-`com.example.ioi` is a placeholder and won't sign.
+`com.example.ioi` is a placeholder and won't sign. Pick your own, keep it the same every time, and use it in the first line. The rest puts it in `project.yml`, builds the project, and takes it straight out so it is never committed:
 
-1. In `project.yml`, change only `BUNDLE_ID: com.example.ioi` to something unique to you, like `com.yourname123.eyesmet`. Keep it the same every time.
-2. Run `~/ioi-tools/xcodegen/bin/xcodegen generate`.
-3. **Change `project.yml` back straight away**, so your ID is never committed. The generated project keeps it, and Git ignores that project.
-4. `open IOI.xcodeproj`. In **Xcode > Settings > Apple Accounts** (called Accounts in older versions), add your Apple Account.
-5. Select the project, then for each of **IOIApp**, **IOIWatch** and **IOIWatchWidget** open **Signing & Capabilities**, keep "Automatically manage signing" on and choose your team. Don't type a bundle ID here. ([Apple: signing for devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices))
+```sh
+MYID=com.yourname123.ioi
+sed -i '' "s/BUNDLE_ID: com.example.ioi/BUNDLE_ID: $MYID/" project.yml
+~/ioi-tools/xcodegen/bin/xcodegen generate
+sed -i '' "s/BUNDLE_ID: $MYID/BUNDLE_ID: com.example.ioi/" project.yml
+git diff project.yml
+open IOI.xcodeproj
+```
 
-Every time you regenerate, repeat steps 1 to 5.
+`git diff` should print nothing, and Xcode opens. Using a real server? Don't run this block. Set `MYID`, then run [step 8 of the server guide](../supabase/README.md#8-point-the-app-at-it), which includes it.
+
+### Choose your team
+
+1. In Xcode open **Xcode > Settings > Apple Accounts** (called Accounts in older versions) and add your Apple Account.
+2. Click the blue **IOI** project at the top of the left sidebar. For each of the targets **IOIApp**, **IOIWatch** and **IOIWatchWidget**, open **Signing & Capabilities**, keep "Automatically manage signing" on and choose your name under **Team**. If a **Set Up Signing** button shows, click it and keep the bundle ID that is filled in. ([Apple: signing for devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices))
+
+You're done when none of the three shows a red error. Every time you regenerate, do both of these sections again.
 
 ### Pair and turn on Developer Mode
 
-1. Unlock the iPhone, connect it to the Mac with a cable and tap **Trust**. Keep the Watch paired to that iPhone, unlocked and nearby.
+1. Unlock the iPhone, connect it to the Mac with a cable, tap **Trust** and enter your passcode. Keep the Watch paired to that iPhone, unlocked and nearby.
 2. In Xcode pair the devices: **Window > Devices and Simulators** (Xcode 26) or [Device Hub](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub) (Xcode 27).
-3. On each device: **Settings > Privacy & Security > Developer Mode**, turn it on, restart, then confirm. The switch only appears after pairing has started. ([Apple: Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device))
+3. On each device: **Settings > Privacy & Security**, scroll down to **Developer Mode**, turn it on and tap **Restart**. After the restart, on the iPhone swipe up, tap **Enable** and enter your passcode; on the Watch tap **Turn On**. The switch only appears after pairing has started. ([Apple: Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device))
 
-The first time, Xcode spends a long while preparing the Watch. Keep it charged and on the same Wi-Fi as the Mac.
+The first time, Xcode spends a long while preparing the Watch. Keep it charged and on the same Wi-Fi as the Mac. You're done when both devices can be picked in the menu next to the scheme, at the top of Xcode.
 
 ### Install
 
-1. Choose scheme **IOIApp** and your iPhone, then press Run.
+1. Choose scheme **IOIApp** and your iPhone, then press Run (the triangle, top left). The app opens on the phone.
 2. If the iPhone says the developer is untrusted: **Settings > General > VPN & Device Management**, tap your account and trust it. Run again.
-3. Choose scheme **IOIWatch** and your Watch, then press Run.
+3. Choose scheme **IOIWatch** and your Watch, then press Run. The app opens on your wrist. It can take several minutes the first time.
 
 **For the heart-rate version:** before running, use **Product > Scheme > Edit Scheme > Run > Build Configuration > Development**, for both schemes. The normal Debug build contains no HealthKit at all.
 
-**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick Eyes Met. It only opens the app.
+**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick the IOI app's one. It only opens the app.
 
 After 7 days on a free account the app stops opening. Plug in and Run again. **Don't delete the app first**, or you lose its data.
 
 ## 4. Test what simulators can't prove
 
-### Before you start
+### Get ready (once)
 
-- On the iPhone choose **Set up Eyes Met** and register a made-up email such as `me@example.com`, code `123456`. This gives an empty account and is the only path that asks for notification permission. **Allow** it.
-- With no server set, the app runs on demo data that forgets your session when the app is fully restarted. Choose **I have an account** and use the same email again (it may ask for your name again). Your entries are still on the phone.
-- For the same reason, **don't swipe the iPhone app away** during tests 1 to 6: just go to the Home Screen. Delivery to a fully closed app can only be judged once a real server is set in `project.yml`.
-- The app allows one log per 30 seconds and 10 a day. Deleted and undone ones don't count.
+- Open the iPhone app and sign in. On demo data: tap **Set up IOI**, use a made-up email such as `me@example.com` and the code `123456`. With a real server, use your own email. **Allow** notifications when asked.
+- Open the Watch app once too.
+- **On demo data, don't swipe the iPhone app away.** It forgets your sign-in when fully closed, so Siri and the Action button would say "Not logged". Just go to the Home Screen. (Signing in again brings your entries back.)
+- You get one log per 30 seconds and 10 a day. If something says "Already logged", wait and repeat.
 
-For any failure write down: test number, date and time, iOS and watchOS versions, build (Debug or Development), what you did, what each screen said, and take screenshots.
+### The 10-minute check
 
-| # | Test and steps | Expected | Also write down if it fails |
-|---|---|---|---|
-| 1 | **Normal delivery.** iPhone app open. Log on the Watch. | Watch says "Logged". Entry appears on Today within seconds, with the tap time. | How long you waited; whether reopening the app made it appear |
-| 2 | **Phone locked.** Open the app, go Home, lock the iPhone, wait 2 minutes, log on the Watch. | Watch says "Logged". "Finish your entry?" arrives within a minute or so (on the Watch or the iPhone). After unlocking, one entry with the tap time. | Whether it showed up only after opening the app |
-| 3 | **Out of range.** Turn Wi-Fi off on the iPhone and leave it far away (turn it off if you can't get far enough). Log on the Watch. | "Will sync", and "Will sync" on the Watch home screen. Back together, open both apps: one entry with the original time, and the label goes. | Distance, Wi-Fi and Bluetooth state, how long the label stayed |
-| 4 | **Phone off.** Switch the iPhone off, log twice (30 s apart), switch it on, unlock, open both apps, sign in again. | Both entries, original times, no duplicates. | Which were missing or doubled |
-| 5 | **Undo, phone near.** Log, tap Undo within 10 seconds. | No entry left on either device; the Watch count goes back. A "Finish your entry?" notification may still be there. | Counts on both |
-| 6 | **Undo, phone away.** As test 3, but tap Undo before reconnecting. Reconnect. | The entry never stays on the phone. | Counts on both, whether a notification appeared |
-| 7 | **Haptics.** Silent mode on. Log on the Watch; tap Log on the iPhone. | A success tap on the wrist; a single medium tap from the phone. | Watch haptic strength and iPhone System Haptics settings |
-| 8 | **Camera.** Finish an entry, reach "Selfie for the recap?", take one. Then check the Photos app. Turn camera access off in Settings and try on another entry. | Front camera, permission asked once, selfie appears in your recap but not in Photos. With access off: "Camera is off" and a way into Settings. | Which screen, rotation or black preview |
-| 9 | **Recap export.** Play your day, save or share the video. | The file plays, and contains no selfie or contact. | The error text and your free storage |
-| 10 | **Notification tap.** After test 2, tap the notification on the iPhone. | The app opens that entry's next question. | Where you tapped (phone or Watch) and what opened |
+- [ ] **Watch to phone, phone locked.** Lock the iPhone, wait a minute, tap **Log an IOI** on the Watch. The Watch buzzes and says "Logged". Within a minute or so "Finish your entry?" shows up. Unlock: one entry on Today, with the time you tapped.
+- [ ] **Haptics.** Turn silent mode on. Tap **Log an IOI** on the Watch twice in a row: a success buzz, then a different one with "Already logged". Tap **Log an IOI** on the iPhone: you feel a tap when the mark lands.
+- [ ] **Siri on iPhone.** Say "Hey Siri, log an IOI" (Siri in English; say the letters). It answers "Logged." and the entry is on Today. If it doesn't know the app, open the app, wait a few minutes and retry.
+- [ ] **Siri on Watch.** Same words to your wrist. It answers "Logged." and the entry reaches the iPhone.
+- [ ] **Action button** (iPhone 15 Pro or any newer model that has one; otherwise skip). **Settings > Action Button**, swipe to **Shortcut**, tap to choose one and pick the IOI app's **Log IOI** shortcut. Lock the phone and hold the button: "Logged." On an Apple Watch Ultra, try **Settings > Action Button** there too and note whether Log IOI is offered; we don't know yet.
+- [ ] **Camera.** On Today tap **Finish** on an entry, then **Yes, I did**, **No**, **Take selfie**. It asks for the camera once and uses the front one. The selfie is **not** in the Photos app.
+- [ ] **Save the video.** Tap **Play your day**, and at the end **Share > Save Video**. Allow adding to Photos. The video is in Photos, plays, and has no selfie or contact in it.
+- [ ] **VoiceOver** (the screen reader) on the iPhone: ask Siri to "turn on VoiceOver". Swipe right to move, double-tap to press. Log one entry and finish it: every button says what it does, and nothing traps you. Then "Hey Siri, turn off VoiceOver".
+- [ ] **VoiceOver** on the Watch: **Settings > Accessibility > VoiceOver**. Log and **Undo** within 10 seconds: both are read out. Turn it off.
+
+For any failure write down: which check, date and time, iOS and watchOS versions, what you did, what each screen said, and take screenshots.
+
+### If you have longer
+
+| # | Test and steps | Expected |
+|---|---|---|
+| 1 | **Out of range.** Turn Wi-Fi off on the iPhone and leave it far away (turn it off if you can't get far enough). Log on the Watch. | "Will sync" on the Watch. Back together, open both apps: one entry with the original time, and the label goes. |
+| 2 | **Phone off.** Switch the iPhone off, log twice (30 s apart), switch it on, unlock, open both apps (sign in again on demo data). | Both entries, original times, no duplicates. |
+| 3 | **Undo, phone near.** Log, tap Undo within 10 seconds. | No entry left on either device; the Watch count goes back. A notification may still be there. |
+| 4 | **Undo, phone away.** As test 1, but tap Undo before reconnecting. | The entry never stays on the phone. |
+| 5 | **Camera refused.** Turn camera access off in Settings and finish another entry. | "Camera is off" and a way into Settings. |
+| 6 | **Notification tap.** Tap "Finish your entry?". | The app opens that entry's next question. |
+| 7 | **App closed** (real server only). Swipe the iPhone app away, log on the Watch, then use Siri or the Action button on the locked phone. | All arrive, once each. |
 
 ### Heart-rate tests (Development build)
 
@@ -178,8 +207,8 @@ The thresholds are provisional. A missing prompt is a useful result, not necessa
 
 | # | Test and steps | Expected | Also write down if it fails |
 |---|---|---|---|
-| 11 | **Permissions.** Tap Start session and allow Health and Motion. | A running timer and "Heart-rate catch on". If you refuse, a message says it is off and why. | The exact message |
-| 12 | **No prompt while moving.** After 4 minutes of a session, walk briskly or climb stairs. | No question. | What you were doing when it asked |
-| 13 | **Prompt.** Sit still for at least 5 minutes, then raise your pulse without moving your wrist (hard leg squeeze for about a minute). | A buzz and "Catch an IOI?" if your pulse rose by about 15 within 90 seconds and stayed up for at least 25. **Yes, log it** saves an entry timed at the jump. | Resting and peak heart rate from the Health app |
-| 14 | **Prompt expiry and cooldown.** Ignore a prompt for 2 minutes, then repeat test 13 within 15 minutes. | It disappears, and no second prompt comes. | Times of both |
-| 15 | **90 minute session and battery.** Charge to 100%, start a session, wear the Watch normally, wrist down most of the time. Note battery at 0, 45 and 90 minutes. | The session ends by itself at 90 minutes. No workout is saved in the Fitness app. | Watch model and battery health, percentages, when the app stopped. No target is set yet; flag more than 30% used |
+| 8 | **Permissions.** Tap Start session and allow Health and Motion. | A running timer and "Heart-rate catch on". If you refuse, a message says it is off and why. | The exact message |
+| 9 | **No prompt while moving.** After 4 minutes of a session, walk briskly or climb stairs. | No question. | What you were doing when it asked |
+| 10 | **Prompt.** Sit still for at least 5 minutes, then raise your pulse without moving your wrist (hard leg squeeze for about a minute). | A buzz and "Catch an IOI?" if your pulse rose by about 15 within 90 seconds and stayed up for at least 25. **Yes, log it** saves an entry timed at the jump. | Resting and peak heart rate from the Health app |
+| 11 | **Prompt expiry and cooldown.** Ignore a prompt for 2 minutes, then repeat test 10 within 15 minutes. | It disappears, and no second prompt comes. | Times of both |
+| 12 | **90 minute session and battery.** Charge to 100%, start a session, wear the Watch normally, wrist down most of the time. Note battery at 0, 45 and 90 minutes. | The session ends by itself at 90 minutes. No workout is saved in the Fitness app. | Watch model and battery health, percentages, when the app stopped. No target is set yet; flag more than 30% used |
