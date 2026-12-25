@@ -98,6 +98,25 @@ targets:
       - package: IOICore
         product: IOICore
       - package: SpikeDetector
+      - target: IOIWatchWidget
+
+  IOIWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - WatchWidget
+      - Watch/Theme.swift
+    info:
+      path: Generated/WatchWidget-Info.plist
+      properties:
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).watchkitapp.widget
 
   IOITests:
     type: bundle.unit-test

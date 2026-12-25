@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 # A minimal clean tree, so the test does not depend on what the repo currently holds.
 base=$tmp/base
-mkdir -p "$base/App" "$base/Watch" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
+mkdir -p "$base/App" "$base/Watch" "$base/WatchWidget" "$base/Packages/IOICore/Sources/IOIWire" "$base/Packages/IOIBackend/Sources"
 cp "$root/project.yml" "$base/"
 echo '// swift-tools-version: 6.0' > "$base/Packages/IOIBackend/Package.swift"
 printf '#if HEART_CATCH\nimport HealthKit\n#endif\n// import PhotosUI\n' > "$base/Watch/Gated.swift"
@@ -28,6 +28,7 @@ plant "IOIPrivate in backend manifest" "IOIBackend refers" Packages/IOIBackend/P
 plant "PhotosUI" "photo-library" App/A.swift 'import PhotosUI'
 plant "library read key" "photo-library" project.yml '        NSPhotoLibraryUsageDescription: x'
 plant "ungated HealthKit" "HealthKit code" Watch/A.swift 'import HealthKit'
+plant "ungated HealthKit in the widget" "HealthKit code" WatchWidget/A.swift 'import HealthKit'
 plant "HealthKit in the #else branch" "HealthKit code" Watch/A.swift '#if HEART_CATCH\n#else\nlet s = HKHealthStore()\n#endif'
 plant "HealthKit under a negated flag" "HealthKit code" Watch/A.swift '#if !HEART_CATCH\nimport HealthKit\n#endif'
 plant "HealthKit entitlement" "HealthKit key" App/A.entitlements '<key>com.apple.developer.healthkit</key>'
