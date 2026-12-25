@@ -146,6 +146,17 @@ final class WidgetTests: XCTestCase {
         XCTAssertGreaterThan(phone.device.watch.count, sends)
     }
 
+    /// The widget, the control and Siri all go through this.
+    func testAButtonUnderFourteenLogsNothing() async throws {
+        let (phone, model) = try await signedIn()
+        await model.systemAnswered(.under14)
+        let reply = await IntentReply.log(into: model)
+        XCTAssertEqual(reply, .notSignedIn)
+        XCTAssertNil(phone.device.widget)
+        await model.systemAnswered(.adult)
+        XCTAssertEqual(model.entries.count, 0)
+    }
+
     func testTheSharedFile() {
         let file = URL.temporaryDirectory.appending(path: "widget-\(UUID().uuidString).json")
         let day = WidgetDay(until: 100, marks: [DayMark(occurredAt: 50, utcOffset: 0, approached: true, late: false)],
