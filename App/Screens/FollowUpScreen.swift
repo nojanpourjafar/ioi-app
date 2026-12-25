@@ -170,7 +170,7 @@ private struct EntryMoment: View {
         let name = dayName(day, today: model.today)
         VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(entry.mark.clock).figure(.number).padding(.leading, -2)
+                Text(entry.mark.clock).figure(.number, tabular: false).padding(.leading, -2)
                 Muted(name + (entry.source == .phone ? "" : " · from your watch"))
             }
             .accessibilityElement(children: .combine)
@@ -222,10 +222,11 @@ private struct DoneStep: View {
             ? AnyLayout(VStackLayout(alignment: .leading))
             : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
         return layout {
-            Text("+\(count)").figure(.hero)
+            Text("+\(count)").figure(.hero, tabular: false)
                 .foregroundStyle(entry.approached == .yes ? Color.flare : Color.ink)
                 .contentTransition(.numericText(value: Double(count)))
-            Text(total == 1 ? "point" : "points").font(.title)
+            // The word goes with the figure on screen, which is still climbing.
+            Text(count == 1 ? "point" : "points").font(.title)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(counted(total, "point"))

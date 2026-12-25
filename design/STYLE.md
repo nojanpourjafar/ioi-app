@@ -37,7 +37,7 @@ Row dividers #232A2E are decoration only. Watch background is pure black.
 | body | SF 400, buttons 700 | 17 | .body |
 | caption | SF 400 | 13 | .footnote |
 - Fonts: **Sofia Sans Extra Condensed** = upright (tall film-credit figures that stay large on a watch). **SF** = calm (native, Dynamic Type free).
-- Use `.custom("SofiaSansExtraCondensed-Bold"/"-Light", size:, relativeTo:)` on both targets; add the OFL text to Acknowledgements. Figures `.monospacedDigit()`.
+- Use `.custom("SofiaSansExtraCondensed-Bold"/"-Light", size:, relativeTo:)` on both targets; add the OFL text to Acknowledgements. Figures `.monospacedDigit()`, except a large one standing alone (the done screen's points and time), where equal widths leave gaps.
 - Large text: hero and number cap at 1.3x; rows wrap to two lines; screens scroll; buttons grow in height.
 - Why not a system serif with SF Mono: serif numerals on warm black are Latent's signature.
 

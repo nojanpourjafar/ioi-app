@@ -34,8 +34,9 @@ extension Font {
 
 extension View {
     /// Hero and number figures stop growing at about 1.3x.
-    func figure(_ font: Font) -> some View {
-        self.font(font).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+    /// A figure that stands alone and large can pass `tabular: false`; equal-width digits leave gaps in it.
+    func figure(_ font: Font, tabular: Bool = true) -> some View {
+        self.font(tabular ? font.monospacedDigit() : font).lineLimit(1).minimumScaleFactor(0.5)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
