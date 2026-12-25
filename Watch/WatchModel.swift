@@ -14,6 +14,10 @@ enum Screen: Equatable {
 enum Retry: Equatable {
     case log(at: Int?, source: Source)
     case undo(Entry)
+
+    var isLog: Bool {
+        if case .log = self { true } else { false }
+    }
 }
 
 @MainActor
@@ -31,6 +35,8 @@ final class WatchModel {
     private var loggedShownAt = ContinuousClock.now
     private var noticeShownAt = 0
     private let transport: any Transport
+    /// UI tests start as a watch that has synced before, unless they ask for the first launch.
+    private let assumesPhone: Bool
 
     #if HEART_CATCH
     private(set) var heart: HeartRules?
@@ -46,6 +52,7 @@ final class WatchModel {
         var fake: (any Transport)?
         var seeds: [Int] = []
         var slowdown = 1
+        var assumesPhone = false
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("-uiTest") {
@@ -58,6 +65,7 @@ final class WatchModel {
             #endif
             offset = { _ in 0 }
             slowdown = 10
+            assumesPhone = !arguments.contains("-firstLaunch")
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
             if !arguments.contains("-keep") { try? FileManager.default.removeItem(at: directory) }
             fake = FakeTransport(reachable: !arguments.contains("-offline"))
@@ -88,6 +96,7 @@ final class WatchModel {
         self.clock = clock
         self.offset = offset
         self.slowdown = slowdown
+        self.assumesPhone = assumesPhone
         now = clock()
 
         #if DEBUG
@@ -105,6 +114,8 @@ final class WatchModel {
     var count: Int { log.count(day: today) }
     var unsynced: Bool { !log.state.pending.isEmpty }
     var dayLine: [Entry]? { log.dayLine(day: today) }
+    /// Nothing has ever arrived from the phone, as on first launch, and nothing is logged here yet.
+    var awaitingPhone: Bool { !assumesPhone && log.state.phone == nil && count == 0 }
 
     func refresh() {
         now = clock()
@@ -190,6 +201,8 @@ final class WatchModel {
     }
 
     #if HEART_CATCH
+    var startingSession: Bool { heartSession != nil && heart == nil }
+
     func startSession() {
         guard heartSession == nil else { return }
         let session = HeartSession()
@@ -198,10 +211,13 @@ final class WatchModel {
         session.onEnded = { [weak self] in
             self?.endSession()
             self?.heartNotice = "The system ended the session."
+            WKInterfaceDevice.current().play(.failure)
         }
         session.onSample = { [weak self] bpm, at, motion in
             guard let self, heart?.ingest(bpm: bpm, at: at, motion: motion,
                                           now: Date().timeIntervalSince1970) == true else { return }
+            // Just logged: the question is answered, and must not take the Undo away.
+            if case .logged = screen { heart?.dismiss(); return }
             WKInterfaceDevice.current().play(.notification)
             show(.home)
         }
@@ -218,6 +234,7 @@ final class WatchModel {
                 default:
                     heartNotice = "Heart-rate catch couldn't start."
                 }
+                WKInterfaceDevice.current().play(.failure)
                 return
             }
             // The system may have ended it while it was starting.
@@ -231,7 +248,12 @@ final class WatchModel {
                     try? await Task.sleep(for: .seconds(1))
                     let time = Date().timeIntervalSince1970
                     heart?.expire(now: time)
-                    if heart?.isOver(now: time) == true { endSession() }
+                    if heart?.isOver(now: time) == true {
+                        endSession()
+                        // The wrist is probably down, so say that it stopped.
+                        heartNotice = "The 90-minute session ended."
+                        WKInterfaceDevice.current().play(.stop)
+                    }
                 }
             }
         }

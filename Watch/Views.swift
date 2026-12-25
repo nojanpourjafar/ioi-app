@@ -41,14 +41,21 @@ struct RootView: View {
                     DayLine(entries: entries)
                         .privacySensitive()
                 }
-                Button("OK", action: model.home).buttonStyle(LineButtonStyle())
+                Button("OK", action: model.home)
+                    .buttonStyle(LineButtonStyle())
+                    .handGestureShortcut(.primaryAction)
             }
         case let .failed(title, detail, retry):
             Fitted {
                 Text(title).font(Theme.display(28, relativeTo: .title2)).foregroundStyle(Theme.danger)
                 Text(detail).font(.footnote).foregroundStyle(Theme.muted)
-                Button("Try again") { model.retry(retry) }.buttonStyle(LineButtonStyle())
-                Button("Close", action: model.home).buttonStyle(LineButtonStyle())
+                // A double tap may retry a log, never an undo.
+                Button("Try again") { model.retry(retry) }
+                    .buttonStyle(LineButtonStyle())
+                    .handGestureShortcut(.primaryAction, isEnabled: retry.isLog)
+                Button("Close", action: model.home)
+                    .buttonStyle(LineButtonStyle())
+                    .handGestureShortcut(.primaryAction, isEnabled: !retry.isLog)
             }
         }
     }
@@ -86,16 +93,18 @@ private struct HomeView: View {
         #endif
     }
 
-    // Large text or a heart-rate notice can outgrow the screen; scroll only then.
+    // Large text or a small screen can outgrow it: the day line goes first, then it scrolls with Log on top.
     private var fittedHome: some View {
         ViewThatFits(in: .vertical) {
-            home
-            ScrollView { home }
+            home(line: true)
+            home(line: false)
+            ScrollView { home(line: false, logFirst: true) }
         }
     }
 
-    private var home: some View {
+    private func home(line: Bool, logFirst: Bool = false) -> some View {
         VStack(spacing: 8) {
+            if logFirst { logButton }
             // Side by side, or stacked when large text needs the width.
             ViewThatFits(in: .horizontal) {
                 HStack {
@@ -112,33 +121,44 @@ private struct HomeView: View {
             .font(.footnote)
             .foregroundStyle(Theme.muted)
             // Entries made on the phone aren't known here; a line with marks missing would be wrong.
-            if let entries = model.dayLine {
+            // Before the phone has been heard from, an empty line would call the day empty.
+            if line, !model.awaitingPhone, let entries = model.dayLine {
                 DayLine(entries: entries)
                     .privacySensitive()
             }
-            // Nothing has ever arrived from the phone, as on first launch.
-            if model.log.state.phone == nil {
+            if model.awaitingPhone {
                 Text("Open the iPhone app once to sync.")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             #if HEART_CATCH
             if let notice = model.heartNotice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.muted)
             }
             #endif
-            Button("Log an IOI") { model.record() }
-                .buttonStyle(LogButtonStyle())
-                .accessibilityIdentifier("log")
+            if !logFirst { logButton }
             #if HEART_CATCH
-            Button("Start session", action: model.startSession).buttonStyle(LineButtonStyle())
+            Button(model.startingSession ? "Starting…" : "Start session", action: model.startSession)
+                .buttonStyle(LineButtonStyle())
+                .disabled(model.startingSession)
             #endif
         }
     }
 
+    private var logButton: some View {
+        Button("Log an IOI") { model.record() }
+            .buttonStyle(LogButtonStyle())
+            .handGestureShortcut(.primaryAction)
+            .accessibilityIdentifier("log")
+    }
+
     private var countText: some View {
-        Text("\(model.count) today").privacySensitive().accessibilityIdentifier("count")
+        Text("\(model.count) today")
+            .privacySensitive()
+            .accessibilityLabel("\(model.count) \(model.count == 1 ? "IOI" : "IOIs") today")
+            .accessibilityIdentifier("count")
     }
 
     @ViewBuilder private var syncText: some View {
@@ -153,14 +173,17 @@ private struct HomeView: View {
             VStack(spacing: 4) {
                 Text("● Session").font(.footnote).foregroundStyle(Theme.accent).accessibilityLabel("Session")
                 Text(start, style: .timer)
-                    .font(Theme.display(64, relativeTo: .largeTitle))
+                    .font(Theme.display(44, relativeTo: .largeTitle))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                // Log comes straight after the timer, so it is on screen without scrolling.
+                Button("Log an IOI") { model.record() }
+                    .buttonStyle(LogButtonStyle(minHeight: 48))
+                    .handGestureShortcut(.primaryAction)
                 Text("Heart-rate catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
                     .privacySensitive()
-                Button("Log an IOI") { model.record() }.buttonStyle(LogButtonStyle(minHeight: 48))
                 // The frame is inside the label so that all 44 points take the tap.
                 Button(action: model.endSession) {
                     Text("End session")
@@ -190,18 +213,19 @@ private struct LoggedView: View {
     private var settled: Bool { landed || reduceMotion || dimmed }
 
     var body: some View {
-        // A small screen drops the detail line before it lets Undo scroll away.
+        // Undo stays on screen: a small screen or large text drops the detail, then the day line.
         ViewThatFits(in: .vertical) {
-            content(detailed: true)
-            content(detailed: false)
-            ScrollView { content(detailed: true) }
+            content(line: true, detail: true)
+            content(line: true, detail: false)
+            content(line: false, detail: false)
+            ScrollView { content(line: false, detail: true, detailLast: true) }
         }
         .onAppear {
             withAnimation(.spring(duration: 0.35, bounce: 0.35)) { landed = true }
         }
     }
 
-    private func content(detailed: Bool) -> some View {
+    private func content(line: Bool, detail: Bool, detailLast: Bool = false) -> some View {
         VStack(spacing: 2) {
             Text(time(entry))
                 .font(Theme.display(44, relativeTo: .largeTitle))
@@ -210,38 +234,45 @@ private struct LoggedView: View {
                 .lineLimit(1)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .privacySensitive()
-            // The whole day when this watch knows all of it, otherwise just the new mark.
-            if let entries = model.dayLine, entries.contains(where: { $0.id == entry.id }) {
-                DayLine(entries: entries, arriving: entry.id, landed: settled)
-                    .privacySensitive()
-            } else {
-                Mark(landed: settled).accessibilityHidden(true)
+            if line {
+                // The whole day when this watch knows all of it, otherwise just the new mark.
+                if let entries = model.dayLine, entries.contains(where: { $0.id == entry.id }) {
+                    DayLine(entries: entries, arriving: entry.id, landed: settled)
+                        .privacySensitive()
+                } else {
+                    Mark(landed: settled).accessibilityHidden(true)
+                }
             }
             Text(synced ? "Logged" : "Will sync")
                 .font(Theme.display(28, relativeTo: .title2))
                 .accessibilityIdentifier("confirmation")
-            if detailed {
-                Text(synced ? "+1 point. Finish on your phone." : "Goes to your phone when it's close.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            // Side by side so Undo fits a 42 mm screen; stacked when large text needs the width.
+            if detail && !detailLast { detailText }
+            // Side by side so Undo fits a 41 mm screen; stacked when large text needs the width.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 6) { buttons }
                 VStack(spacing: 4) { buttons }
             }
             .padding(.top, 2)
+            if detail && detailLast { detailText }
         }
+    }
+
+    private var detailText: some View {
+        Text(synced ? "+1 point. Finish on your iPhone." : "Goes to your iPhone when it's close.")
+            .font(.footnote)
+            .foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var buttons: some View {
         Button("Undo") { model.undo(entry) }
             .buttonStyle(LineButtonStyle())
             .accessibilityIdentifier("undo")
+        // The double tap gesture only ever closes this: it never undoes.
         Button("OK", action: model.home)
             .buttonStyle(LineButtonStyle())
+            .handGestureShortcut(.primaryAction)
             .accessibilityIdentifier("ok")
     }
 }
@@ -251,16 +282,29 @@ private struct PromptView: View {
     let model: WatchModel
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                Text("Catch an IOI?").font(Theme.display(28, relativeTo: .title2))
-                Text("Your heart rate jumped.").font(.footnote).foregroundStyle(Theme.muted)
-                Button("Yes, log it", action: model.confirmPrompt).buttonStyle(LogButtonStyle(minHeight: 64))
-                Button("Not now", action: model.dismissPrompt).buttonStyle(LineButtonStyle())
-            }
-            .multilineTextAlignment(.center)
+        // Both answers on screen at once; the sentence goes first when there is no room.
+        ViewThatFits(in: .vertical) {
+            content(detail: true)
+            content(detail: false)
+            ScrollView { content(detail: true) }
         }
         .onAppear { AccessibilityNotification.ScreenChanged().post() }
+    }
+
+    private func content(detail: Bool) -> some View {
+        VStack(spacing: 4) {
+            Text("Catch an IOI?").font(Theme.display(28, relativeTo: .title2))
+            // The detector is often wrong, so this never sounds sure.
+            if detail {
+                Text("Could be nothing.").font(.footnote).foregroundStyle(Theme.muted)
+            }
+            Button("Yes, log it", action: model.confirmPrompt).buttonStyle(LogButtonStyle(minHeight: 48))
+            // The double tap gesture dismisses: it must never log something that may not have happened.
+            Button("Not now", action: model.dismissPrompt)
+                .buttonStyle(LineButtonStyle())
+                .handGestureShortcut(.primaryAction)
+        }
+        .multilineTextAlignment(.center)
     }
 }
 #endif

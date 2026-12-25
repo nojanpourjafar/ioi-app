@@ -35,15 +35,26 @@ final class WatchTests: XCTestCase {
         add(attachment)
     }
 
+    func testFirstLaunch() {
+        launch("-firstLaunch")
+        XCTAssertTrue(app.staticTexts["Open the iPhone app once to sync."].exists)
+        screenshot("watch-first-launch")
+        log.tap()
+        expect("confirmation", "Logged")
+        tap("ok")
+        XCTAssertTrue(log.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Open the iPhone app once to sync."].exists)
+    }
+
     func testHomeLogAndUndo() {
         launch()
-        expect("count", "0 today")
+        expect("count", "0 IOIs today")
         screenshot("watch-home")
         log.tap()
         expect("confirmation", "Logged")
         screenshot("watch-logged")
         tap("undo")
-        expect("count", "0 today")
+        expect("count", "0 IOIs today")
     }
 
     func testAlreadyLogged() {
@@ -52,12 +63,12 @@ final class WatchTests: XCTestCase {
         expect("notice", "Already logged")
         screenshot("watch-already-logged")
         tap("OK")
-        expect("count", "1 today")
+        expect("count", "1 IOI today")
     }
 
     func testDayFull() {
         launch("-fullDay")
-        expect("count", "10 today")
+        expect("count", "10 IOIs today")
         log.tap()
         expect("notice", "That's plenty for today")
         screenshot("watch-day-full")
@@ -77,7 +88,7 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The entry is still logged."].exists)
         screenshot("watch-not-undone")
         tap("Close")
-        expect("count", "1 today")
+        expect("count", "1 IOI today")
     }
 
     func testLargeText() {
@@ -87,7 +98,7 @@ final class WatchTests: XCTestCase {
         expect("confirmation", "Logged")
         screenshot("watch-large-logged")
         tap("undo")
-        expect("count", "0 today")
+        expect("count", "0 IOIs today")
     }
 
     #if HEART_CATCH
@@ -118,7 +129,7 @@ final class WatchTests: XCTestCase {
         expectSession(count: 0)
         screenshot("watch-heart-session")
         tap("End session")
-        expect("count", "0 today")
+        expect("count", "0 IOIs today")
     }
     #endif
 
@@ -127,14 +138,14 @@ final class WatchTests: XCTestCase {
         log.tap()
         expect("confirmation", "Will sync")
         tap("ok")
-        expect("count", "1 today")
+        expect("count", "1 IOI today")
         expect("sync", "Will sync")
         screenshot("watch-unsynced")
 
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 60))
         launch("-offline", "-keep")
-        expect("count", "1 today")
+        expect("count", "1 IOI today")
         expect("sync", "Will sync")
     }
 }
