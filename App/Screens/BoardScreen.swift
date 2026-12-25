@@ -26,7 +26,7 @@ struct BoardScreen: View {
                 if !textSize.isAccessibilitySize {
                     Text("\(leader.points)").figure(.hero, tabular: false).foregroundStyle(Color.flare)
                         .contentTransition(.numericText(value: Double(leader.points)))
-                        .padding(.leading, -12).padding(.top, 16).padding(.bottom, -24)
+                        .padding(.leading, -2).padding(.top, 16).padding(.bottom, -24)
                         .accessibilityHidden(true)
                 }
                 Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)

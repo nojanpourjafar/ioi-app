@@ -95,7 +95,7 @@ struct TodayScreen: View {
                 .figure(entries.isEmpty ? .heroQuiet : .hero, tabular: false)
                 .contentTransition(.numericText(value: Double(entries.count)))
                 .foregroundStyle(entries.isEmpty ? Color.muted : Color.ink)
-                .padding(.leading, -12)
+                .padding(.leading, -2)
             VStack(alignment: .leading) {
                 Text(entries.count == 1 ? "IOI today" : "IOIs today").font(.title)
                 if approaches > 0 { Muted(counted(approaches, "approach", "approaches")) }
