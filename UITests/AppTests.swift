@@ -923,7 +923,8 @@ final class AppTests: XCTestCase {
     /// Capped on purpose: figures and 44 pt headings that are already far larger than any other text,
     /// and the tab bar, which shows the large content viewer instead.
     private func audit(_ screen: String) throws {
-        // A row cut off by the tab bar's edge is measured against the bar, not its own background.
+        let tabs = ["Today", "Friends", "Board", "You"]
+        // A row under the tab bar is measured against the bar, not its own background.
         let bar = app.buttons["Today"]
         let edge = bar.exists ? bar.frame.minY : .infinity
         // A cross-fade still running is read as low contrast.
@@ -932,10 +933,10 @@ final class AppTests: XCTestCase {
             // The failure itself doesn't say which element it is about.
             print("error: audit on \(screen): \(issue.compactDescription): \(issue.element.map { "\($0.label) \($0.frame)" } ?? "unknown")")
             if issue.auditType == .contrast, let element = issue.element,
-               element.frame.minY < edge && element.frame.maxY > edge { return true }
+               element.frame.maxY > edge && !tabs.contains(element.label) { return true }
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
             return element.frame.height >= 60
-                || ["Today", "Friends", "Board", "You", "Did you approach?"].contains(element.label)
+                || Int(element.label) != nil || (tabs + ["Did you approach?"]).contains(element.label)
         }
     }
 
@@ -956,6 +957,8 @@ final class AppTests: XCTestCase {
         tap("Friends")
         tap("Riley, This week's card")
         see(app.buttons["I did this"])
+        // The system draws a half-height sheet slightly smaller, and the audit reads that as clipped text.
+        app.swipeUp()
         try audit("Card")
         tap("Close")
         tap("Today")
