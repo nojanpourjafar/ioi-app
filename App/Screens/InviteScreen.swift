@@ -143,7 +143,7 @@ struct RequestsScreen: View {
     var body: some View {
         Page {
             Heading("Friend requests")
-            Muted("Friends see your name, counts and posted recaps. Never contacts or selfies.")
+            Muted("Friends see your name, counts and posted recaps. Never contacts or selfies. Accept only if they told you they sent it.")
             ErrorText(text: error)
             if model.requests.isEmpty { Text("No requests left.").padding(.top, 12) }
             ForEach(model.requests, id: \.id.raw) { request in
