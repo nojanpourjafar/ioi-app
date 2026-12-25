@@ -42,18 +42,23 @@ When it's through, sign in at [App Store Connect](https://appstoreconnect.apple.
 
 A bundle ID is the app's permanent name inside Apple. Use something like `com.yourname.ioi`: letters, numbers, dots and hyphens only. You can't change it after the first upload.
 
-You need three. For each one, [Apple's steps](https://developer.apple.com/help/account/identifiers/register-an-app-id/) are:
+First the app group, which is how the iPhone widget reads today's marks. At [Identifiers](https://developer.apple.com/account/resources/identifiers/list) press **+**, choose **App Groups**, **Continue**, Description `IOI group`, Identifier `group.com.yourname.ioi` (`group.` and then your bundle ID), **Continue**, **Register**.
+
+Then you need four App IDs. For each one, [Apple's steps](https://developer.apple.com/help/account/identifiers/register-an-app-id/) are:
 
 1. Open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and press **+**.
 2. Choose **App IDs**, **Continue**. Type **App**, **Continue**.
-3. **Description**: anything, say `IOI`, `IOI watch`, `IOI widget`. **Explicit**, and paste the bundle ID. Tick no capabilities.
+3. **Description**: anything, say `IOI`, `IOI phone widget`, `IOI watch`, `IOI widget`. **Explicit**, and paste the bundle ID. Tick only the capabilities listed below.
 4. **Continue**, **Register**.
 
 Swap in yours:
 
-- `com.yourname.ioi`
+- `com.yourname.ioi`: tick **App Groups**
+- `com.yourname.ioi.widget`: tick **App Groups** and **Data Protection** (Complete Protection)
 - `com.yourname.ioi.watchkitapp`
 - `com.yourname.ioi.watchkitapp.widget`
+
+Then open each of the first two again, press **Configure** next to **App Groups**, tick your group and **Save**.
 
 While you're there, note your **Team ID** (10 characters, on your [membership page](https://developer.apple.com/account)).
 
@@ -155,7 +160,7 @@ Green means Apple has it. Apple then processes it and emails you when it's done.
 2. In the group, **Invite Testers**, tick yourself, **Add**. Internal testing doesn't wait for App Review. If the group shows no build once processing is done, add it there with **+** next to Builds.
 3. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), open the invite email, tap **View in TestFlight**, then **Install**.
 4. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
-5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button.
+5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button. On the iPhone you can add the **Log an IOI** button to the Lock Screen or Control Center, and the **Today** widget to the Home Screen.
 
 **It's running on fake data.** No server is connected yet, so nothing leaves your phone and friends are made up. Tap **Set up IOI** and make up an email (the app shows you the code), or tap **I have an account** and use `alex@example.com` with `123456` for an account with a week of history. It forgets your sign-in when the app is fully closed. The age check goes by the birthday you type.
 
@@ -175,21 +180,18 @@ If they don't show up in that list, use **External Testing** instead ([Apple's s
 
 The app can ask iOS 26 for the person's age range. Without Apple's [entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.declared-age-range) the question silently gets no answer and the typed birthday decides. It is off for now. To switch it on:
 
-1. At [Identifiers](https://developer.apple.com/account/resources/identifiers/list), open your first App ID (`com.yourname.ioi`), tick **Declared Age Range** and save. The watch IDs don't need it.
-2. In `project.yml`, under `targets:` > `IOIApp:`, next to `info:`, add:
+1. At [Identifiers](https://developer.apple.com/account/resources/identifiers/list), open your first App ID (`com.yourname.ioi`), tick **Declared Age Range** and save. The other IDs don't need it.
+2. In `project.yml`, under `targets:` > `IOIApp:` > `entitlements:` > `properties:`, add one line below the app group:
 
    ```yaml
-       entitlements:
-         path: Generated/App.entitlements
-         properties:
            com.apple.developer.declared-age-range: true
    ```
 
 3. Do a dry run, then a real one.
 
-Nothing else changes: when that file exists, `scripts/testflight.sh` signs the unsigned archive with no identity (ad-hoc) so Apple's signing at upload keeps the entitlement, and stops if it isn't there. **Not yet tried against a real account.** To check, in [App Store Connect](https://appstoreconnect.apple.com) open your build under **TestFlight**, look at its **Build Metadata** and find the entitlement listed for the app.
+Nothing else changes: `scripts/testflight.sh` already signs the unsigned archive with no identity (ad-hoc), so that Apple's signing at upload keeps the app group. With that line it keeps this entitlement too, and stops if it isn't there. **Not yet tried against a real account.** To check, in [App Store Connect](https://appstoreconnect.apple.com) open your build under **TestFlight**, look at its **Build Metadata** and find the entitlement listed for the app.
 
-If you also build from Xcode with a free Apple Account and signing now fails on this capability, delete those lines on your own copy.
+If you also build from Xcode with a free Apple Account and signing now fails on this capability, delete that line on your own copy.
 
 ## When it goes wrong
 
@@ -211,7 +213,7 @@ Open the red run, then the red job and its red step. If the build itself failed 
 | Authentication failed, or 401 | Wrong Key ID or Issuer ID, or the key was revoked. |
 | Something about an agreement or license | Sign in to App Store Connect (look in **Business**) and the developer website and accept it. |
 | No suitable application record | Step 3 isn't done, or `BUNDLE_ID` doesn't match it. |
-| No profiles for, or an identifier is not available | Check all three IDs in step 2. An ID someone else owns means picking another. |
+| No profiles for, or an identifier is not available | Check all four IDs and the app group in step 2. An ID someone else owns means picking another. |
 | The upload job can't download `unsigned-archive` | You approved after 5 days. Press **Run workflow** again. |
 | Build version already used | Press **Run workflow** again for a new number. |
 | Branch is not allowed to deploy | Run it from `main`. |

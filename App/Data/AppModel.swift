@@ -354,8 +354,24 @@ final class AppModel {
 
     /// Today's count and last log time, so the watch can apply the same limits.
     func tellWatch() {
+        tellWidget()
         device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today,
                            saved: index.confirmed ?? [])
+    }
+
+    private func tellWidget() {
+        // Unread files say nothing either way, so the widget keeps what it has.
+        guard indexLoaded else { return }
+        guard index.signedIn else { return device.showOnWidget(nil) }
+        guard loadedFolder == folder else { return }
+        guard state.profile != nil else { return device.showOnWidget(nil) }
+        let now = device.now()
+        let marks = todayEntries.reversed().map {
+            DayMark(occurredAt: $0.occurredAt, utcOffset: $0.utcOffset, approached: $0.approached == .yes, late: isLate($0))
+        }
+        // The next 04:00.
+        device.showOnWidget(WidgetDay(until: (today + 1) * 86400 + 4 * 3600 - device.utcOffset(at: now),
+                                      marks: marks, full: marks.count >= dailyLimit))
     }
 
     // MARK: - Account
@@ -369,6 +385,7 @@ final class AppModel {
     func resume() async {
         await reconcile()
         started = true
+        tellWidget()
     }
 
     func refresh() async {
@@ -537,6 +554,7 @@ final class AppModel {
         let switches = (index.switches ?? []).map { $0.from == index.last ? .init(at: $0.at, from: nobody) : $0 }
         index = PhoneIndex(underAge: index.underAge, wipedAt: now, switches: switches + [.init(at: now, from: nobody)],
                            endSession: true, unconfirmed: index.unconfirmed)
+        device.showOnWidget(nil)
         saveIndex()
         loadedFolder = nil
     }
@@ -890,7 +908,9 @@ final class AppModel {
     private func change(_ body: (inout AccountState) -> Void) -> Bool {
         guard load() else { return false }
         body(&state)
-        return write(state, to: folder)
+        let saved = write(state, to: folder)
+        tellWidget()
+        return saved
     }
 
     /// Friends' data has its own file, so that logging doesn't rewrite it.

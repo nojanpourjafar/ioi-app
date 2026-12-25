@@ -173,6 +173,7 @@ final class StubDevice: Device, @unchecked Sendable {
     var notified: [IOIID] = []
     var permissionRequests = 0
     var unnotified: [IOIID] = []
+    var widget: WidgetDay?
 
     func now() -> Int { time }
     var offset = 0
@@ -185,6 +186,7 @@ final class StubDevice: Device, @unchecked Sendable {
         watch.append((count, lastLoggedAt, day))
         confirmed = saved
     }
+    func showOnWidget(_ day: WidgetDay?) { widget = day }
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
     func removeNotification(_ id: IOIID) { unnotified.append(id) }
     func requestNotifications() async -> Bool {

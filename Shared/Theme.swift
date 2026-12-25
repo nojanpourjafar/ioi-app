@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Design tokens (design/theme.css). Nothing outside this file names a colour or a font.
 extension Color {
@@ -104,7 +105,7 @@ extension ButtonStyle where Self == AppButton {
 }
 
 /// One entry on the day line.
-struct DayMark: Equatable {
+struct DayMark: Codable, Equatable {
     /// Seconds since local midnight.
     let time: Int
     let approached: Bool
@@ -133,10 +134,12 @@ struct DayMarkShape: View {
     let approached: Bool
     let late: Bool
     var size: CGFloat = 16
+    @Environment(\.widgetRenderingMode) var rendering
 
     var body: some View {
         ZStack {
-            Circle().fill(approached ? Color.flare : Color.base)
+            // A tinted widget flattens colours, so only an approach may be filled there.
+            Circle().fill(approached ? Color.flare : rendering == .fullColor ? Color.base : .clear)
             Circle().strokeBorder(approached && !late ? Color.flare : Color.ink,
                                   style: StrokeStyle(lineWidth: 3, dash: late ? [2, 2] : []))
         }

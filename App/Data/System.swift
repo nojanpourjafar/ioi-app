@@ -5,6 +5,7 @@ import IOIWire
 import UIKit
 import UserNotifications
 import WatchConnectivity
+import WidgetKit
 
 struct FileDisk: Disk {
     let root: URL
@@ -89,6 +90,12 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         // So the watch can tell which of its marks are still there.
         if let times = MainActor.assumeIsolated({ model?.todayEntries.map(\.occurredAt) }) { context["times"] = times }
         try? WCSession.default.updateApplicationContext(context)
+    }
+
+    func showOnWidget(_ day: WidgetDay?) {
+        guard WidgetDay.save(day) else { return }
+        WidgetCenter.shared.reloadAllTimelines()
+        ControlCenter.shared.reloadAllControls()
     }
 
     func notifyNewEntry(_ id: IOIID) {

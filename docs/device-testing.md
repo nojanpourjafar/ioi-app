@@ -110,7 +110,7 @@ plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.a
 
 On a Mac you can also run `bash scripts/ci-test-xcodebuild.sh && bash scripts/testflight-test.sh`, which GitHub runs to check the build scripts. Each ends with `ok`.
 
-**A pass:** every `swift test` reports no failures (skipped tests are normal: some want a local server, and the store pictures only run when asked); the scripts print no `FAIL`; both test runs end with `** TEST SUCCEEDED **`; both builds end with `** BUILD SUCCEEDED **`; the store check says `built app: ok (3 binaries)`; the last command prints two matching lines.
+**A pass:** every `swift test` reports no failures (skipped tests are normal: some want a local server, and the store pictures only run when asked); the scripts print no `FAIL`; both test runs end with `** TEST SUCCEEDED **`; both builds end with `** BUILD SUCCEEDED **`; the store check says `built app: ok (4 binaries)`; the last command prints two matching lines.
 
 ## 3. Install on your iPhone and Watch
 
@@ -118,13 +118,13 @@ On a Mac you can also run `bash scripts/ci-test-xcodebuild.sh && bash scripts/te
 
 | | Free Apple Account ("Personal Team") | Apple Developer Program ([99 USD a year](https://developer.apple.com/programs/whats-included/)) |
 |---|---|---|
-| iPhone app, Watch app, watch face widget | Yes | Yes |
+| iPhone app, Watch app, both widgets, Lock Screen button ([App Groups and Data Protection](https://developer.apple.com/help/account/reference/supported-capabilities-ios/)) | Yes | Yes |
 | HealthKit (heart-rate catch) | [Yes](https://developer.apple.com/help/account/reference/supported-capabilities-watchos) | Yes |
 | How long an install lasts | **7 days**, then build and run again | [Usually up to a year](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles) |
 | Limits | [3 devices, 3 apps per device, 10 App IDs per 7 days](https://developer.apple.com/help/account/basics/about-your-developer-account) | Much higher |
 | TestFlight and App Store | No | Yes |
 
-The free account is enough for everything on this page. If you pay for the programme, [TestFlight](testflight.md) can put the app on your phone without a cable. This app uses 3 App IDs (app, Watch app, widget). Enrolling in the paid programme requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
+The free account is enough for everything on this page. If you pay for the programme, [TestFlight](testflight.md) can put the app on your phone without a cable. This app uses 4 App IDs (app, iPhone widget, Watch app, watch widget) and one app group. Enrolling in the paid programme requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
 
 ### Set your own bundle ID
 
@@ -144,9 +144,11 @@ open IOI.xcodeproj
 ### Choose your team
 
 1. In Xcode open **Xcode > Settings > Apple Accounts** (called Accounts in older versions) and add your Apple Account.
-2. Click the blue **IOI** project at the top of the left sidebar. For each of the targets **IOIApp**, **IOIWatch** and **IOIWatchWidget**, open **Signing & Capabilities**, keep "Automatically manage signing" on and choose your name under **Team**. If a **Set Up Signing** button shows, click it and keep the bundle ID that is filled in. ([Apple: signing for devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices))
+2. Click the blue **IOI** project at the top of the left sidebar. For each of the targets **IOIApp**, **IOIWidget**, **IOIWatch** and **IOIWatchWidget**, open **Signing & Capabilities**, keep "Automatically manage signing" on and choose your name under **Team**. If a **Set Up Signing** button shows, click it and keep the bundle ID that is filled in. ([Apple: signing for devices](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices))
 
-You're done when none of the three shows a red error. Every time you regenerate, do both of these sections again.
+**IOIApp** and **IOIWidget** list the app group `group.` plus your bundle ID. If it shows red, press the refresh button under **App Groups**; Xcode then registers it.
+
+You're done when none of the four shows a red error. Every time you regenerate, do both of these sections again.
 
 ### Pair and turn on Developer Mode
 
@@ -165,6 +167,8 @@ The first time, Xcode spends a long while preparing the Watch. Keep it charged a
 **For the heart-rate version:** before running, use **Product > Scheme > Edit Scheme > Run > Build Configuration > Development**, for both schemes. The normal Debug build contains no HealthKit at all.
 
 **For the widget:** touch and hold the watch face, choose Edit, add a complication and pick the IOI app's one. It only opens the app.
+
+**For the iPhone button and widget:** open the app once and sign in. Lock Screen: touch and hold it, **Customize**, tap one of the two bottom buttons' minus, then **+**, and pick **Log an IOI**. Control Center: open it, touch and hold, **Add a Control**. Home Screen: touch and hold, **Edit > Add Widget**, pick the IOI app.
 
 After 7 days on a free account the app stops opening. Plug in and Run again. **Don't delete the app first**, or you lose its data.
 
@@ -185,6 +189,8 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 - [ ] **Siri on iPhone.** Say "Hey Siri, log an IOI" (Siri in English; say the letters). It answers "Logged." and the entry is on Today. If it doesn't know the app, open the app, wait a few minutes and retry.
 - [ ] **Siri on Watch.** Same words to your wrist. It answers "Logged." and the entry reaches the iPhone.
 - [ ] **Action button** (iPhone 15 Pro or any newer model that has one; otherwise skip). **Settings > Action Button**, swipe to **Shortcut**, tap to choose one and pick the IOI app's **Log an IOI** shortcut. Lock the phone and hold the button: "Logged." On an Apple Watch Ultra, try **Settings > Action Button** there too and note whether Log an IOI is offered; we don't know yet.
+- [ ] **Lock Screen and Control Center button.** Lock the phone and use the **Log an IOI** button (no Face ID should be asked for). Unlock: one entry on Today, and on the watch count. Note whether the button looks normal on the locked screen. Sign out in the app: the button reads "Open IOI to log".
+- [ ] **Home Screen widget.** Tap **Log an IOI** on it: the mark appears there and on Today, without the app opening. Lock the phone and swipe right on the Lock Screen: no marks or numbers. Sign out: the marks are gone.
 - [ ] **Camera.** On Today tap **Finish** on an entry, then **Yes, I did**, **No**, **Take selfie**. It asks for the camera once and uses the front one. The selfie is **not** in the Photos app.
 - [ ] **Save the video.** Tap **Play your day**, and at the end **Share > Save Video**. Allow adding to Photos. The video is in Photos, plays, and has no selfie or contact in it.
 - [ ] **VoiceOver** (the screen reader) on the iPhone: ask Siri to "turn on VoiceOver". Swipe right to move, double-tap to press. Log one entry and finish it: every button says what it does, and nothing traps you. Then "Hey Siri, turn off VoiceOver".

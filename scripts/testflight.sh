@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the app for TestFlight. Run from the repository folder, after XcodeGen.
 #   testflight.sh archive          unsigned archive in build/IOI.xcarchive, then checked
+#   testflight.sh sign <archive>   ad hoc signatures that carry the entitlements into the upload
 #   testflight.sh check <archive>  what App Store Connect would refuse, plus the privacy checks
 #   testflight.sh upload <archive> signs in Apple's cloud and uploads (needs the API key)
 set -euo pipefail
@@ -9,17 +10,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 die() { echo "error: $*" >&2; exit 1; }
 need() { for name in "$@"; do [ -n "${!name:-}" ] || die "$name is not set (see docs/testflight.md)"; done; }
 
-# XcodeGen writes this once project.yml gives the app entitlements (docs/testflight.md). Until then it isn't there.
+# XcodeGen writes this from project.yml. The age range key is in it once that is switched on (docs/testflight.md).
 entitlements=Generated/App.entitlements
-
-# An unsigned archive carries no entitlements and the upload can only keep what a signature holds, so
-# sign it with no identity (ad-hoc), inside out.
-sign_adhoc() {
-  local app=build/IOI.xcarchive/Products/Applications/IOIApp.app
-  codesign --force --sign - "$app/Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex"
-  codesign --force --sign - "$app/Watch/IOIWatch.app"
-  codesign --force --sign - --entitlements "$entitlements" "$app"
-}
+age_range=com.apple.developer.declared-age-range
+wants_age_range() { grep -qs "$age_range" "$entitlements"; }
 
 check_team() {
   need APPLE_TEAM_ID
@@ -44,7 +38,7 @@ archive() {
   [ -z "${SERVER_KEY:-}" ] || settings+=("SERVER_KEY=$SERVER_KEY")
   bash "$here/ci-xcodebuild.sh" archive -project IOI.xcodeproj -scheme IOIApp -configuration Release \
     -destination "generic/platform=iOS" -archivePath build/IOI.xcarchive "${settings[@]}"
-  [ ! -f "$entitlements" ] || sign_adhoc
+  BUNDLE_ID=$bundle sign build/IOI.xcarchive
   BUNDLE_ID=$bundle check build/IOI.xcarchive
 }
 
@@ -55,17 +49,40 @@ expect() { # plist, key path, wanted
   [ "$got" = "$3" ] || die "$1: $2 is '$got', wanted '$3'"
 }
 
+# An unsigned archive carries no entitlements and the upload can only keep what a signature holds, so sign it
+# with no identity (ad-hoc), inside out. Without this the widget would never see the day. The file XcodeGen
+# writes still says $(BUNDLE_ID), so the lists are made here: keep them the same as in project.yml.
+sign() {
+  local bundle=${BUNDLE_ID:-com.example.ioi}
+  local app=$1/Products/Applications/IOIApp.app
+  local group="<key>com.apple.security.application-groups</key><array><string>group.$bundle</string></array>"
+  local protect="<key>com.apple.developer.default-data-protection</key><string>NSFileProtectionComplete</string>"
+  local age="" dir plist
+  ! wants_age_range || age="<key>$age_range</key><true/>"
+  plist=$(mktemp)
+  for dir in "$app"/Frameworks/* "$app/Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex" "$app/Watch/IOIWatch.app"; do
+    [ ! -e "$dir" ] || codesign --force --sign - "$dir"
+  done
+  printf '<plist version="1.0"><dict>%s%s</dict></plist>' "$group" "$protect" > "$plist"
+  codesign --force --sign - --entitlements "$plist" "$app/PlugIns/IOIWidget.appex"
+  printf '<plist version="1.0"><dict>%s%s</dict></plist>' "$group" "$age" > "$plist"
+  codesign --force --sign - --entitlements "$plist" "$app"
+  rm -f "$plist"
+}
+
 check() {
   local bundle=${BUNDLE_ID:-com.example.ioi}
   local app=$1/Products/Applications/IOIApp.app
   local watch=$app/Watch/IOIWatch.app
   local widget=$watch/PlugIns/IOIWatchWidget.appex
+  local phone=$app/PlugIns/IOIWidget.appex
   local dir key
-  for dir in "$app" "$watch" "$widget"; do
+  for dir in "$app" "$phone" "$watch" "$widget"; do
     [ -f "$dir/Info.plist" ] || die "missing from the archive: $dir"
   done
 
   expect "$app/Info.plist" CFBundleIdentifier "$bundle"
+  expect "$phone/Info.plist" CFBundleIdentifier "$bundle.widget"
   expect "$watch/Info.plist" CFBundleIdentifier "$bundle.watchkitapp"
   expect "$widget/Info.plist" CFBundleIdentifier "$bundle.watchkitapp.widget"
   expect "$watch/Info.plist" WKCompanionAppBundleIdentifier "$bundle"
@@ -77,7 +94,7 @@ check() {
   build=$(value "$app/Info.plist" CFBundleVersion)
   [ -n "$version" ] && [ -n "$build" ] || die "the app has no version or build number"
   [ -z "${BUILD_NUMBER:-}" ] || [ "$build" = "$BUILD_NUMBER" ] || die "build number is $build, wanted $BUILD_NUMBER"
-  for dir in "$watch" "$widget"; do
+  for dir in "$phone" "$watch" "$widget"; do
     expect "$dir/Info.plist" CFBundleShortVersionString "$version"
     expect "$dir/Info.plist" CFBundleVersion "$build"
   done
@@ -85,12 +102,19 @@ check() {
   for key in NSCameraUsageDescription NSPhotoLibraryAddUsageDescription; do
     [ -n "$(value "$app/Info.plist" "$key")" ] || die "the app has no $key"
   done
+  [ -f "$phone/PrivacyInfo.xcprivacy" ] || die "no privacy manifest in $phone"
+  for dir in "$app" "$phone"; do
+    expect "$dir/Info.plist" AppGroup "group.$bundle"
+    [[ $(codesign -d --entitlements - --xml "$dir" 2>/dev/null) == *">group.$bundle<"* ]] || die "no app group entitlement on $dir"
+  done
+  [[ $(codesign -d --entitlements - --xml "$phone" 2>/dev/null) == *NSFileProtectionComplete* ]] ||
+    die "the widget's data protection entitlement is missing"
   for dir in "$app" "$watch"; do
     [ -f "$dir/PrivacyInfo.xcprivacy" ] || die "no privacy manifest in $dir"
     [ -f "$dir/Assets.car" ] && [[ $(plutil -p "$dir/Info.plist") == *CFBundleIconName* ]] || die "no app icon in $dir"
   done
-  if [ -f "$entitlements" ]; then
-    [[ $(codesign -d --entitlements - --xml "$app" 2>/dev/null) == *com.apple.developer.declared-age-range* ]] ||
+  if wants_age_range; then
+    [[ $(codesign -d --entitlements - --xml "$app" 2>/dev/null) == *"$age_range"* ]] ||
       die "the app is not signed with the Declared Age Range entitlement"
   fi
   # No HealthKit or photo reading in anything that ships.
@@ -132,7 +156,8 @@ PLIST
 
 case ${1:-} in
   archive) archive ;;
+  sign) sign "${2:?path to the archive}" ;;
   check) check "${2:?path to the archive}" ;;
   upload) upload "${2:?path to the archive}" ;;
-  *) die "usage: testflight.sh archive | check <archive> | upload <archive>" ;;
+  *) die "usage: testflight.sh archive | sign <archive> | check <archive> | upload <archive>" ;;
 esac

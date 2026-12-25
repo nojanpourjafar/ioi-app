@@ -15,6 +15,9 @@ public func nextStep(_ entry: Entry, hasContact: Bool, now: Int) -> Step? {
 
 public enum LogCheck: Sendable { case ok, tooSoon, dayFull }
 
+/// Most entries in one day.
+public let dailyLimit = 10
+
 /// Whether an entry that happened at `at` is allowed, whenever it arrives.
 /// Deleted entries don't count. Pass the `id` of a received entry so that a
 /// resend of a known one is not refused.
@@ -24,7 +27,7 @@ public func canLog(at: Int, utcOffset: Int, existing: [Entry], id: IOIID? = nil)
     if live.contains(where: { abs(at - $0.occurredAt) < 30 }) { return .tooSoon }
     let day = dayNumber(at: at, utcOffset: utcOffset)
     let sameDay = live.filter { dayNumber(at: $0.occurredAt, utcOffset: $0.utcOffset) == day }
-    return sameDay.count >= 10 ? .dayFull : .ok
+    return sameDay.count >= dailyLimit ? .dayFull : .ok
 }
 
 /// Applies one entry received from the watch. A known id is left as it is,

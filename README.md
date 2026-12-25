@@ -60,6 +60,7 @@ The first one taps through the app like a person would. It takes a while, go get
 |---|---|
 | `App` | The iPhone app |
 | `Watch`, `WatchWidget` | The watch app and its watch face button |
+| `Widget` | The iPhone's Home Screen widget and Lock Screen button |
 | `Packages/IOICore` | Points, days and streaks |
 | `Packages/IOIBackend` | The fake server, and the real one for later |
 | `Packages/SpikeDetector` | Notices when your heart jumps |

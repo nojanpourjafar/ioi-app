@@ -24,8 +24,8 @@ if [ "${1:-}" = "--app" ]; then
     keys=$(plutil -p "$plist")
     report "$bundle has a health or photo-read key" "$(grep -E 'NSHealth|NSPhotoLibraryUsageDescription' <<<"$keys" || true)"
   done < <(find "$app" -name Info.plist)
-  # The phone app, the embedded watch app and its widget.
-  [ "$binaries" -ge 3 ] || { echo "FAIL: expected phone, watch and widget binaries, found $binaries" >&2; exit 1; }
+  # The phone app and its widget, the embedded watch app and its widget.
+  [ "$binaries" -ge 4 ] || { echo "FAIL: expected phone, watch and both widget binaries, found $binaries" >&2; exit 1; }
   [ "$fail" = 0 ] && echo "built app: ok ($binaries binaries)"
   exit "$fail"
 fi
@@ -57,12 +57,12 @@ else
 fi
 
 # 2. No photo-library access (saving from the share sheet, the add-only key, is allowed).
-report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Shared Watch WatchWidget Packages)"
+report "photo-library access" "$(search 'PhotosUI|import +Photos([^A-Za-z]|$)|PHPhotoLibrary|PHAsset|PHPicker|PhotosPicker|UIImagePickerController|NSPhotoLibraryUsageDescription' project.yml App Shared Widget Watch WatchWidget Packages)"
 
 # 3. No HealthKit outside the development configuration.
 # The development build's own keys and entitlement live in Development/, which nothing else may use.
-report "HealthKit key or entitlement" "$(search '[Hh]ealth[Kk]it|NSHealth' project.yml; find App Shared Watch WatchWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -exec grep -HniE 'healthkit|NSHealth' {} + || true)"
-report "HealthKit code outside #if HEART_CATCH" "$(find App Shared Watch WatchWidget Packages -type f -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 awk '
+report "HealthKit key or entitlement" "$(search '[Hh]ealth[Kk]it|NSHealth' project.yml; find App Shared Widget Watch WatchWidget -type f \( -name '*.plist' -o -name '*.entitlements' \) -exec grep -HniE 'healthkit|NSHealth' {} + || true)"
+report "HealthKit code outside #if HEART_CATCH" "$(find App Shared Widget Watch WatchWidget Packages -type f -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 awk '
   FNR == 1 { depth = 0; open = 0 }
   { line = $0; sub(/\/\/.*/, "", line) }
   line ~ /^[ \t]*#if/ { depth++; gated[depth] = (line ~ /^[ \t]*#if +HEART_CATCH([ \t]*&&[^|]*)?[ \t]*$/); open += gated[depth]; next }

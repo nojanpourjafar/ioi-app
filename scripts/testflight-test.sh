@@ -17,10 +17,13 @@ bundle() { # dir, name, bundle ID, extra JSON keys
   plist "$1/Info.plist" "{\"CFBundleExecutable\":\"$2\",\"CFBundleIdentifier\":\"$3\",\"CFBundleShortVersionString\":\"0.1.0\",\"CFBundleVersion\":\"7.1\"$4}"
 }
 app=$tmp/good.xcarchive/Products/Applications/IOIApp.app
-bundle "$app" IOIApp a.b.c ',"ITSAppUsesNonExemptEncryption":false,"CFBundleURLTypes":[{"CFBundleURLName":"a.b.c"}],"NSCameraUsageDescription":"x","NSPhotoLibraryAddUsageDescription":"x","CFBundleIconName":"AppIcon"'
+bundle "$app" IOIApp a.b.c ',"ITSAppUsesNonExemptEncryption":false,"CFBundleURLTypes":[{"CFBundleURLName":"a.b.c"}],"AppGroup":"group.a.b.c","NSCameraUsageDescription":"x","NSPhotoLibraryAddUsageDescription":"x","CFBundleIconName":"AppIcon"'
+bundle "$app/PlugIns/IOIWidget.appex" IOIWidget a.b.c.widget ',"AppGroup":"group.a.b.c"'
 bundle "$app/Watch/IOIWatch.app" IOIWatch a.b.c.watchkitapp ',"WKCompanionAppBundleIdentifier":"a.b.c","CFBundleIconName":"AppIcon"'
 bundle "$app/Watch/IOIWatch.app/PlugIns/IOIWatchWidget.appex" IOIWatchWidget a.b.c.watchkitapp.widget ''
 for dir in "$app" "$app/Watch/IOIWatch.app"; do touch "$dir/PrivacyInfo.xcprivacy" "$dir/Assets.car"; done
+touch "$app/PlugIns/IOIWidget.appex/PrivacyInfo.xcprivacy"
+BUNDLE_ID=a.b.c bash "$here/testflight.sh" sign "$tmp/good.xcarchive" > "$tmp/out" 2>&1 || { cat "$tmp/out"; echo "signing failed"; exit 1; }
 
 check() { BUNDLE_ID=a.b.c BUILD_NUMBER=7.1 bash "$here/testflight.sh" check "$1" > "$tmp/out" 2>&1; }
 check "$tmp/good.xcarchive" || { cat "$tmp/out"; echo "a good archive failed"; exit 1; }
@@ -39,6 +42,10 @@ broken "ITSAppUsesNonExemptEncryption" 'plutil -remove ITSAppUsesNonExemptEncryp
 broken "no NSCameraUsageDescription" 'plutil -remove NSCameraUsageDescription Info.plist'
 broken "no privacy manifest" 'rm Watch/IOIWatch.app/PrivacyInfo.xcprivacy'
 broken "no app icon" 'rm Assets.car'
+broken "missing from the archive" 'rm -rf PlugIns/IOIWidget.appex'
+broken "no privacy manifest" 'rm PlugIns/IOIWidget.appex/PrivacyInfo.xcprivacy'
+broken "no app group entitlement" 'codesign --force --sign - PlugIns/IOIWidget.appex'
+broken "data protection entitlement is missing" 'printf "<plist version=\"1.0\"><dict><key>com.apple.security.application-groups</key><array><string>group.a.b.c</string></array></dict></plist>" > "$tmp/group.plist" && codesign --force --sign - --entitlements "$tmp/group.plist" PlugIns/IOIWidget.appex'
 broken "health or photo-read key" 'plutil -insert NSHealthShareUsageDescription -string x Watch/IOIWatch.app/Info.plist'
 
 refuses() { # expected message, command
@@ -72,7 +79,9 @@ for status in 0 70; do
   [ -z "$(find "$tmp" -name '*.p8' -o -name 'signing.*')" ] || { echo "signing files left behind"; exit 1; }
 done
 
-# With entitlements, the archive is signed ad-hoc so the upload can keep them.
+# The archive is signed ad-hoc so the upload can keep the entitlements. The age range one only once it is on.
+entitled() { codesign -d --entitlements - --xml "$1" 2>/dev/null; }
+[[ $(entitled "$app") != *declared-age-range* ]] || { echo "age range signed while switched off"; exit 1; }
 printf '#!/usr/bin/env bash\nmkdir -p build && cp -R "$RUNNER_TEMP/good.xcarchive" build/IOI.xcarchive\n' > "$tmp/bin/xcodebuild"
 mkdir Generated
 printf '%s' '{"com.apple.developer.declared-age-range":true}' | plutil -convert xml1 -o Generated/App.entitlements - # codesign only reads XML
@@ -81,6 +90,10 @@ PATH="$tmp/bin:$PATH" DRY_RUN=true BUNDLE_ID=a.b.c BUILD_NUMBER=7.1 bash "$scrip
   { cat "$tmp/out"; echo "signing the archive failed"; exit 1; }
 signed=build/IOI.xcarchive/Products/Applications/IOIApp.app
 codesign --verify --deep --strict "$signed" || { echo "the signature is broken"; exit 1; }
-[[ $(codesign -d --entitlements - --xml "$signed" 2>/dev/null) == *declared-age-range* ]] ||
-  { echo "the entitlement is not in the signature"; exit 1; }
+[[ $(entitled "$signed") == *declared-age-range* ]] || { echo "the age range entitlement is not in the signature"; exit 1; }
+for dir in "$signed" "$signed/PlugIns/IOIWidget.appex"; do
+  [[ $(entitled "$dir") == *">group.a.b.c<"* ]] || { echo "no app group in the signature of $dir"; exit 1; }
+done
+[[ $(entitled "$signed/PlugIns/IOIWidget.appex") == *NSFileProtectionComplete* ]] ||
+  { echo "the widget's data protection is not in the signature"; exit 1; }
 echo ok
