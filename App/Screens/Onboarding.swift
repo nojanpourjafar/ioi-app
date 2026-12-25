@@ -1,0 +1,366 @@
+import IOIBackend
+import IOICore
+import IOIWire
+import SwiftUI
+#if canImport(DeclaredAgeRange)
+import DeclaredAgeRange
+#endif
+
+/// Signed out, or signed in without a profile.
+struct Onboarding: View {
+    @Environment(AppModel.self) var model
+    enum Step { case intro, birth, consent, email, code, name }
+    @State var step = Step.intro
+    /// `yyyy-MM-dd`, empty until the birth date screen is passed.
+    @State var birthDate = ""
+    @State var email = ""
+    @State var page: LegalPage?
+
+    var body: some View {
+        Group {
+            if model.isUnderAge {
+                notYet
+            } else {
+                switch step {
+                case .intro: intro
+                case .birth: BirthDateStep { birthDate = $0; step = .consent }
+                case .consent: ConsentStep(open: { page = $0 }) {
+                    // Someone who already verified their email only lacks a profile.
+                    step = model.account == .needsProfile ? .name : .email
+                }
+                case .email: EmailStep(email: $email) { step = .code }
+                case .code: CodeStep(email: email) {
+                    // "I have an account" skipped the age and consent screens.
+                    step = birthDate.isEmpty ? .birth : .name
+                }
+                case .name: NameStep(birthDate: birthDate)
+                }
+            }
+        }
+        .sheet(item: $page) { LegalScreen(page: $0) }
+    }
+
+    private var intro: some View {
+        Page(centred: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Your day,").font(.number)
+                Text("played back.").font(.numberQuiet)
+            }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Muted("Tap your watch when you catch an IOI. Tonight, watch the day replay.")
+                .padding(.vertical, 12)
+            DayLine(marks: [(10, false), (13, true), (18, false), (21, true)].map {
+                DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
+            }, label: "Example day")
+        } footer: {
+            Button("Set up \(appName)") { step = .birth }.buttonStyle(.app())
+            Button("I have an account") { step = .email }.buttonStyle(.app(.quiet))
+        }
+    }
+
+    private var notYet: some View {
+        Page(centred: true) {
+            Heading("Not yet.")
+            Muted("\(appName) is for people 14 and older. We didn't keep your details.")
+        } footer: {
+        }
+    }
+}
+
+private struct BirthDateStep: View {
+    @Environment(AppModel.self) private var model
+    let next: (String) -> Void
+    @State private var day = 0
+    @State private var month = 0
+    @State private var year = 0
+    @State private var error: String?
+
+    private static let months = ["January", "February", "March", "April", "May", "June", "July", "August",
+                                 "September", "October", "November", "December"]
+
+    var body: some View {
+        let thisYear = Calendar(identifier: .gregorian)
+            .component(.year, from: Date(timeIntervalSince1970: Double(model.device.now())))
+        Page {
+            Heading("When were you born?")
+            Muted("It can't be changed later. Friends never see it.")
+            picker("Day", value: day == 0 ? nil : "\(day)", selection: $day, options: (1...31).map { ($0, "\($0)") })
+            picker("Month", value: month == 0 ? nil : Self.months[month - 1], selection: $month,
+                   options: Self.months.enumerated().map { ($0.offset + 1, $0.element) })
+            picker("Year", value: year == 0 ? nil : String(year), selection: $year,
+                   options: stride(from: thisYear, through: thisYear - 100, by: -1).map { ($0, String($0)) })
+            ErrorText(text: error)
+        } footer: {
+            Button("Continue", action: check)
+                .buttonStyle(.app())
+                .disabled(day == 0 || month == 0 || year == 0)
+        }
+    }
+
+    private func picker(_ title: String, value: String?, selection: Binding<Int>,
+                        options: [(Int, String)]) -> some View {
+        Menu {
+            Picker(title, selection: selection) {
+                ForEach(options, id: \.0) { Text($0.1).tag($0.0) }
+            }
+        } label: {
+            HStack {
+                Text(value ?? title).foregroundStyle(value == nil ? Color.muted : Color.ink)
+                Spacer()
+                Text("⌄").foregroundStyle(Color.muted)
+            }
+            .field()
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(value.map { "\(title), \($0)" } ?? title)
+        .accessibilityIdentifier("birth\(title)")
+    }
+
+    private func check() {
+        let calendar = Calendar(identifier: .gregorian)
+        let parts = DateComponents(calendar: calendar, year: year, month: month, day: day)
+        guard parts.isValidDate else {
+            error = "That date doesn't exist."
+            return
+        }
+        let text = String(format: "%04d-%02d-%02d", year, month, day)
+        // Under 14 is remembered by the model, which switches to the stop screen.
+        if model.checkBirthDate(text) {
+            next(text)
+        } else if !model.isUnderAge {
+            error = "Check the date."
+        }
+    }
+}
+
+private struct ConsentStep: View {
+    let open: (LegalPage) -> Void
+    let next: () -> Void
+    @State private var agreed = false
+
+    var body: some View {
+        Page {
+            Heading("Before you join")
+            VStack(spacing: 0) {
+                Line { TwoLines(title: "Friends always see", detail: "Your name, counts and score") }
+                Line { TwoLines(title: "Friends see only if you post", detail: "That day's times and approaches") }
+                Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies") }
+            }
+            Text("Log only what happened to you. A no ends it. Never record, name or describe the other person.")
+                .padding(.top, 12)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { links }
+                VStack(alignment: .leading) { links }
+            }
+        } footer: {
+            Button { agreed.toggle() } label: {
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(Color.edge, lineWidth: 2)
+                        .background(agreed ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 4))
+                        .overlay { if agreed { Text("✓").font(.body.bold()).foregroundStyle(Color.base) } }
+                        .frame(width: 24, height: 24)
+                    Text("I agree to the policy and rules")
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(agreed ? .isSelected : [])
+            .accessibilityIdentifier("agree")
+            Button("Continue", action: next).buttonStyle(.app()).disabled(!agreed)
+        }
+    }
+
+    @ViewBuilder private var links: some View {
+        ForEach([LegalPage.privacy, .rules, .contact]) { page in
+            Button { open(page) } label: {
+                Text(page.rawValue).font(.footnote).underline().frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct EmailStep: View {
+    @Environment(AppModel.self) private var model
+    @Binding var email: String
+    let next: () -> Void
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        Page {
+            Heading("What's your email?")
+            Muted("We'll send a 6-digit code. No password.")
+            TextField("Email", text: $email)
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .field(failed: error != nil)
+                .accessibilityIdentifier("emailField")
+            ErrorText(text: error)
+        } footer: {
+            Button("Send code") {
+                busy = true
+                Task {
+                    do {
+                        try await model.sendCode(email: email.trimmingCharacters(in: .whitespaces))
+                        next()
+                    } catch {
+                        self.error = "Couldn't send a code. Check the address and your connection."
+                    }
+                    busy = false
+                }
+            }
+            .buttonStyle(.app())
+            .disabled(busy || !email.contains("@"))
+        }
+    }
+}
+
+private struct CodeStep: View {
+    @Environment(AppModel.self) private var model
+    let email: String
+    let next: () -> Void
+    @State private var code = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        Page {
+            Heading("Check your email")
+            Muted("We sent a 6-digit code to \(email).")
+            Muted("This is a demo with no email. The code is \(FakeServer.code).", font: .footnote)
+            TextField("Code", text: $code)
+                .font(.head)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .field(failed: error != nil)
+                .accessibilityIdentifier("codeField")
+            ErrorText(text: error)
+        } footer: {
+            Button("Verify", action: verify)
+                .buttonStyle(.app())
+                .disabled(busy || code.count < 6)
+            Button("Send a new code") {
+                Task {
+                    do {
+                        try await model.sendCode(email: email)
+                        error = nil
+                    } catch {
+                        self.error = "Couldn't send a code. Try again."
+                    }
+                }
+            }
+            .buttonStyle(.app(.quiet))
+        }
+    }
+
+    private func verify() {
+        busy = true
+        Task {
+            do {
+                try await model.verify(email: email, code: code)
+                // With a profile the app has already moved on.
+                if model.account == .needsProfile { next() }
+                if model.account == .loading { error = "Couldn't load your account. Check your connection." }
+            } catch {
+                self.error = "That code didn't match. Check it, or send a new one."
+            }
+            busy = false
+        }
+    }
+}
+
+private struct NameStep: View {
+    @Environment(AppModel.self) private var model
+    let birthDate: String
+    @State private var name = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    var body: some View {
+        Page {
+            Heading("What should friends call you?")
+            TextField("Display name", text: $name)
+                .textContentType(.nickname)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .field(failed: error != nil)
+                .accessibilityIdentifier("nameField")
+            Muted("Shown to accepted friends only.", font: .footnote)
+            ErrorText(text: error)
+        } footer: {
+            finishButton
+        }
+    }
+
+    private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
+
+    @ViewBuilder private var finishButton: some View {
+        let disabled = busy || !(1...24).contains(trimmed.count)
+        #if canImport(DeclaredAgeRange)
+        if #available(iOS 26.0, *) {
+            AgeRangeButton(disabled: disabled) { finish($0) }
+        } else {
+            Button("Finish setup") { finish(nil) }.buttonStyle(.app()).disabled(disabled)
+        }
+        #else
+        Button("Finish setup") { finish(nil) }.buttonStyle(.app()).disabled(disabled)
+        #endif
+    }
+
+    private func finish(_ band: AgeBand?) {
+        busy = true
+        Task {
+            do {
+                try await model.createProfile(name: trimmed, birthDate: birthDate, systemBand: band)
+                _ = await model.requestNotifications()
+            } catch BackendError.rejected {
+                error = "That name can't be used. Try another."
+            } catch AccountError.underAge {
+                // The stop screen takes over.
+            } catch {
+                self.error = "Couldn't reach \(appName). Try again."
+            }
+            busy = false
+        }
+    }
+}
+
+#if canImport(DeclaredAgeRange)
+/// Asks the system for an age range first. Without the entitlement, or when the person
+/// declines, the answer is nil and the birth date they entered decides.
+@available(iOS 26.0, *)
+private struct AgeRangeButton: View {
+    @Environment(\.requestAgeRange) private var requestAgeRange
+    let disabled: Bool
+    let finish: (AgeBand?) -> Void
+
+    var body: some View {
+        Button("Finish setup") {
+            Task {
+                // UI tests run the self-declared path; the system sheet can't be driven.
+                if isDemoRun { return finish(nil) }
+                finish(await band())
+            }
+        }
+        .buttonStyle(.app())
+        .disabled(disabled)
+    }
+
+    private func band() async -> AgeBand? {
+        guard let response = try? await requestAgeRange(ageGates: 14, 18),
+              case .sharing(let range) = response else { return nil }
+        if let lower = range.lowerBound {
+            return lower >= 18 ? .adult : lower >= 14 ? .teen : .under14
+        }
+        return range.upperBound.map { $0 < 14 ? .under14 : .teen }
+    }
+}
+#endif
