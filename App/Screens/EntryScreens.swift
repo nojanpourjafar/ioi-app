@@ -211,14 +211,15 @@ private struct LogRefusedScreen: View {
     private var title: String {
         switch result {
         case .tooSoon: "Already logged"
-        case .dayFull: "That's plenty for today"
+        case .dayFull: at == nil ? "That's plenty for today" : "That day is full"
         default: "That one didn't save"
         }
     }
 
     private var detail: String {
         switch result {
-        case .tooSoon: "You already have one within 30 seconds of that time."
+        case .tooSoon: at == nil ? "You logged one less than 30 seconds ago."
+            : "You already have one within 30 seconds of that time."
         case .dayFull: "10 entries is the most a day holds."
         default: "This iPhone couldn't save it. Free some space or unlock it, then try again."
         }
@@ -265,6 +266,7 @@ private struct BackdateScreen: View {
             Button("Cancel", action: close).buttonStyle(.app(.quiet))
         }
         .onAppear { if time == .distantPast { time = date(now - 3600) } }
+        .onChange(of: time) { error = nil }
     }
 
     private func date(_ seconds: Int) -> Date { Date(timeIntervalSince1970: Double(seconds)) }
