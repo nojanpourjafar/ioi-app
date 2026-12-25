@@ -7,3 +7,6 @@ echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
 unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
 xcodebuild -version
 "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+# The project is generated, so the exact versions of the libraries are kept with the package that uses them.
+mkdir -p IOI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+cp Packages/IOIBackend/Package.resolved IOI.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
