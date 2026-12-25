@@ -13,10 +13,9 @@ case ${2:-} in
       if found "$text"; then echo "error: demo data in a build with a server: $text" >&2; exit 1; fi
     done ;;
   present)
-    # Not alex@: the demo world puts that one together while running.
-    for text in taylor@example.com casey@example.com; do
-      found "$text" > /dev/null || { echo "error: no demo data in a demo build: $text" >&2; exit 1; }
-    done ;;
+    # Only this one: the others are put together while running, or are for UI tests and optimized away.
+    text=casey@example.com
+    found "$text" > /dev/null || { echo "error: no demo data in a demo build: $text" >&2; exit 1; } ;;
   *) echo "usage: check-demo.sh <path> absent|present" >&2; exit 2 ;;
 esac
 echo "demo data $2: ok"
