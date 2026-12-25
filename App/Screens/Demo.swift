@@ -197,12 +197,12 @@ private func lastWeek(_ world: DemoWorld, now: Int) async throws -> FakeBackend 
 }
 
 #if WALK_BY
-/// Casey, 16, with nothing yet.
+/// Robin, 16, with nothing yet.
 private func teenager(in world: DemoWorld) async throws -> FakeBackend {
     let backend = FakeBackend(server: world.server)
-    try await backend.sendCode(email: "casey@example.com", creating: true)
-    _ = try await backend.verify(email: "casey@example.com", code: FakeServer.code)
-    _ = try await backend.createProfile(name: "Casey", birthDate: "2010-03-05", systemBand: nil)
+    try await backend.sendCode(email: "robin@example.com", creating: true)
+    _ = try await backend.verify(email: "robin@example.com", code: FakeServer.code)
+    _ = try await backend.createProfile(name: "Robin", birthDate: "2010-03-05", systemBand: nil)
     return backend
 }
 #endif

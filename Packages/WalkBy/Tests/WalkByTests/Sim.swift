@@ -2,6 +2,8 @@ import Foundation
 import WalkBy
 import Testing
 
+/// Long enough that a test can move the clock by an hour without walk-by switching itself off.
+let longOn: TimeInterval = 3 * 3600
 let t0 = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
 /// SplitMix64, so that every run draws the same keys.
@@ -19,8 +21,10 @@ struct Seeded: RandomNumberGenerator, Sendable {
 let adult = WalkProfile(isAdult: true)
 
 /// Set up and switched on at `t0`.
-func engine(_ index: Int, saved: Data? = nil) throws -> Engine {
-    var engine = try Engine(saved: saved, random: Seeded(state: UInt64(index + 1)))
+func engine(_ index: Int, saved: Data? = nil, autoOff: TimeInterval = Tuning().autoOff) throws -> Engine {
+    var tuning = Tuning()
+    tuning.autoOff = autoOff
+    var engine = try Engine(saved: saved, tuning: tuning, random: Seeded(state: UInt64(index + 1)))
     _ = engine.handle(.setProfile(adult), at: t0)
     _ = engine.handle(.setOn(true), at: t0)
     return engine

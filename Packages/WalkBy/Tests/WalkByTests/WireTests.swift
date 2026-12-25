@@ -134,7 +134,8 @@ func aConfirmationNobodyAskedForClosesTheLink(engineIsCentral: Bool) throws {
 @Test func theSessionTagChangesOnATimerEvenWhileConnected() throws {
     var first = try RawPeer(engineIsCentral: true)
     let before = try first.nextFrame().dropFirst(2).prefix(16)
-    var peer = try RawPeer(engineIsCentral: true)
+    // Our side answers, so no check of its own is left waiting to time out.
+    var peer = try RawPeer(engineIsCentral: false)
     try peer.hello()
     peer.now += 899
     peer.feed(.tick)

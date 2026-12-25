@@ -106,7 +106,7 @@ func onlyClosePhonesMatch(rssi: Int, matches: Bool) throws {
 }
 
 @Test func fourthUnmatchedPressInAnHourIsRefused() throws {
-    var phone = try engine(0)
+    var phone = try engine(0, autoOff: longOn)
     for seconds in [0.0, 100, 200] {
         #expect(phone.handle(.press, at: t0 + seconds).refusals.isEmpty)
     }

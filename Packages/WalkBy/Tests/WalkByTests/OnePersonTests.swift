@@ -19,7 +19,7 @@ import Testing
 }
 
 @Test func movingTheClockBackEndsThePressAndChecksGoOn() throws {
-    var peer = try RawPeer(engineIsCentral: true)
+    var peer = try RawPeer(engineIsCentral: true, engine: engine(0, autoOff: longOn))
     try peer.hello()
     try peer.check(yes: false)
     peer.now += 3

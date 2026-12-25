@@ -68,7 +68,7 @@ func switchingPracticeDuringAPressMakesItReachNobodyReal(startsOn: Bool) throws 
 }
 
 @Test func afterTheClockIsSetBackTheSamePersonCanStillBeMatched() throws {
-    let sim = try Sim()
+    let sim = try Sim(engines: [engine(0, autoOff: longOn), engine(1, autoOff: longOn)])
     sim.connect(0, 1)
     sim.press(0, 1)
     sim.run(30)

@@ -160,7 +160,7 @@ private struct MatchPage: View {
             if found.match.isPractice {
                 Muted("Practice person. Not a real person, and it does this with everyone.")
             } else {
-                Text("Compare it with theirs. The same colour and word means it was you two.")
+                Text("Compare it with theirs. A different colour or word means it wasn't you two. The same one isn't proof.")
                 Muted("A press isn't aimed, and this doesn't say who they are.", font: .footnote)
             }
             outcome

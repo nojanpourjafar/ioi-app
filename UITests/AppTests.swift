@@ -532,7 +532,7 @@ final class AppTests: XCTestCase {
         shot("walkby-on")
         tap("I like them")
         see(text("You both pressed"))
-        see(text("Practice person"))
+        see(starting("Practice person."))
         XCTAssertFalse(app.buttons["Log it as an IOI"].exists, "the practice person is not an IOI")
         shot("walkby-match")
         tap("Done")
