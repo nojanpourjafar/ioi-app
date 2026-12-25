@@ -1,0 +1,70 @@
+import XCTest
+
+/// Launched with a fake phone, an empty store and a fixed clock.
+@MainActor
+final class WatchTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func launch(_ arguments: String...) {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTest"] + arguments
+        app.launch()
+        XCTAssertTrue(log.waitForExistence(timeout: 30))
+    }
+
+    private var log: XCUIElement { app.buttons["log"] }
+
+    private func expect(_ identifier: String, _ label: String) {
+        let text = app.staticTexts[identifier]
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertEqual(text.label, label)
+    }
+
+    private func tap(_ identifier: String) {
+        let button = app.buttons[identifier]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        if !button.isHittable { app.swipeUp() }
+        button.tap()
+    }
+
+    private func screenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testHomeLogAndUndo() {
+        launch()
+        expect("count", "0 today")
+        screenshot("watch-home")
+        log.tap()
+        expect("confirmation", "Logged")
+        screenshot("watch-logged")
+        tap("undo")
+        expect("count", "0 today")
+    }
+
+    func testAlreadyLogged() {
+        launch("-recentLog")
+        log.tap()
+        expect("notice", "Already logged")
+        screenshot("watch-already-logged")
+    }
+
+    func testUnsyncedEntrySurvivesRelaunch() {
+        launch("-offline")
+        log.tap()
+        expect("confirmation", "Will sync")
+        tap("ok")
+        expect("count", "1 today")
+        expect("sync", "Will sync")
+        screenshot("watch-unsynced")
+
+        app.terminate()
+        launch("-offline", "-keep")
+        expect("count", "1 today")
+        expect("sync", "Will sync")
+    }
+}
