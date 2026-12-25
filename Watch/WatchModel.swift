@@ -108,9 +108,9 @@ final class WatchModel {
             WKInterfaceDevice.current().play(.success)
             show(.logged(entry, synced: transport.isReachable), for: WatchLog.undoWindow)
         case .alreadyLogged:
-            show(.notice("Already logged"), for: 2)
+            notice("Already logged")
         case .dayFull:
-            show(.notice("That's plenty for today"), for: 2)
+            notice("That's plenty for today")
         case .notSaved:
             WKInterfaceDevice.current().play(.failure)
             show(.failed(title: "Not saved", detail: "Nothing was logged. Free up space on your watch, then try again.",
@@ -120,7 +120,10 @@ final class WatchModel {
 
     func undo(_ entry: Entry) {
         now = clock()
-        if log.undo(entry.id, now: now) || now - entry.loggedAt > WatchLog.undoWindow {
+        if log.undo(entry.id, now: now) {
+            WKInterfaceDevice.current().play(.click)
+            show(.home)
+        } else if now - entry.loggedAt > WatchLog.undoWindow {
             show(.home)
         } else {
             WKInterfaceDevice.current().play(.failure)
@@ -137,6 +140,12 @@ final class WatchModel {
 
     func home() {
         show(.home)
+    }
+
+    private func notice(_ text: String) {
+        WKInterfaceDevice.current().play(.retry)
+        // VoiceOver needs longer than 2 s to get there; OK closes it.
+        show(.notice(text), for: WKAccessibilityIsVoiceOverRunning() ? nil : 2)
     }
 
     private func show(_ next: Screen, for seconds: Int? = nil) {

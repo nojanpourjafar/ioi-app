@@ -1,4 +1,5 @@
 import IOICore
+import IOIWire
 import SwiftUI
 
 struct RootView: View {
@@ -28,23 +29,44 @@ struct RootView: View {
             HomeView(model: model)
         case let .logged(entry, synced):
             LoggedView(model: model, entry: entry, synced: synced)
+                .id(entry.id.raw)
         case let .notice(text):
-            ScrollView {
+            Fitted {
                 Text(text)
                     .font(Theme.display(28, relativeTo: .title2))
-                    .multilineTextAlignment(.center)
                     .accessibilityIdentifier("notice")
+                // Entries made on the phone aren't known here; a line with marks missing would be wrong.
+                if model.todaysEntries.count == model.count {
+                    DayLine(entries: model.todaysEntries)
+                        .privacySensitive()
+                }
                 Button("OK", action: model.home).buttonStyle(LineButtonStyle())
             }
         case let .failed(title, detail, retry):
-            ScrollView {
+            Fitted {
                 Text(title).font(Theme.display(28, relativeTo: .title2)).foregroundStyle(Theme.danger)
                 Text(detail).font(.footnote).foregroundStyle(Theme.muted)
                 Button("Try again") { model.retry(retry) }.buttonStyle(LineButtonStyle())
                 Button("Close", action: model.home).buttonStyle(LineButtonStyle())
             }
-            .multilineTextAlignment(.center)
         }
+    }
+}
+
+/// Centred when it fits; large text scrolls.
+private struct Fitted<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            stack.frame(maxHeight: .infinity)
+            ScrollView { stack }
+        }
+        .multilineTextAlignment(.center)
+    }
+
+    private var stack: some View {
+        VStack(spacing: 8) { content }
     }
 }
 
@@ -73,18 +95,32 @@ private struct HomeView: View {
 
     private var home: some View {
         VStack(spacing: 8) {
-            HStack {
-                Text("\(model.count) today").accessibilityIdentifier("count")
-                Spacer()
-                if model.unsynced {
-                    Text("Will sync").accessibilityIdentifier("sync")
+            // Side by side, or stacked when large text needs the width.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    countText
+                    Spacer()
+                    syncText
                 }
+                VStack(alignment: .leading) {
+                    countText
+                    syncText
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .font(.footnote)
             .foregroundStyle(Theme.muted)
             // Entries made on the phone aren't known here; a line with marks missing would be wrong.
             if model.todaysEntries.count == model.count {
                 DayLine(entries: model.todaysEntries)
+                    .privacySensitive()
+            }
+            // Nothing has ever arrived from the phone, as on first launch.
+            if model.log.state.phone == nil {
+                Text("Open the iPhone app once to sync.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.muted)
+                    .multilineTextAlignment(.center)
             }
             #if HEART_CATCH
             if let notice = model.heartNotice {
@@ -97,6 +133,16 @@ private struct HomeView: View {
             #if HEART_CATCH
             Button("Start session", action: model.startSession).buttonStyle(LineButtonStyle())
             #endif
+        }
+    }
+
+    private var countText: some View {
+        Text("\(model.count) today").privacySensitive().accessibilityIdentifier("count")
+    }
+
+    @ViewBuilder private var syncText: some View {
+        if model.unsynced {
+            Text("Will sync").accessibilityIdentifier("sync")
         }
     }
 
@@ -134,29 +180,57 @@ private struct LoggedView: View {
     let entry: Entry
     let synced: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var landed = false
+
+    /// The entry is already saved, so the mark landing delays nothing.
+    private var settled: Bool { landed || reduceMotion || dimmed }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 2) {
-                Text(time(entry))
-                    .font(Theme.display(48, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                Text(synced ? "Logged" : "Will sync")
-                    .font(Theme.display(28, relativeTo: .title2))
-                    .accessibilityIdentifier("confirmation")
+        // A small screen drops the detail line before it lets Undo scroll away.
+        ViewThatFits(in: .vertical) {
+            content(detailed: true)
+            content(detailed: false)
+            ScrollView { content(detailed: true) }
+        }
+        .onAppear {
+            withAnimation(.spring(duration: 0.35, bounce: 0.35)) { landed = true }
+        }
+    }
+
+    private func content(detailed: Bool) -> some View {
+        VStack(spacing: 2) {
+            Text(time(entry))
+                .font(Theme.display(44, relativeTo: .largeTitle))
+                .monospacedDigit()
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .privacySensitive()
+            // The whole day when this watch knows all of it, otherwise just the new mark.
+            if model.todaysEntries.count == model.count, model.todaysEntries.contains(where: { $0.id == entry.id }) {
+                DayLine(entries: model.todaysEntries, arriving: entry.id, landed: settled)
+                    .privacySensitive()
+            } else {
+                Mark(landed: settled).accessibilityHidden(true)
+            }
+            Text(synced ? "Logged" : "Will sync")
+                .font(Theme.display(28, relativeTo: .title2))
+                .accessibilityIdentifier("confirmation")
+            if detailed {
                 Text(synced ? "+1 point. Finish on your phone." : "Goes to your phone when it's close.")
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
-                // Side by side so Undo fits a 42 mm screen; stacked when large text needs the width.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) { buttons }
-                    VStack(spacing: 4) { buttons }
-                }
-                .padding(.top, 2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            // Side by side so Undo fits a 42 mm screen; stacked when large text needs the width.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { buttons }
+                VStack(spacing: 4) { buttons }
+            }
+            .padding(.top, 2)
         }
     }
 
@@ -184,6 +258,7 @@ private struct PromptView: View {
             }
             .multilineTextAlignment(.center)
         }
+        .onAppear { AccessibilityNotification.ScreenChanged().post() }
     }
 }
 #endif
@@ -191,16 +266,15 @@ private struct PromptView: View {
 /// 04:00 to 04:00. A ring is an IOI.
 private struct DayLine: View {
     let entries: [Entry]
+    var arriving: IOIID?
+    var landed = true
 
     var body: some View {
         GeometryReader { area in
             ZStack {
                 Rectangle().fill(Theme.line).frame(height: 2)
                 ForEach(entries, id: \.id.raw) { entry in
-                    Circle()
-                        .strokeBorder(Theme.ink, lineWidth: 3)
-                        .background(Circle().fill(.black))
-                        .frame(width: 16, height: 16)
+                    Mark(landed: landed || entry.id != arriving)
                         .position(x: 8 + (area.size.width - 16) * fraction(entry), y: area.size.height / 2)
                 }
             }
@@ -214,6 +288,20 @@ private struct DayLine: View {
     private func fraction(_ entry: Entry) -> Double {
         let seconds = (entry.occurredAt + entry.utcOffset - 4 * 3600) % 86400
         return Double(seconds < 0 ? seconds + 86400 : seconds) / 86400
+    }
+}
+
+/// An IOI's ring. A new one drops onto its place.
+private struct Mark: View {
+    var landed = true
+
+    var body: some View {
+        Circle()
+            .strokeBorder(Theme.ink, lineWidth: 3)
+            .background(Circle().fill(.black))
+            .frame(width: 16, height: 16)
+            .scaleEffect(landed ? 1 : 2.4)
+            .opacity(landed ? 1 : 0)
     }
 }
 

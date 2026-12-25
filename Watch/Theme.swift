@@ -27,6 +27,7 @@ struct LogButtonStyle: ButtonStyle {
         let configuration: ButtonStyleConfiguration
         let minHeight: CGFloat
         @Environment(\.isLuminanceReduced) private var dimmed
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             let shape = RoundedRectangle(cornerRadius: 32)
@@ -44,6 +45,9 @@ struct LogButtonStyle: ButtonStyle {
                     }
                 }
                 .opacity(configuration.isPressed ? 0.7 : 1)
+                // The face gives under the finger.
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
         }
     }
 }

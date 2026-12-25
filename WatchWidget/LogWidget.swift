@@ -53,26 +53,29 @@ private struct LogWidgetView: View {
                 Ring()
                 VStack(alignment: .leading) {
                     Text(name).font(.headline).widgetAccentable()
-                    Text("Log an IOI")
+                    Text("Log an IOI").foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
         case .accessoryCorner:
-            Ring()
-                // A bare shape isn't an accessibility element, so the label alone would be dropped.
-                .accessibilityElement()
+            badge
                 .widgetLabel("Log an IOI")
                 .accessibilityLabel(spoken)
         default:
-            ZStack {
-                AccessoryWidgetBackground()
-                Ring()
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            badge
+                .accessibilityLabel(spoken)
         }
+    }
+
+    /// The ring on the system's disc, which follows the face's tint and Always On.
+    private var badge: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            Ring()
+        }
+        .accessibilityElement(children: .ignore)
     }
 }
 
