@@ -91,8 +91,8 @@ struct BoardScreen: View {
             }
             Text(name(row)).bold()
             // One count to a line, so a number never parts from its word.
-            Muted(iois(row), font: .footnote)
-            Muted(approaches(row), font: .footnote)
+            Muted(row.iois == 0 ? "Nothing yet" : iois(row), font: .footnote)
+            if row.approaches > 0 { Muted(approaches(row), font: .footnote) }
             Rectangle().fill(Color.divider).frame(height: 1)
         }
         .padding(.vertical, 4)
@@ -104,7 +104,11 @@ struct BoardScreen: View {
 
     private func approaches(_ row: LeaderboardRow) -> String { counted(row.approaches, "approach", "approaches") }
 
-    private func detail(_ row: LeaderboardRow) -> String { "\(iois(row)) · \(approaches(row))" }
+    /// Nothing counts off what someone didn't do.
+    private func detail(_ row: LeaderboardRow) -> String {
+        if row.iois == 0 { return "Nothing yet" }
+        return row.approaches == 0 ? iois(row) : "\(iois(row)) · \(approaches(row))"
+    }
 
     private func rank(_ row: LeaderboardRow) -> some View {
         // 28 pt: the audit flags the 44 pt face here as not scaling.
