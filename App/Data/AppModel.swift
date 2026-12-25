@@ -699,8 +699,9 @@ final class AppModel {
         // Watch entries from the erased account's time go nowhere; other accounts' keep their way home.
         let nobody = UserID(raw: "erased")
         let switches = (index.switches ?? []).map { $0.from == index.last ? .init(at: $0.at, from: nobody) : $0 }
-        index = PhoneIndex(underAge: index.underAge, wipedAt: now, switches: switches + [.init(at: now, from: nobody)],
-                           endSession: true, unconfirmed: index.unconfirmed)
+        // The age holds are about the person holding this iPhone, so they outlast the account.
+        index = PhoneIndex(underAge: index.underAge, ageHeld: index.ageHeld, systemMinor: index.systemMinor, wipedAt: now,
+                           switches: switches + [.init(at: now, from: nobody)], endSession: true, unconfirmed: index.unconfirmed)
         device.showOnWidget(nil)
         saveIndex()
         loadedFolder = nil

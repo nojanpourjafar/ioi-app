@@ -724,6 +724,21 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(model.awkwardness(id))
     }
 
+    func testDeletingTheAccountDoesNotLiftTheAgeHold() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        await model.systemAnswered(.under14)
+        try await model.deleteAccount()
+        XCTAssertTrue(model.isAgeHeld)
+        XCTAssertEqual(model.log(), .unavailable)
+        let again = await phone.launch()
+        XCTAssertTrue(again.isAgeHeld)
+        // A later answer still lifts it, and a minor stays one until then.
+        await again.systemAnswered(.adult)
+        XCTAssertFalse(again.isAgeHeld)
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()
