@@ -1,0 +1,33 @@
+name: Database
+on:
+  workflow_dispatch:
+  push:
+    paths: [supabase/**, .github/workflows/db.yml]
+  pull_request:
+    paths: [supabase/**, .github/workflows/db.yml]
+permissions:
+  contents: read
+jobs:
+  db:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - name: Start the local stack
+        run: supabase start
+      - name: Database tests
+        run: supabase test db
+      - name: API and account deletion tests
+        run: |
+          set -a
+          eval "$(supabase status -o env)"
+          set +a
+          node --test --test-concurrency=1 supabase/tests/api/api.test.mjs
+      - name: Function logs
+        if: failure()
+        run: docker logs supabase_edge_runtime_ioi-app 2>&1 | tail -100
