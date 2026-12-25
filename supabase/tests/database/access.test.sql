@@ -71,6 +71,7 @@ select is((select count(*)::int from profiles), 2, 'self: own profile and one fr
 select is((select count(*)::int from iois where owner = pg_temp.u('a')), 2, 'self: all my rows, posted or not (reinstall)');
 select is((select count(*)::int from friendships), 1, 'self: blocking removed the friendship');
 select is((select count(*)::int from blocks), 1, 'self: own blocks');
+select results_eq($$ select id, name from blocked_profiles() $$, $$ values (pg_temp.u('c'), 'Cy') $$, 'self: names of people I blocked');
 select lives_ok($$ update profiles set name = 'Ari B' where id = pg_temp.u('a') $$, 'self: rename');
 select throws_ok($$ update profiles set name = 'fuck' where id = pg_temp.u('a') $$, 'P0001', 'name_not_allowed', 'name filter on rename');
 select throws_ok($$ update profiles set id = pg_temp.u('1') where id = pg_temp.u('a') $$, '42501', null, 'profile id is not editable');
@@ -88,6 +89,7 @@ select is((select count(*)::int from profiles where id = pg_temp.u('a')), 1, 'fr
 select is((select count(*)::int from iois where owner = pg_temp.u('a')), 1, 'friend: posted rows only');
 select is((select count(*)::int from reactions where owner = pg_temp.u('a')), 1, 'friend: reads reactions');
 select is((select count(*)::int from blocks), 0, 'friend: not others'' blocks');
+select is_empty($$ select * from blocked_profiles() $$, 'friend: not others'' blocked list');
 update profiles set name = 'Hacked' where id = pg_temp.u('a');
 update iois set approached = true, posted = false where owner = pg_temp.u('a');
 delete from iois where owner = pg_temp.u('a');
@@ -127,6 +129,7 @@ begin
   return next is((select count(*)::int from public.friendships where a in (user_low, user_high)), 0, label || ': no friendships');
   return next is((select count(*)::int from public.friend_requests where a in (from_user, to_user)), 0, label || ': no requests');
   return next is((select count(*)::int from public.blocks), 0, label || ': no blocks');
+  return next is((select count(*)::int from public.blocked_profiles()), 0, label || ': no blocked list');
   return next is((select count(*)::int from public.reactions), 0, label || ': no reactions');
   return next is((select count(*)::int from public.stats(0, 100000) where user_id = a), 0, label || ': no stats');
   return next throws_ok(format('insert into public.reactions (owner, day, kind) values (%L, 1, ''fire'')', a),
