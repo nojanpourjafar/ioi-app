@@ -24,9 +24,9 @@ struct BoardScreen: View {
             if !alone, let leader = rows.first, leader.points > 0 {
                 // At accessibility sizes the figure would push every row off the first screen.
                 if !textSize.isAccessibilitySize {
-                    Text("\(leader.points)").figure(.hero, tabular: false).foregroundStyle(Color.flare)
+                    Text("\(leader.points)").figure(.number, tabular: false).foregroundStyle(Color.flare)
                         .contentTransition(.numericText(value: Double(leader.points)))
-                        .padding(.leading, -2).padding(.top, 16).padding(.bottom, -24)
+                        .padding(.leading, -2).padding(.top, 8).padding(.bottom, -16)
                         .accessibilityHidden(true)
                 }
                 Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
