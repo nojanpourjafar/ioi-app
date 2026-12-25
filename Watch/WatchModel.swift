@@ -87,7 +87,7 @@ final class WatchModel {
         if ProcessInfo.processInfo.arguments.contains("-flakyDisk") {
             var first = true
             save = { state in
-                if first || state.pending.contains(where: { $0.deleted }) {
+                if first && !state.pending.isEmpty || state.pending.contains(where: { $0.deleted }) {
                     first = false
                     throw CocoaError(.fileWriteOutOfSpace)
                 }
