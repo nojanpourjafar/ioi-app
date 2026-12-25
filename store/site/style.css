@@ -1,7 +1,7 @@
 /* Tokens match design/theme.css */
 @font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Light.ttf);font-weight:300;font-display:swap}
 @font-face{font-family:Display;src:url(fonts/SofiaSansExtraCondensed-Bold.ttf);font-weight:700;font-display:swap}
-:root{--base:#0D1012;--line:#5E686E;--muted:#9BA6AB;--ink:#ECF1F0;--accent:#FF7A45;color-scheme:dark}
+:root{--base:#0D1012;--line:#5E686E;--muted:#ADB8BD;--ink:#ECF1F0;--accent:#FF7A45;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--base);color:var(--ink);font:400 1.0625rem/1.55 -apple-system,system-ui,sans-serif;max-width:42rem;margin:0 auto;padding:24px;overflow-wrap:break-word}
 a{color:var(--accent);text-underline-offset:3px}

@@ -9,12 +9,16 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Apple data type | What it is here |
 |---|---|
 | Email Address | sign-in codes |
-| Name | display name shown to friends |
+| Name | display name shown to friends; also kept in blocks and safety reports |
 | User ID | account id |
-| Other User Content | entry time, time zone, approached yes/no, posted flag; invites, friends, blocks, reactions, reports |
+| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag; invites, friend requests, friends, blocks, reactions, reports, wrong-code times |
 | Other Data Types | birth date |
 
 **Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, location, health or heart rate, address book, photo library, diagnostics.
+
+Checked 2026-12-25 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
+
+**IP address:** the host's sign-in records and logs can hold it and the device type. It is used only to run and protect the service, not to locate or follow anyone, so no extra data type is listed. Apple says to declare by how you use it; a judgement call (lawyer).
 
 Before submitting: check the hosting and email providers' terms for any logging that changes these answers, and check the privacy report Xcode makes from the archive (includes the Supabase library).
 
@@ -28,16 +32,17 @@ Answer the App Store Connect questionnaire like this, and check each answer agai
 | Parental controls | No |
 | User-generated content | Yes |
 | Social media | Yes (friends see and react to posted days) |
-| Messaging and chat | No |
+| Messaging and chat | No (only four fixed emoji and posted days, friends only). A judgement call |
 | Advertising | No |
 | Unrestricted web access | No |
 | Shared location | No |
 | Dating and relationships | No |
 | Contests | Frequent (the leaderboard is always there). A judgement call |
 | Mature or suggestive themes | Infrequent |
+| Health or wellness topics | No (it logs, it gives no advice) |
 | Gambling and everything else | No / None |
 
-Then override to **16+**. The terms require 14+; Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/).
+Then override to **16+**. The terms require 14+; Apple says an app whose licence sets a higher minimum age than the calculated rating [must override it](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/). [Rating values](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/). Checked 2026-12-25: social media or frequent contests calculate to 13+, so the override is still needed.
 
 ## Export compliance
 The app uses only the standard encryption built into iOS (HTTPS).

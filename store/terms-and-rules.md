@@ -1,4 +1,4 @@
-# Eyes Met terms and community rules
+# IOI terms and community rules
 
 *Draft. Not reviewed by a lawyer.*
 
@@ -10,7 +10,7 @@ Effective [DATE]. These are an agreement between you and [COMPANY NAME]. By crea
 3. Never record, photograph, name or describe the other person, including in a selfie or display name.
 4. Don't approach where it isn't safe or welcome. Under 18, don't approach adults. 18 or over, don't approach anyone under 18.
 5. No bullying, sexual content, hate or fake age.
-6. See a problem? Report or block. In danger, call emergency services.
+6. See a problem? Report or block. Reporting a person, not just a recap, also blocks them. In danger, call emergency services.
 
 There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts.
 

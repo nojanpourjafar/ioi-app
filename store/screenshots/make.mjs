@@ -15,7 +15,7 @@ const browserPath = process.env.BROWSER ?? "/Applications/Brave Browser.app/Cont
 // iPhone 6.3" (required) and 6.9". https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications
 const PHONE = [[1206, 2622], [1320, 2868]];
 const WATCH = [416, 496]; // Series 10/11/12, the size the captures were taken at
-const C = { base: "#0D1012", ink: "#ECF1F0", muted: "#9BA6AB", accent: "#FF7A45", edge: "#5E686E" };
+const C = { base: "#0D1012", ink: "#ECF1F0", muted: "#ADB8BD", accent: "#FF7A45", edge: "#5E686E" };
 
 // capture, headline, line under it
 // The You screen is left out until its capture lists "Your entries" outside "Only on your devices".

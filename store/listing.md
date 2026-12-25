@@ -1,7 +1,7 @@
 # App Store listing (US storefront first)
 
 ## Name (limit 30)
-Eyes Met
+IOI
 
 ## Subtitle (limit 30)
 Caught a look? Log it.
@@ -15,9 +15,9 @@ confidence,social,courage,journal,recap,friends,streak,approach,hello,talk,watch
 ## Description (limit 4000)
 You know when someone looks at you for a second too long? This app is for that.
 
-The fancy name is an indicator of interest, or IOI: a glance, a smile, whatever you count. Eyes Met is where you keep score of the ones you noticed, and the times you actually walked over.
+An IOI is an indicator of interest: a glance, a smile, whatever you count. The app is where you keep score of the ones you noticed, and the times you actually walked over.
 
-- One tap on Apple Watch or iPhone logs it.
+- One tap on Apple Watch or iPhone logs it. Siri, Shortcuts and the iPhone Action button work too, even while the iPhone is locked.
 - Later, tell it whether you said hi. Walking over is worth 3 points, however it goes. Noticing is worth 1.
 - Play your day back as a short recap, a tiny movie about you. Save it or share it as a video.
 - Stack up brave weeks: weeks where you said hi at least once.
@@ -27,7 +27,8 @@ An entry is your own note. It doesn't prove what anyone else was thinking. Maybe
 
 WHO SEES WHAT
 - Contacts you save and selfies you take are never uploaded.
-- Accepted friends see your name, your score and your counts for each day. They see the times only for days you post.
+- Accepted friends see your name, your score and your counts for each day, including which days you approached. By checking often, they can work out roughly when you logged.
+- They see the exact times only for days you post.
 - No public profiles, no matching, no messages.
 - No ads, no tracking.
 - You can delete your entries and your account inside the app.
