@@ -260,7 +260,9 @@ private struct LoggedView: View {
                     Mark(landed: settled).accessibilityHidden(true)
                 }
             }
-            Text(synced ? "Logged" : "Will sync")
+            // The caption is the first thing to go for room, so the headline must be true without it.
+            Text(model.underFourteen || model.log.isUncounted(entry) ? "Not counted" : synced ? "Logged" : "Will sync")
+                .accessibilityValue(detail ? "" : caption)
                 .font(Theme.display(28, relativeTo: .title2))
                 .accessibilityIdentifier("confirmation")
                 // VoiceOver reads this first, then Undo.
