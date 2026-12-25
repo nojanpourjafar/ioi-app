@@ -10,6 +10,10 @@ on:
         description: Also take the store pictures
         type: boolean
         default: false
+      preview_video:
+        description: Also record the app preview video
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -203,3 +207,45 @@ jobs:
           name: screenshots-store
           path: screenshots
           if-no-files-found: error
+
+  preview:
+    if: github.event_name == 'workflow_dispatch' && inputs.preview_video
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - run: bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
+      - name: Build the app and its tests
+        run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM"
+      - name: Record the app
+        timeout-minutes: 15
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          mkdir -p preview/raw
+          xcrun simctl io "$SIM" recordVideo --codec=h264 preview/raw/screen.mov 2> preview/raw/record.log &
+          recorder=$!
+          trap 'kill -INT $recorder 2>/dev/null || true; wait $recorder || true' EXIT
+          for _ in $(seq 300); do grep -q "Recording started" preview/raw/record.log && break; sleep 0.1; done
+          grep -q "Recording started" preview/raw/record.log || { echo "::error::the recording did not start"; cat preview/raw/record.log; exit 1; }
+          perl -MTime::HiRes=time -e 'printf "%.3f\n", time' > preview/raw/start.txt
+          TEST_RUNNER_PREVIEW_MARKS="$PWD/preview/raw/marks.txt" bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOIUITests/AppPreview $TIMEOUTS -resultBundlePath results/preview.xcresult
+      - name: Cut and check the video
+        run: |
+          xcrun -sdk macosx swiftc -O scripts/preview-video.swift -o "$RUNNER_TEMP/preview-video"
+          "$RUNNER_TEMP/preview-video" preview/raw/screen.mov preview/raw/marks.txt "$(cat preview/raw/start.txt)" preview/out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-preview
+          path: preview/out
+          if-no-files-found: error
+      # The untouched recording, to see what went wrong.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() }}
+        with:
+          name: app-preview-raw
+          path: preview/raw
+          if-no-files-found: ignore
