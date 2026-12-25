@@ -169,7 +169,7 @@ struct RequestsScreen: View {
             Heading("Friend requests")
             Muted("Friends see your name, counts and posted recaps. Never contacts or selfies. Accept only if they told you they sent it.")
             ErrorText(text: error)
-            if model.requests.isEmpty { Text("No requests left.").padding(.top, 12) }
+            if model.requests.isEmpty { Muted("No requests left.").padding(.top, 12) }
             ForEach(model.requests, id: \.id.raw) { request in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

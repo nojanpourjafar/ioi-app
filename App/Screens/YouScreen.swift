@@ -134,7 +134,7 @@ private struct EntriesScreen: View {
     var body: some View {
         Page {
             Heading("Your entries")
-            if model.entries.isEmpty { Text("Nothing yet. Noticing counts when it happens.").padding(.top, 12) }
+            if model.entries.isEmpty { Muted("Nothing yet. Noticing counts when it happens.").padding(.top, 12) }
             // Lazy: a year of logging is thousands of rows.
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(model.entries, id: \.id.raw) { entry in
@@ -169,8 +169,8 @@ private struct ContactsScreen: View {
         let saved = model.entries.compactMap { entry in model.contact(entry.id).map { (entry: entry, contact: $0) } }
         Page {
             Heading("Saved contacts")
-            if saved.isEmpty { Text("None saved.").padding(.top, 12) }
             Muted("Only on this iPhone. Never uploaded or backed up.", font: .footnote)
+            if saved.isEmpty { Muted("None saved.").padding(.top, 12) }
             LazyVStack(spacing: 0) {
                 ForEach(saved, id: \.entry.id.raw) { item in
                     Line {
@@ -211,8 +211,8 @@ private struct SelfiesScreen: View {
         let taken = model.entries.filter { $0.selfieFile != nil }
         Page {
             Heading("Selfies")
-            if taken.isEmpty { Text("None yet.").padding(.top, 12) }
             Muted("Only on this iPhone, only in your own recap. Delete an entry to delete its selfie.", font: .footnote)
+            if taken.isEmpty { Muted("None yet.").padding(.top, 12) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in
                     VStack(alignment: .leading, spacing: 4) {
@@ -268,7 +268,7 @@ private struct BlockedScreen: View {
                 if !loaded {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 32)
                 } else {
-                    Text(model.sync.offline ? "Couldn't load the list. Check your connection." : "Nobody is blocked.")
+                    Muted(model.sync.offline ? "Couldn't load the list. Check your connection." : "Nobody is blocked.")
                         .padding(.top, 12)
                 }
             }
