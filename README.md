@@ -10,7 +10,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 
 ## The whole thing in 30 seconds
 
-<img src="docs/images/watch.png" alt="Two Apple Watch screens: the log button and the logged confirmation with Undo" width="320" align="right">
+<img src="docs/images/demo.gif" alt="The iPhone app: logging an IOI, saying yes to the approach question, the recap playing and the leaderboard" width="240" align="right">
 
 - **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
 - **Own up to it.** Did you say hi? Did you get their number? A no is fine, most of them are.
@@ -18,6 +18,8 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 - **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
 
 Getting turned down is worth the same points as getting a number. That's kind of the point.
+
+<img src="docs/images/watch.png" alt="Two Apple Watch screens: the log button and the logged confirmation with Undo" width="320">
 
 ## What we won't do
 
