@@ -306,17 +306,18 @@ struct CardSheet: View {
     @Environment(\.dismiss) var dismiss
     let friend: Profile
     @State var busy = false
-    @State var failed = false
+    @State var problem: String?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Muted("This week, you and \(friend.name)", font: .footnote)
-                if let card = model.card(with: friend.id) {
+                // Gone from my list while this was open: there is nothing left to tick, and no word on why.
+                if model.friends.contains(where: { $0.id == friend.id }), let card = model.card(with: friend.id) {
                     Heading(weekCards[card.number], font: .title)
                     Muted("Only with people you know. A no is a normal answer. Leave it there.",
                           font: .footnote)
-                    ErrorText(text: failed ? "That didn't go through. Try again." : nil)
+                    ErrorText(text: problem)
                     if card.both {
                         Text("You both did it.")
                     } else if card.mine {
@@ -329,6 +330,9 @@ struct CardSheet: View {
                     if card.mine {
                         Button("Undo") { tick(card, done: false) }.buttonStyle(.app(.quiet))
                     }
+                } else {
+                    Text("This card isn't available any more.")
+                        .onAppear { AccessibilityNotification.LayoutChanged().post() }
                 }
                 Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
             }
@@ -344,14 +348,18 @@ struct CardSheet: View {
 
     private func tick(_ card: WeekCard, done: Bool) {
         busy = true
-        failed = false
+        problem = nil
         Task {
             do {
                 try await model.tickCard(with: friend.id, card, done: done)
                 // Spoken, or the button just vanishes.
                 AccessibilityNotification.LayoutChanged().post()
+            } catch BackendError.rejected {
+                // Trying again would be refused too. A friendship that ended shows on the next fetch.
+                problem = "This card can't be ticked right now."
+                await model.refreshSocial()
             } catch {
-                failed = true
+                problem = "That didn't go through. Try again."
             }
             busy = false
         }
