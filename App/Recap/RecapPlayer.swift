@@ -7,6 +7,7 @@ struct RecapPlayer: View {
     private let script: RecapScript
     private let selfies: [IOIID: Image]
     private let onPost, onShare: (() -> Void)?
+    private let shareTitle: String
     private let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,11 +26,12 @@ struct RecapPlayer: View {
     ///   - selfies: the user's own, by entry. Shown here only, never exported.
     ///   - onPost: nil hides the button, as for a friend's recap. Likewise `onShare`.
     init(script: RecapScript, selfies: [IOIID: Image] = [:], onPost: (() -> Void)? = nil,
-         onShare: (() -> Void)? = nil, onClose: @escaping () -> Void) {
+         onShare: (() -> Void)? = nil, shareTitle: String = "Share", onClose: @escaping () -> Void) {
         self.script = script
         self.selfies = selfies
         self.onPost = onPost
         self.onShare = onShare
+        self.shareTitle = shareTitle
         self.onClose = onClose
     }
 
@@ -123,7 +125,7 @@ struct RecapPlayer: View {
     @ViewBuilder private var row: some View {
         button("Replay", oneLine: true) { play() }
         if let onShare {
-            button("Share", oneLine: true) { onShare() }
+            button(shareTitle, oneLine: true) { onShare() }
         }
         button("Close", oneLine: true) { onClose() }
     }

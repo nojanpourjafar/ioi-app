@@ -105,6 +105,8 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Spaced marks** (bottom line and end card): wide x, then push each at least 20 px after the previous, then pull back inside 369.
 **Added late:** dotted mark, label "IOI, added late".
 
+**Last week.** Friends, "Play last week" (Monday to Sunday, 04:00 to 04:00; nothing offered when empty). One line for each person with a mark in the week, me first and then by name, never by count; alone, my seven days. Rows arrive one at a time (past seven the list moves up), then settle under the group totals. No points, no ranking. The shared file is always my own seven days: no friend's name, mark or total.
+
 **Reduce Motion.** Opens on the end card with buttons. Replay uses the same timeline with every movement snapped to its end and a .2 s cross-fade per beat (none between consecutive approaches).
 
 ## Motion and haptics

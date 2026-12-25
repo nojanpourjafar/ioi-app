@@ -117,6 +117,18 @@ final class AppModel {
         entries.reversed().filter { self.day(of: $0) == day }.compactMap(\.shared)
     }
 
+    /// Whether `lastWeek` has anything to play. Cheap enough for every redraw, unlike building it.
+    /// `feed` is the screen's copy, so it isn't built twice.
+    func hasLastWeek(feed: [FriendRecap]) -> Bool {
+        guard case .ready = account else { return false }
+        let monday = weekStart(ofDay: today) - 7
+        let week = monday..<(monday + 7)
+        // Newest first, so this stops just before last week: no clock offset reaches a day further.
+        let recent = entries.prefix { $0.occurredAt >= (monday - 1) * 86400 }
+        return recent.contains { week.contains(day(of: $0)) }
+            || feed.contains { recap in week.contains(recap.day) && !blocked.contains { $0.id == recap.owner.id } }
+    }
+
     var friends: [Profile] { hidden ? [] : state.social.friends }
     var socialUpdatedAt: Int? { hidden ? nil : state.social.updatedAt }
 

@@ -413,6 +413,22 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
     }
 
+    func testLastWeek() {
+        launch("lastWeek")
+        tap("Friends")
+        see(app.buttons["Play last week"])
+        shot("week-offer")
+        tap("Play last week")
+        see(starting("Last week, 14 Dec"))
+        shot("week-playing")
+        app.tap()
+        see(app.buttons["Share my week"])
+        XCTAssertFalse(app.buttons["Post to friends"].exists, "a week can't be posted")
+        shot("week-end")
+        tap("Close")
+        see(app.buttons["Play last week"])
+    }
+
     func testDeniedCamera() {
         launch("fresh", ["-camera", "denied"])
         tap("Log an IOI")

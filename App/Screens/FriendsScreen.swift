@@ -19,6 +19,7 @@ struct FriendsScreen: View {
     @State var answering = false
     @State var person: Person?
     @State var playing: FriendPlayback?
+    @State var week: WeekReplay?
     /// Owned by the tabs, so a reaction still being sent is known after leaving and coming back.
     var taps: ReactionTaps
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -38,6 +39,10 @@ struct FriendsScreen: View {
                 ProgressView("Loading your friends").tint(.ink).frame(maxWidth: .infinity)
             } else {
                 requestsButton
+                if model.hasLastWeek(feed: feed) {
+                    // Built on the tap: it goes through every entry.
+                    Button("Play last week") { week = model.lastWeek }.buttonStyle(.app(.secondary))
+                }
                 if feed.isEmpty {
                     // The empty day, waiting.
                     if model.friends.isEmpty { DayLine(marks: []).padding(.bottom, 12).accessibilityHidden(true) }
@@ -78,6 +83,9 @@ struct FriendsScreen: View {
         .sheet(isPresented: $inviting) { InviteScreen() }
         .sheet(isPresented: $answering) { RequestsScreen() }
         .sheet(item: $person) { SafetySheet(person: $0) }
+        .fullScreenCover(item: $week) { replay in
+            RecapCover(week: replay) { week = nil }
+        }
         .fullScreenCover(item: $playing) { playback in
             FriendRecapCover(playback: playback) { playing = nil }
         }

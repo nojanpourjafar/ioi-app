@@ -945,6 +945,32 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(model.sync.offline)
     }
 
+    func testLastWeekIsOfferedOnlyWithSomethingInIt() async throws {
+        let phone = Phone()
+        // The clock is Thursday 24 Dec 12:00, so last week runs Mon 14 04:00 to Mon 21 04:00.
+        let monday = phone.device.time - 10 * 86400 - 8 * 3600
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let sam = Profile(id: UserID(raw: "sam"), name: "Sam")
+        func friend(_ daysFromMonday: Int) -> [FriendRecap] {
+            let day = dayNumber(at: monday, utcOffset: 0) + daysFromMonday
+            return [FriendRecap(owner: sam, day: day, entries: [], reactions: [], mine: nil)]
+        }
+        XCTAssertFalse(model.hasLastWeek(feed: []))
+        XCTAssertTrue(model.hasLastWeek(feed: friend(0)))
+        XCTAssertTrue(model.hasLastWeek(feed: friend(6)))
+        XCTAssertFalse(model.hasLastWeek(feed: friend(-1)))
+        XCTAssertFalse(model.hasLastWeek(feed: friend(7)))
+        for (id, at) in [("before", monday - 3600), ("after", monday + 7 * 86400)] {
+            model.receive(try phone.watchEntry(id, at: at))
+        }
+        XCTAssertFalse(model.hasLastWeek(feed: []))
+        model.receive(try phone.watchEntry("first", at: monday))
+        XCTAssertTrue(model.hasLastWeek(feed: []))
+        try await model.signOut()
+        XCTAssertFalse(model.hasLastWeek(feed: friend(0)))
+    }
+
     func testLimitsAndAge() async throws {
         let phone = Phone()
         let model = await phone.launch()

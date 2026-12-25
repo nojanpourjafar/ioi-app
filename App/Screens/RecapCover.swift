@@ -11,10 +11,20 @@ struct FriendPlayback: Identifiable {
     var id: String { "\(recap.owner.id.raw)-\(recap.day)" }
 }
 
-/// My own recap: play, post and share.
+extension AppModel {
+    /// Nil when last week has nothing to show.
+    var lastWeek: WeekReplay? {
+        guard case .ready(let profile) = account else { return nil }
+        return WeekReplay(today: today, name: profile.name, mine: entries.compactMap(\.shared),
+                          feed: feed, blocked: Set(blocked.map(\.id)))
+    }
+}
+
+/// My own recap: play, post and share. Also last week's, which can't be posted.
 struct RecapCover: View {
     @Environment(AppModel.self) var model
-    let day: Int
+    var day = 0
+    var week: WeekReplay?
     let close: () -> Void
     @State var shared: SharedFile?
     @State var exporting: Task<Void, Never>?
@@ -22,8 +32,13 @@ struct RecapCover: View {
     @State var message: String?
 
     var body: some View {
-        if let script = RecapScript(entries: model.recap(day: day), day: day, name: name) {
-            RecapPlayer(script: script, selfies: selfies, onPost: { post() }, onShare: { share(script) },
+        if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) {
+            // A week's file is only ever my own, whatever is on screen.
+            let file: RecapScript? = week == nil ? script : week?.export
+            RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
+                        onPost: week == nil ? { post() } : nil,
+                        onShare: file.map { file in { share(file) } },
+                        shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
                         onClose: { exporting?.cancel(); close() })
                 .overlay {
                     if exporting != nil { preparing }

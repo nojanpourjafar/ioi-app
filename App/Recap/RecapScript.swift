@@ -88,6 +88,8 @@ struct RecapScript: Sendable {
     let date, name: String
     let pull, settled, total: Double
     var approaches: Int { beats.filter(\.approached).count }
+    /// Set when this plays a week instead of a day. It then has no beats.
+    var week: RecapWeek? = nil
 
     /// Nil when there is nothing to play.
     init?(entries: [RecapEntry], date: String, name: String) {
@@ -137,6 +139,7 @@ struct RecapScript: Sendable {
 
     /// The one VoiceOver sentence.
     var summary: String {
+        if let week { return weekSummary(week) }
         let n = beats.count, a = approaches
         let approached = a > 0 ? Self.many(a, "approach", "approaches") + ", " : ""
         return "Recap: \(Self.many(n, "IOI")), \(approached)\(Self.many(n + 3 * a, "point"))."
@@ -146,6 +149,7 @@ struct RecapScript: Sendable {
 
     /// - Parameter exporting: the shared file, which never has a place for a selfie.
     func frame(at t: Double, exporting: Bool = false, reduceMotion rm: Bool = false) -> RecapFrame {
+        if let week { return weekFrame(week, at: t, reduceMotion: rm) }
         let n = beats.count, a = approaches, pull = self.pull
         func ease(_ x: Double, _ d: Double, _ curve: (Double) -> Double = Self.out) -> Double {
             rm ? (x >= 0 ? 1 : 0) : curve(Self.ramp(x, d))
@@ -360,18 +364,18 @@ struct RecapScript: Sendable {
         return x
     }
 
-    private static func ramp(_ x: Double, _ d: Double) -> Double { min(1, max(0, x / d)) }
-    private static func out(_ p: Double) -> Double { 1 - (1 - p) * (1 - p) * (1 - p) }
-    private static func io(_ p: Double) -> Double {
+    static func ramp(_ x: Double, _ d: Double) -> Double { min(1, max(0, x / d)) }
+    static func out(_ p: Double) -> Double { 1 - (1 - p) * (1 - p) * (1 - p) }
+    static func io(_ p: Double) -> Double {
         if p < 0.5 { return 4 * p * p * p }
         let q = -2 * p + 2
         return 1 - q * q * q / 2
     }
-    private static func mix(_ a: Double, _ b: Double, _ p: Double) -> Double { a + (b - a) * p }
+    static func mix(_ a: Double, _ b: Double, _ p: Double) -> Double { a + (b - a) * p }
 
     // The standard library has no sin or exp without an import; these series are
     // accurate to well under a thousandth of a point over the ranges used here.
-    private static func pop(_ p: Double) -> Double {
+    static func pop(_ p: Double) -> Double {
         let v = (p - 0.5) * Double.pi, s = v * v
         let sine = 1 - s / 2 * (1 - s / 12 * (1 - s / 30 * (1 - s / 56 * (1 - s / 90))))
         return p + 0.18 * sine
@@ -391,7 +395,7 @@ struct RecapScript: Sendable {
         let h = (hour + 4).truncatingRemainder(dividingBy: 24)
         return two(Int(h)) + ":" + two(Int((h - Double(Int(h))) * 60 + 1e-6))
     }
-    private static func many(_ n: Int, _ one: String, _ plural: String? = nil) -> String {
+    static func many(_ n: Int, _ one: String, _ plural: String? = nil) -> String {
         "\(n) \(n == 1 ? one : plural ?? one + "s")"
     }
 }

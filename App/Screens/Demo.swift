@@ -6,8 +6,9 @@ import UIKit
 
 // Until a real server exists the app runs on the in-memory one.
 //
-// UI tests launch with `-demoState <signedOut|fresh|friends|fullDay|store>`: fixed clock (Thu 24 Dec 2026,
-// 21:14 UTC), empty storage, no system permission prompts. `store` is the fuller week in the store pictures. Debug builds also take
+// UI tests launch with `-demoState <signedOut|fresh|friends|lastWeek|fullDay|store>`: fixed clock (Thu 24 Dec 2026,
+// 21:14 UTC), empty storage, no system permission prompts. `lastWeek` is `friends` with all of last week
+// filled in, `store` is the fuller week in the store pictures. Debug builds also take
 // `-demoFault <names, comma separated>` for the states where something goes wrong; see `faulty`.
 
 private let demoState = UserDefaults.standard.string(forKey: "demoState")
@@ -33,6 +34,7 @@ func makeModel() async -> AppModel {
         friends = world.friends
         switch demoState {
         case "friends": backend = world.me
+        case "lastWeek": backend = try await lastWeek(world, now: now)
         case "fresh": backend = try await newcomer(in: world)
         case "fullDay": backend = try await fullDay(world.me, now: now)
         case "store": backend = try await storeWeek(world, now: now)
@@ -147,6 +149,20 @@ private func newcomer(in world: DemoWorld) async throws -> FakeBackend {
     try await backend.redeemInvite(code: sam.createInvite())
     try await sam.answerRequest(from: id, accept: true)
     return backend
+}
+
+/// The seeded week starts on a Friday, so this adds Monday to Thursday of the week before this one.
+private func lastWeek(_ world: DemoWorld, now: Int) async throws -> FakeBackend {
+    let monday = now - now % 86400 - 10 * 86400
+    for (n, who) in ([world.me] + world.friends).enumerated() {
+        for day in 0..<4 where (day + n) % 2 == 0 {
+            let at = monday + day * 86400 + (13 + n) * 3600
+            try await who.upsert(SharedIOI(id: IOIID(raw: "00000000-0000-4000-9000-00000000d\(n)\(day)0"),
+                                           occurredAt: at, loggedAt: at + 4, utcOffset: 0,
+                                           approached: day == n, posted: true))
+        }
+    }
+    return world.me
 }
 
 /// Alex with 10 entries today, the most a day holds: the 2 seeded ones and 8 more.
