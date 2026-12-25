@@ -11,6 +11,8 @@ final class AppModel {
     @ObservationIgnored let disk: any Disk
     @ObservationIgnored let coder: any Coder
     @ObservationIgnored let device: any Device
+    /// The Keychain outlives an uninstall, so a new install ends the session it finds there.
+    @ObservationIgnored private let newInstallSignsOut: Bool
 
     private var index = PhoneIndex()
     private var state = AccountState()
@@ -20,6 +22,9 @@ final class AppModel {
     /// For `contact(_:)` only, which screens call once per row. Writes always read the file.
     @ObservationIgnored private var contacts: ContactBook?
     private var uploading: Task<Void, Never>?
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    /// Bumped by each change friends' data must reflect; an answer asked for before it is dropped.
+    @ObservationIgnored private var socialVersion = 0
     private var started = false
     private var profileChecked = false
     private var offline = false
@@ -31,11 +36,12 @@ final class AppModel {
     /// Set when a "Finish your entry?" notification is tapped.
     var openEntry: IOIID?
 
-    init(backend: any Backend, disk: any Disk, coder: any Coder, device: any Device) {
+    init(backend: any Backend, disk: any Disk, coder: any Coder, device: any Device, newInstallSignsOut: Bool = false) {
         self.backend = backend
         self.disk = disk
         self.coder = coder
         self.device = device
+        self.newInstallSignsOut = newInstallSignsOut
         load()
     }
 
@@ -106,10 +112,12 @@ final class AppModel {
             let day = dayNumber(at: item.entry.occurredAt, utcOffset: item.entry.utcOffset)
             groups[item.owner, default: [:]][day, default: []].append(item.entry)
         }
+        var reacted: [UserID: [Int: [AccountState.Reacted]]] = [:]
+        for reaction in social.reactions { reacted[reaction.owner, default: [:]][reaction.day, default: []].append(reaction) }
         return groups.flatMap { owner, days -> [FriendRecap] in
             guard let profile = profiles[owner] else { return [] }
             return days.map { day, entries in
-                let reactions = social.reactions.filter { $0.owner == owner && $0.day == day }
+                let reactions = reacted[owner]?[day] ?? []
                 return FriendRecap(owner: profile, day: day, entries: entries.sorted { $0.occurredAt < $1.occurredAt },
                                    reactions: reactions.map(\.kind), mine: reactions.first { $0.from == me }?.kind)
             }
@@ -184,6 +192,13 @@ final class AppModel {
     /// Call when the phone may have locked: the file can't be read then, so no copy stays in memory.
     func forgetContacts() { contacts = nil }
 
+    /// Every contact of this account, in one write.
+    func deleteAllContacts() {
+        guard !hidden, load() else { return }
+        try? disk.write("\(folder)/contacts", Array(ContactBook().fileContents.utf8), .contacts)
+        forgetContacts()
+    }
+
     /// Empty text removes the contact. Editable after the 48 h lock once "got contact" is yes.
     @discardableResult
     func setContact(_ id: IOIID, _ kind: Contact.Kind, _ text: String) -> ContactResult {
@@ -207,7 +222,8 @@ final class AppModel {
             $0.selfieFile = name
             $0.selfieAt = now
         }
-        if entry.selfieFile != name { removeSelfie(entry) }
+        // Unsaved, the state on disk still names the old file.
+        if entry.selfieFile != name, !saveFailed { removeSelfie(entry) }
         return true
     }
 
@@ -225,6 +241,7 @@ final class AppModel {
             $0.selfieFile = nil
             $0.selfieAt = nil
         }
+        device.removeNotification(id)
         if openEntry == id { openEntry = nil }
         tellWatch()
     }
@@ -277,6 +294,7 @@ final class AppModel {
         let undone = before?.deleted == false && entry.deleted
         if undone, let before {
             removeSelfie(before, in: home)
+            device.removeNotification(before.id)
             // Another account's contact goes at its next sign-in (`purge`).
             if current { setContact(nil, for: before.id) }
         }
@@ -315,6 +333,11 @@ final class AppModel {
         do {
             let profile = try await backend.myProfile()
             guard me == user else { return }
+            // Asked to delete, and the server has no profile: finish. With one, nothing is erased.
+            if profile == nil && index.deleting == user && !switching {
+                try? await deleteAccount()
+                return
+            }
             profileChecked = true
             offline = false
             change { $0.profile = profile }
@@ -356,16 +379,20 @@ final class AppModel {
         saveIndex()
     }
 
-    func sendCode(email: String) async throws {
+    /// `creating` false is "I have an account": no user is made, and an unknown email fails at the code.
+    func sendCode(email: String, creating: Bool) async throws {
         if index.underAge { throw AccountError.underAge }
-        try await backend.sendCode(email: email)
+        try await backend.sendCode(email: email, creating: creating)
     }
 
     func verify(email: String, code: String) async throws {
         if index.underAge { throw AccountError.underAge }
         await halt()
         defer { switching = false }
-        switchTo(try await backend.verify(email: email, code: code))
+        let user = try await backend.verify(email: email, code: code)
+        // The new session has replaced whatever was to be ended.
+        index.endSession = nil
+        switchTo(user)
         switching = false
         started = true
         await refresh()
@@ -401,48 +428,93 @@ final class AppModel {
 
     /// Removes the server data, then this account's data on the phone. Safe to retry.
     func deleteAccount() async throws {
-        guard me != nil else { throw BackendError.signedOut }
+        guard let user = me else { throw BackendError.signedOut }
         await halt()
         defer { switching = false }
+        // Remembered first: the answer can be lost after the server has deleted.
+        index.deleting = user
+        saveIndex()
         try await backend.deleteAccount()
+        // Remembered before erasing, so `load` finishes the job if the app is killed here.
+        index.deleted = true
+        saveIndex()
+        load()
+        await endSession()
+        forgetSession()
+    }
+
+    /// Tried again at the next `reconcile` if it fails.
+    private func endSession() async {
+        guard (try? await backend.signOut()) != nil else { return }
+        index.endSession = nil
+        saveIndex()
+    }
+
+    /// The server has deleted the account that is current on this phone.
+    private func erase() {
         disk.remove(folder)
         disk.remove("local")
-        index = PhoneIndex(underAge: index.underAge, wipedAt: device.now())
+        index = PhoneIndex(underAge: index.underAge, wipedAt: device.now(), endSession: true)
         saveIndex()
         loadedFolder = nil
-        load()
-        forgetSession()
     }
 
     func requestNotifications() async -> Bool { await device.requestNotifications() }
 
     // MARK: - Friends
 
+    /// Overlapping calls share one fetch, which starts over if something changed while it ran.
     func refreshSocial() async {
-        guard let user = me, state.profile != nil else { return }
-        let today = today
-        let monday = weekStart(ofDay: today)
-        do {
-            let friends = try await backend.friends()
-            let week = try await backend.stats(fromDay: monday, toDay: monday + 6)
+        if let refreshing { return await refreshing.value }
+        let task = Task {
+            await fetchSocial()
+            refreshing = nil
+        }
+        refreshing = task
+        await task.value
+    }
+
+    /// Whatever arrives is kept; what fails stays as it was.
+    private func fetchSocial() async {
+        let backend = backend
+        while let user = me, state.profile != nil {
+            let version = socialVersion
+            let today = today
+            let monday = weekStart(ofDay: today)
+            async let friendsAnswer = try? backend.friends()
+            async let weekAnswer = try? backend.stats(fromDay: monday, toDay: monday + 6)
             // A friend further east can already be on tomorrow.
-            let allTime = try await backend.stats(fromDay: 0, toDay: today + 1)
-            let feed = try await backend.feed(fromDay: today - 13)
-            let reactions = try await backend.reactions(fromDay: today - 13)
-            let requests = try await backend.requests()
-            let blocked = try await backend.blocked()
-            guard me == user else { return }
-            self.requests = requests
-            self.blocked = blocked
-            offline = false
-            let social = AccountState.Social(
-                friends: friends, week: week, allTime: allTime,
-                feed: feed.map { .init(owner: $0.owner, entry: $0.entry) },
-                reactions: reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) },
-                weekStart: monday, updatedAt: device.now())
-            change { $0.social = social }
-        } catch {
-            offline = true
+            async let allTimeAnswer = try? backend.stats(fromDay: 0, toDay: today + 1)
+            async let feedAnswer = try? backend.feed(fromDay: today - 13)
+            async let reactionsAnswer = try? backend.reactions(fromDay: today - 13)
+            async let requestsAnswer = try? backend.requests()
+            async let blockedAnswer = try? backend.blocked()
+            let (friends, week, allTime) = await (friendsAnswer, weekAnswer, allTimeAnswer)
+            let (feed, reactions) = await (feedAnswer, reactionsAnswer)
+            let (requests, blocked) = await (requestsAnswer, blockedAnswer)
+            guard me == user, version == socialVersion else { continue }
+            if let requests { self.requests = requests }
+            if let blocked { self.blocked = blocked }
+            let complete = friends != nil && week != nil && allTime != nil && feed != nil && reactions != nil
+                && requests != nil && blocked != nil
+            offline = !complete
+            change {
+                if let friends { $0.social.friends = friends }
+                if let week {
+                    $0.social.week = week
+                    $0.social.weekStart = monday
+                }
+                if let allTime { $0.social.allTime = allTime }
+                if let feed { $0.social.feed = feed.map { .init(owner: $0.owner, entry: $0.entry) } }
+                if let reactions {
+                    $0.social.reactions = reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) }
+                }
+                // A first load counts once it has what Friends shows.
+                if complete || ($0.social.updatedAt == nil && friends != nil && feed != nil) {
+                    $0.social.updatedAt = device.now()
+                }
+            }
+            return
         }
     }
 
@@ -452,12 +524,14 @@ final class AppModel {
 
     func redeemInvite(code: String) async throws {
         try await backend.redeemInvite(code: code)
+        socialVersion += 1
         await refreshSocial()
     }
 
     func answerRequest(from user: UserID, accept: Bool) async throws {
         try await backend.answerRequest(from: user, accept: accept)
         requests.removeAll { $0.id == user }
+        socialVersion += 1
         await refreshSocial()
     }
 
@@ -476,19 +550,23 @@ final class AppModel {
     func unblock(_ user: UserID) async throws {
         try await backend.unblock(user)
         blocked.removeAll { $0.id == user }
+        socialVersion += 1
         await refreshSocial()
     }
 
-    /// Reports a recap's entries, or with none the person. Each is hidden once the server has it;
-    /// after a failure, calling again with the same entries is safe.
+    /// Reports a recap's entries, or with none the person, who is then blocked too. Each is hidden once the
+    /// server has it; after a failure, calling again with the same entries is safe.
     func report(_ user: UserID, entries: [IOIID], reason: ReportReason) async throws {
         if entries.isEmpty {
             try await backend.report(user, entry: nil, reason: reason)
             hide(user, friendship: false)
+            try await backend.block(user)
+            hide(user, friendship: true)
         }
         for entry in entries {
             try await backend.report(user, entry: entry, reason: reason)
             change { $0.social.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
+            socialVersion += 1
         }
         await refreshSocial()
     }
@@ -497,6 +575,7 @@ final class AppModel {
         guard let user = me else { throw BackendError.signedOut }
         try await backend.react(owner: owner, day: day, with: reaction)
         guard me == user else { return }
+        socialVersion += 1
         change {
             $0.social.reactions.removeAll { $0.owner == owner && $0.day == day && $0.from == user }
             if let reaction { $0.social.reactions.append(.init(owner: owner, day: day, from: user, kind: reaction)) }
@@ -504,6 +583,7 @@ final class AppModel {
     }
 
     private func hide(_ user: UserID, friendship: Bool) {
+        socialVersion += 1
         requests.removeAll { $0.id == user }
         change {
             $0.social.hide(user)
@@ -536,6 +616,9 @@ final class AppModel {
         if state.needsRestore { await restore(user) }
         var tried: [IOIID: Entry] = [:]
         var failed = false
+        // Answers are written 20 at a time: a lost one only means sending that entry again.
+        var unsaved = 0
+        defer { if unsaved > 0 { change { _ in } } }
         while !switching, me == user, await backend.currentUser() == user {
             // Deletions first, so a freed place in the day is free on the server too.
             let next = state.entries
@@ -554,16 +637,23 @@ final class AppModel {
                 refused = true
             } catch BackendError.signedOut {
                 return
+            } catch where isOffline(error) {
+                // Every other entry would wait out the same timeout.
+                failed = true
+                break
             } catch {
                 failed = true
                 continue
             }
-            guard me == user else { return }
-            change {
-                // Edited while it was being sent: it stays queued.
-                guard $0.entries.first(where: { $0.id == entry.id })?.shared == entry.shared else { return }
-                $0.dirty.remove(entry.id)
-                if refused && !entry.deleted { $0.refused.insert(entry.id) }
+            guard me == user, load() else { return }
+            // Edited while it was being sent: it stays queued.
+            guard state.entries.first(where: { $0.id == entry.id })?.shared == entry.shared else { continue }
+            state.dirty.remove(entry.id)
+            if refused && !entry.deleted { state.refused.insert(entry.id) }
+            unsaved += 1
+            if unsaved == 20 {
+                change { _ in }
+                unsaved = 0
             }
         }
         offline = failed
@@ -596,6 +686,12 @@ final class AppModel {
     }
 
     private func reconcile() async {
+        load()
+        if index.endSession == true {
+            guard !switching else { return }
+            await endSession()
+            if index.endSession == true { return }
+        }
         let user = await backend.currentUser()
         guard !switching else { return }
         if let user {
@@ -649,9 +745,16 @@ final class AppModel {
     private func load() -> Bool {
         do {
             if !indexLoaded {
-                index = try read(PhoneIndex.self, "index") ?? PhoneIndex()
+                let saved = try read(PhoneIndex.self, "index")
+                index = saved ?? PhoneIndex()
                 indexLoaded = true
+                // No index and no data. A locked file throws instead, and an upgrade has an index.
+                if saved == nil && newInstallSignsOut && disk.list("accounts").isEmpty && disk.list("local").isEmpty {
+                    index.endSession = true
+                    saveIndex()
+                }
             }
+            if index.deleted == true { erase() }
             if loadedFolder != folder {
                 if let saved = try read(AccountState.self, "\(folder)/state") {
                     state = saved
@@ -746,7 +849,8 @@ final class AppModel {
 
     /// Contacts of entries deleted while the phone was locked.
     private func purge() {
-        for entry in state.entries where entry.deleted && contactBook()?.get(entry.id) != nil {
+        guard let book = contactBook() else { return }
+        for entry in state.entries where entry.deleted && book.get(entry.id) != nil {
             setContact(nil, for: entry.id)
         }
     }

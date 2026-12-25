@@ -47,6 +47,9 @@ struct FileDisk: Disk {
     }
 }
 
+/// No connection or no answer, as opposed to the server answering with an error.
+func isOffline(_ error: any Error) -> Bool { error is URLError }
+
 struct JSONCoder: Coder {
     func encode<T: Encodable>(_ value: T) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
     func decode<T: Decodable>(_ type: T.Type, from bytes: [UInt8]) -> T? {
@@ -91,6 +94,12 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         content.title = "Finish your entry?"
         content.userInfo = ["entry": id.raw]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id.raw, content: content, trigger: nil))
+    }
+
+    func removeNotification(_ id: IOIID) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [id.raw])
+        center.removeDeliveredNotifications(withIdentifiers: [id.raw])
     }
 
     func requestNotifications() async -> Bool {
@@ -140,7 +149,7 @@ extension AppModel {
     static func live(backend: any Backend) -> AppModel {
         let device = PhoneDevice()
         let model = AppModel(backend: backend, disk: FileDisk(root: .applicationSupportDirectory.appending(path: "data")),
-                             coder: JSONCoder(), device: device)
+                             coder: JSONCoder(), device: device, newInstallSignsOut: true)
         device.model = model
         device.activate()
         return model

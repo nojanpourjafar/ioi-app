@@ -94,6 +94,7 @@ final class SupabaseBackendTests: XCTestCase {
         _ = try await backend.blocked()
         try await backend.report(other, entry: entryID, reason: .spam)
         try await backend.deleteAccount()
+        try await backend.signOut()
         let user = await backend.currentUser()
         XCTAssertNil(user)
 

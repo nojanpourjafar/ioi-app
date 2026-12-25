@@ -142,10 +142,10 @@ public struct SupabaseBackend: Backend {
         try? await auth.signOut(scope: .local)
     }
 
+    /// The session stays until `signOut`, so the app can record the deletion first.
     public func deleteAccount() async throws {
         _ = try me()
         try await run { () -> Void in try await functions.invoke("delete-account") }
-        try await signOut()
     }
 
     public func myProfile() async throws -> Profile? {

@@ -218,6 +218,7 @@ final class LocalStackTests: XCTestCase {
         // Deletion.
         try await befriend(a, b, ben)
         try await a.deleteAccount()
+        try await a.signOut()
         let afterDelete = await a.currentUser()
         XCTAssertNil(afterDelete)
         do {

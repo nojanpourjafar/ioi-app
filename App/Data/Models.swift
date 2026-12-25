@@ -59,6 +59,12 @@ struct PhoneIndex: Codable {
     var confirmed: [String]?
     /// Each change from one account to another, oldest first.
     var switches: [Switch]?
+    /// The Keychain session must be ended before anything uses it.
+    var endSession: Bool?
+    /// The account whose deletion was last asked for.
+    var deleting: UserID?
+    /// The server confirmed it; this phone's copy still has to be erased.
+    var deleted: Bool?
 
     struct Switch: Codable {
         let at: Int

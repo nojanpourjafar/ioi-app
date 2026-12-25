@@ -16,7 +16,8 @@ final class AppDataTests: XCTestCase {
         let coder = testCoder()
 
         func launch() async -> AppModel {
-            let model = AppModel(backend: backend, disk: disk, coder: coder, device: device)
+            let model = AppModel(backend: backend, disk: disk, coder: coder, device: device,
+                                 newInstallSignsOut: true)
             await model.start()
             return model
         }
@@ -493,6 +494,197 @@ final class AppDataTests: XCTestCase {
         await model.refreshSocial()
         XCTAssertEqual(model.reactionsToMe(day: model.today), [ReceivedReaction(from: bob, kind: .fire)])
         XCTAssertTrue(model.reactionsToMe(day: model.today - 1).isEmpty)
+    }
+
+    func testAnUndoneOrDeletedEntryLosesItsPrompt() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        model.receive(try phone.watchEntry("w1", at: phone.device.time))
+        model.receive(try phone.watchEntry("w1", at: phone.device.time, deleted: true))
+        XCTAssertEqual(phone.device.unnotified, [IOIID(raw: "w1")])
+        phone.device.time += 60
+        let id = logged(model.log())
+        model.delete(id)
+        XCTAssertEqual(phone.device.unnotified, [IOIID(raw: "w1"), id])
+    }
+
+    func testSendingACodeSaysWhetherAnAccountMayBeMade() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await model.sendCode(email: "a@example.com", creating: false)
+        try await model.sendCode(email: "b@example.com", creating: true)
+        XCTAssertEqual(phone.backend.sent.suffix(2), ["sendCode a@example.com false", "sendCode b@example.com true"])
+    }
+
+    func testNoNetworkStopsTheUploadAtTheFirstEntry() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.networkDown = true
+        for _ in 0..<3 {
+            phone.device.time += 60
+            _ = logged(model.log())
+        }
+        await model.upload()
+        phone.backend.sent = []
+        await model.upload()
+        XCTAssertEqual(phone.backend.sent.filter { $0.hasPrefix("upsert") }.count, 1)
+        XCTAssertEqual(model.sync.pending, 3)
+        XCTAssertTrue(model.sync.offline)
+    }
+
+    func testAManyEntryUploadIsSavedByTheEnd() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.offline = true
+        for n in 0..<21 {
+            _ = logged(model.log(at: phone.device.time - n * 8600))
+        }
+        await model.upload()
+        phone.backend.offline = false
+        await model.upload()
+        model = await phone.launch()
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertEqual(model.entries.count, 21)
+    }
+
+    func testOneFailedRequestKeepsTheOthers() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.friendList = [Profile(id: UserID(raw: "bob"), name: "Bob")]
+        phone.backend.failing = ["reactions"]
+        await model.refreshSocial()
+        XCTAssertEqual(model.friends.map(\.name), ["Bob"])
+        XCTAssertTrue(model.sync.offline)
+    }
+
+    func testABlockDuringARefreshIsNotUndoneByIt() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = Profile(id: UserID(raw: "bob"), name: "Bob")
+        phone.backend.friendList = [bob]
+        phone.backend.feedList = [FeedItem(owner: bob.id, entry: SharedIOI(
+            id: IOIID(raw: "b1"), occurredAt: phone.device.time, loggedAt: phone.device.time,
+            utcOffset: 0, approached: false, posted: true))]
+        await model.refreshSocial()
+        XCTAssertFalse(model.feed.isEmpty)
+        let backend = phone.backend
+        backend.duringFeed = {
+            backend.friendList = []
+            backend.feedList = []
+            // Not awaited here: it waits for this very refresh, which must then ask again.
+            Task { try? await model.block(bob.id) }
+            while !model.friends.isEmpty { await Task.yield() }
+        }
+        backend.sent = []
+        await model.refreshSocial()
+        XCTAssertTrue(model.feed.isEmpty)
+        XCTAssertTrue(model.friends.isEmpty)
+        XCTAssertEqual(backend.sent.filter { $0 == "feed" }.count, 2)
+    }
+
+    func testReportingAPersonAlsoBlocksAndCanBeRetried() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = UserID(raw: "bob")
+        for failing in ["report", "block"] {
+            phone.backend.failing = [failing]
+            do {
+                try await model.report(bob, entries: [], reason: .spam)
+                XCTFail("\(failing) must fail")
+            } catch {}
+        }
+        phone.backend.failing = []
+        phone.backend.sent = []
+        try await model.report(bob, entries: [], reason: .spam)
+        XCTAssertEqual(Array(phone.backend.sent.prefix(2)), ["report bob  spam", "block bob"])
+        phone.backend.sent = []
+        try await model.report(bob, entries: [IOIID(raw: "b1")], reason: .spam)
+        XCTAssertFalse(phone.backend.sent.contains("block bob"))
+    }
+
+    func testDeleteAllContacts() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        XCTAssertNotNil(model.contact(id))
+        model.deleteAllContacts()
+        XCTAssertNil(model.contact(id))
+        XCTAssertEqual(model.entries.count, 1)
+    }
+
+    func testANewInstallEndsTheLeftoverSession() async throws {
+        let phone = Phone()
+        phone.backend.user = UserID(raw: "alice")
+        let model = await phone.launch()
+        XCTAssertNil(phone.backend.user)
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertFalse(phone.backend.sent.contains("myEntries"))
+    }
+
+    func testAnUpgradeOrALockedPhoneStaysSignedIn() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        // An index written before this check existed.
+        phone.disk.files["index"] = try phone.coder.encode(PhoneIndex(last: UserID(raw: "alice"), signedIn: true))
+        model = await phone.launch()
+        XCTAssertNotNil(phone.backend.user)
+        phone.disk.locked = ["index"]
+        model = await phone.launch()
+        XCTAssertNotNil(phone.backend.user)
+        // A damaged index beside an account's data is not a new install.
+        phone.disk.locked = []
+        phone.disk.files["index"] = [0xFF]
+        model = await phone.launch()
+        XCTAssertNotNil(phone.backend.user)
+    }
+
+    func testDeletionWithALostAnswerIsFinishedLater() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        await model.upload()
+
+        // Never reached the server: a relaunch erases nothing.
+        phone.backend.offline = true
+        try? await model.deleteAccount()
+        phone.backend.offline = false
+        model = await phone.launch()
+        XCTAssertEqual(model.contact(id)?.value, "5550100200")
+        XCTAssertNotNil(phone.backend.user)
+
+        phone.backend.deletionAnswerLost = true
+        try? await model.deleteAccount()
+        XCTAssertEqual(model.entries.count, 1)
+        phone.backend.deletionAnswerLost = false
+        model = await phone.launch()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertNil(phone.backend.user)
+        XCTAssertFalse(phone.disk.files.keys.contains { $0.hasPrefix("accounts/") })
+    }
+
+    func testAnEraseCutShortIsFinishedAtLaunch() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        // Killed after the server confirmed, before anything was erased.
+        phone.disk.files["index"] = try phone.coder.encode(
+            PhoneIndex(last: UserID(raw: "alice"), signedIn: true, deleted: true))
+        model = await phone.launch()
+        XCTAssertFalse(phone.disk.files.keys.contains { $0.hasPrefix("accounts/") })
+        XCTAssertNil(phone.backend.user)
+        XCTAssertEqual(model.account, .signedOut)
     }
 
     func testLimitsAndAge() async throws {

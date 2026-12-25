@@ -1,3 +1,4 @@
+import struct Foundation.URLError
 import IOIBackend
 import IOICore
 import IOIWire
@@ -12,6 +13,14 @@ final class StubBackend: Backend {
     var server: [UserID: [IOIID: SharedIOI]] = [:]
     var sent: [String] = []
     var offline = false
+    /// Calls fail as they do with no connection.
+    var networkDown = false
+    /// The server deletes the account, then the answer never arrives.
+    var deletionAnswerLost = false
+    /// Calls starting with one of these fail.
+    var failing: Set<String> = []
+    /// Runs once, while the feed is being fetched, before it answers with what it had.
+    var duringFeed: (@MainActor @Sendable () async throws -> Void)?
     var rejected: Set<IOIID> = []
     var upserts: [(UserID, SharedIOI)] = []
     var deletes: [IOIID] = []
@@ -28,7 +37,8 @@ final class StubBackend: Backend {
 
     private func call(_ text: String) throws {
         sent.append(text)
-        if offline { throw Offline() }
+        if networkDown { throw URLError(.notConnectedToInternet) }
+        if offline || failing.contains(where: text.hasPrefix) { throw Offline() }
     }
     private func me() throws -> UserID {
         guard let user else { throw BackendError.signedOut }
@@ -36,7 +46,7 @@ final class StubBackend: Backend {
     }
 
     func currentUser() async -> UserID? { user }
-    func sendCode(email: String) async throws { try call("sendCode \(email)") }
+    func sendCode(email: String, creating: Bool) async throws { try call("sendCode \(email) \(creating)") }
     func verify(email: String, code: String) async throws -> UserID {
         try call("verify \(email) \(code)")
         user = nextUser
@@ -47,6 +57,7 @@ final class StubBackend: Backend {
         try call("deleteAccount")
         server[try me()] = nil
         profiles[try me()] = nil
+        if deletionAnswerLost { throw Offline() }
         user = nil
     }
     func myProfile() async throws -> Profile? { try call("myProfile"); return profiles[try me()] }
@@ -80,7 +91,15 @@ final class StubBackend: Backend {
     func answerRequest(from user: UserID, accept: Bool) async throws { try call("answer \(user.raw)") }
     func friends() async throws -> [Profile] { try call("friends"); return friendList }
     func removeFriend(_ user: UserID) async throws { try call("remove \(user.raw)") }
-    func feed(fromDay: Int) async throws -> [FeedItem] { try call("feed"); return feedList }
+    func feed(fromDay: Int) async throws -> [FeedItem] {
+        try call("feed")
+        let answer = feedList
+        if let during = duringFeed {
+            duringFeed = nil
+            try await during()
+        }
+        return answer
+    }
     func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
         try call("stats \(fromDay) \(toDay)")
         return statList
@@ -137,6 +156,7 @@ final class StubDevice: Device, @unchecked Sendable {
     var confirmed: [String] = []
     var notified: [IOIID] = []
     var permissionRequests = 0
+    var unnotified: [IOIID] = []
 
     func now() -> Int { time }
     func utcOffset(at: Int) -> Int { 0 }
@@ -149,6 +169,7 @@ final class StubDevice: Device, @unchecked Sendable {
         confirmed = saved
     }
     func notifyNewEntry(_ id: IOIID) { notified.append(id) }
+    func removeNotification(_ id: IOIID) { unnotified.append(id) }
     func requestNotifications() async -> Bool {
         permissionRequests += 1
         return true

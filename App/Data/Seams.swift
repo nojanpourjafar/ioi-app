@@ -34,5 +34,7 @@ protocol Device: Sendable {
     func makeID() -> String
     func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String])
     func notifyNewEntry(_ id: IOIID)
+    /// Waiting or already shown.
+    func removeNotification(_ id: IOIID)
     func requestNotifications() async -> Bool
 }
