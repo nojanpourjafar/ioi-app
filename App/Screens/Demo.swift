@@ -1,12 +1,13 @@
 import Foundation
 import IOIBackend
+import IOICore
 import IOIWire
 import UIKit
 
 // Until a real server exists the app runs on the in-memory one.
 //
-// UI tests launch with `-demoState <signedOut|fresh|friends|fullDay>`: fixed clock (Thu 24 Dec 2026,
-// 21:14 UTC), empty storage, no system permission prompts. Debug builds also take
+// UI tests launch with `-demoState <signedOut|fresh|friends|fullDay|store>`: fixed clock (Thu 24 Dec 2026,
+// 21:14 UTC), empty storage, no system permission prompts. `store` is the fuller week in the store pictures. Debug builds also take
 // `-demoFault <names, comma separated>` for the states where something goes wrong; see `faulty`.
 
 private let demoState = UserDefaults.standard.string(forKey: "demoState")
@@ -34,6 +35,7 @@ func makeModel() async -> AppModel {
         case "friends": backend = world.me
         case "fresh": backend = try await newcomer(in: world)
         case "fullDay": backend = try await fullDay(world.me, now: now)
+        case "store": backend = try await storeWeek(world, now: now)
         default: backend = FakeBackend(server: world.server)
         }
     } catch {
@@ -44,6 +46,12 @@ func makeModel() async -> AppModel {
     guard isDemoRun else { return AppModel.live(backend: backend) }
     let folder = URL.temporaryDirectory.appending(path: "demo-\(UUID().uuidString)")
     let device = FixedDevice(time: fixed)
+    if demoState == "store" {
+        let model = AppModel(backend: backend, disk: FileDisk(root: folder), coder: JSONCoder(), device: device)
+        await model.start()
+        answerEverything(model)
+        return model
+    }
     #if DEBUG
     do {
         return try await faulty(backend, friends: friends, folder: folder, device: device)
@@ -149,6 +157,58 @@ private func fullDay(_ me: FakeBackend, now: Int) async throws -> FakeBackend {
                                       approached: false, posted: false))
     }
     return me
+}
+
+/// Invented, like the rest of the demo world: Alex with two approaches today, friends with some to show,
+/// reactions both ways and no request waiting.
+private func storeWeek(_ world: DemoWorld, now: Int) async throws -> FakeBackend {
+    let midnight = now - now % 86400
+    var serial = 0
+    func log(_ who: FakeBackend, _ hour: Int, _ minute: Int, approached: Bool) async throws {
+        serial += 1
+        let at = midnight + hour * 3600 + minute * 60
+        try await who.upsert(SharedIOI(id: IOIID(raw: "00000000-0000-4000-9000-00000000e00\(serial)"),
+                                       occurredAt: at, loggedAt: at + 4, utcOffset: 0,
+                                       approached: approached, posted: true))
+    }
+    // The seeded two are at 09:44 and 15:29. Moving the approach to the later one keeps both
+    // approaches next to each other in the recap. A resend only changes the flags, not the time.
+    for (n, approached) in [(0, false), (1, true)] {
+        try await world.me.upsert(SharedIOI(id: IOIID(raw: "00000000-0000-4000-9000-00000000\(n)000"),
+                                            occurredAt: now, loggedAt: now, utcOffset: 0,
+                                            approached: approached, posted: true))
+    }
+    try await log(world.me, 8, 12, approached: false)
+    try await log(world.me, 18, 40, approached: true)
+
+    let sam = world.friends[0], jordan = world.friends[1]
+    try await log(sam, 17, 5, approached: true)
+    try await log(sam, 19, 30, approached: false)
+    try await log(jordan, 18, 10, approached: true)
+
+    for request in try await world.me.requests() {
+        try await world.me.answerRequest(from: request.id, accept: false)
+    }
+    if let me = await world.me.currentUser(), let friend = await sam.currentUser() {
+        let today = dayNumber(at: now, utcOffset: 0)
+        try await sam.react(owner: me, day: today, with: .fire)
+        try await jordan.react(owner: me, day: today, with: .clap)
+        try await world.me.react(owner: friend, day: today, with: .respect)
+    }
+    return world.me
+}
+
+/// Restored entries arrive unfinished. An empty selfie file finishes one without drawing anything.
+@MainActor
+private func answerEverything(_ model: AppModel) {
+    for entry in model.entries where model.canEdit(entry) {
+        if entry.approached == .yes {
+            model.answer(entry.id, gotContact: .no)
+        } else {
+            model.answer(entry.id, approached: .no)
+        }
+        model.setSelfie(entry.id, jpeg: [])
+    }
 }
 
 private struct FixedDevice: Device {

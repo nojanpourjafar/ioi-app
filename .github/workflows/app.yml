@@ -5,6 +5,11 @@ on:
     paths-ignore: ["**.md", docs/**, supabase/**, design/*.html, design/shots/**, .github/workflows/db.yml]
   pull_request:
   workflow_dispatch:
+    inputs:
+      store_shots:
+        description: Also take the store pictures
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -169,5 +174,32 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: screenshots-heart
+          path: screenshots
+          if-no-files-found: error
+
+  store-shots:
+    if: github.event_name == 'workflow_dispatch' && inputs.store_shots
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - run: bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
+      - name: Take the store pictures
+        env:
+          TEST_RUNNER_STORE_SHOTS: "1"
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOIUITests/StoreShots $TIMEOUTS -resultBundlePath results/store.xcresult
+      - name: Export screenshots
+        run: |
+          xcrun xcresulttool export attachments --path results/store.xcresult --output-path screenshots
+          python3 scripts/rename-screenshots.py screenshots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots-store
           path: screenshots
           if-no-files-found: error
