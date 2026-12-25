@@ -248,9 +248,11 @@ extension Engine {
             store(Wire.sign(mine, central: peerHalf, peripheral: round.half), press: yes, at: now)
 
         case (Wire.Kind.confirm, 32) where isCentral:
-            guard let match = links[i].match, !match.confirmed, match.peerHalfHash == Wire.halfHash(body) else {
-                throw Wire.Bad()
-            }
+            // An honest answer comes at once. A held one would show a match long after the press, to someone who by
+            // then is looking at somebody else.
+            guard let match = links[i].match, !match.confirmed, match.peerHalfHash == Wire.halfHash(body),
+                  abs(now.timeIntervalSince(match.press.start)) <= tuning.pressWindow + tuning.roundTimeout
+            else { throw Wire.Bad() }
             links[i].match!.confirmed = true
             store(Wire.sign(match.z, central: match.half, peripheral: body), press: match.press, at: now)
 

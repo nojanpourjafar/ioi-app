@@ -46,3 +46,17 @@ func silenceInTheMiddleOfACheckClosesTheLink(engineIsCentral: Bool) throws {
     peer.feed(.tick)
     #expect(peer.isClosed && peer.engine.matches.isEmpty)
 }
+
+// A peripheral that said yes could sit on its confirmation and spring the match later.
+@Test(arguments: [(24.0, true), (26.0, false), (600.0, false)])
+func aLateConfirmationShowsNothing(after: TimeInterval, shows: Bool) throws {
+    var peer = try RawPeer(engineIsCentral: true)
+    peer.feed(.press)
+    try peer.hello()
+    try peer.check(yes: true)
+    peer.now += after
+    peer.feed(.tick)
+    try peer.confirm()
+    #expect(peer.engine.matches.isEmpty != shows)
+    #expect(peer.isClosed != shows)
+}
