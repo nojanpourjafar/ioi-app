@@ -118,7 +118,9 @@ private struct LoggedScreen: View {
                     }
                 }
                 // Proportional digits: this time never changes, so nothing needs to line up.
-                Text(entry.mark.clock).font(.hero).lineLimit(1).minimumScaleFactor(0.5)
+                // Huge already, so large text takes the smaller face and leaves the answers nearer.
+                Text(entry.mark.clock).font(textSize.isAccessibilitySize ? .number : .hero)
+                    .lineLimit(1).minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .scaleEffect(landed || still ? 1 : 1.12, anchor: .leading)
                     .padding(.leading, -4)
@@ -133,20 +135,25 @@ private struct LoggedScreen: View {
                     DayLine(marks: model.todayEntries.filter { landed || still || $0.id != id }.map(\.mark), axis: true)
                         .padding(.vertical, 12)
                 }
-                ExpectedScale(entry: entry).padding(.top, tight ? 0 : 12)
-                Heading("Did you approach?").padding(.top, tight ? 0 : 24)
             } footer: {
+                // The question and its answers are read before everything above them.
+                Heading("Did you approach?")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilitySortPriority(1)
                 Button("Yes, I did") {
                     model.answer(id, approached: .yes)
                     follow(.gotContact)
                 }
                 .buttonStyle(.app(.flare))
+                .accessibilitySortPriority(1)
                 Button("Not this time") {
                     model.answer(id, approached: .no)
                     follow(.selfie)
                 }
                 .buttonStyle(.app(.secondary))
+                .accessibilitySortPriority(1)
                 Button("Skip") { follow(.selfie) }.buttonStyle(.app(.secondary))
+                    .accessibilitySortPriority(1)
             }
             .onGeometryChange(for: Bool.self) { $0.size.height < 760 } action: { short = $0 }
             .task(id: timed) {
@@ -278,6 +285,8 @@ private struct DetailScreen: View {
                 }
                 row("Selfie", entry.selfieFile == nil ? "None" : "Stays on this iPhone",
                     entry.selfieFile == nil ? "Add" : "Retake", editable ? { follow(.selfie) } : nil)
+                // Here for someone who closed the logged screen and hasn't gone over yet.
+                ExpectedScale(entry: entry).padding(.top, 12)
                 SelfieImage(url: model.selfieURL(entry))
             } footer: {
                 Button("Delete entry") { deleting = true }.buttonStyle(.app(.secondary))

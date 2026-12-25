@@ -126,7 +126,8 @@ final class AppTests: XCTestCase {
         shot("today-empty")
 
         tap("Log an IOI")
-        see(text("IOI logged, just now"))
+        // This one also runs on the smallest phone.
+        seeAnswersWithoutScrolling()
         shot("logged")
         tap("Yes, I did")
         see(text("Did you get their contact?"))
@@ -414,14 +415,41 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
     }
 
+    /// Checked where they are, without the scrolling `tap` would do.
+    private func seeAnswersWithoutScrolling(file: StaticString = #filePath, line: UInt = #line) {
+        see(text("IOI logged, just now"), file: file, line: line)
+        for element in [text("Did you approach?"), app.buttons["Yes, I did"], app.buttons["Not this time"]] {
+            see(element, file: file, line: line)
+            XCTAssertTrue(element.isHittable && app.frame.contains(element.frame),
+                          "needs a scroll: \(element)", file: file, line: line)
+        }
+    }
+
+    func testAnswersNeedNoScrollAfterLogging() {
+        for answer in ["Yes, I did", "Not this time"] {
+            launch("fresh")
+            tap("Log an IOI")
+            seeAnswersWithoutScrolling()
+            shot("logged-answers")
+            app.buttons[answer].tap()
+            see(text(answer == "Yes, I did" ? "Did you get their contact?" : "Selfie for the recap?"))
+        }
+    }
+
     func testExpectedOnAFreshAccount() {
         launch("fresh")
         tap("Log an IOI")
+        see(text("IOI logged, just now"))
+        XCTAssertFalse(app.buttons["expected4"].exists, "the logged screen asks one thing")
+        tap("Close")
+        tap(app.buttons["entry"].firstMatch)
         see(app.buttons["expected4"])
         shot("awkward-expected")
         tap("expected4")
         see(starting("Saved. Finish this"))
         shot("awkward-expected-saved")
+        tap("Back")
+        tap("Finish entry from 21:14")
         tap("Yes, I did")
         see(app.buttons["was2"])
         tap("was2")
