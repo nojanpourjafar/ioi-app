@@ -22,14 +22,16 @@ struct BoardScreen: View {
             }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
             if !alone, let leader = rows.first, leader.points > 0 {
-                // At accessibility sizes the figure would push every row off the first screen.
-                if !textSize.isAccessibilitySize {
-                    Text("\(leader.points)").figure(.number, tabular: false).foregroundStyle(Color.flare)
-                        .contentTransition(.numericText(value: Double(leader.points)))
-                        .padding(.leading, -2).padding(.top, 8).padding(.bottom, -16)
-                        .accessibilityHidden(true)
+                HStack(alignment: .lastTextBaseline, spacing: 16) {
+                    // At accessibility sizes the figure would push every row off the first screen.
+                    if !textSize.isAccessibilitySize {
+                        Text("\(leader.points)").figure(.number, tabular: false).foregroundStyle(Color.flare)
+                            .contentTransition(.numericText(value: Double(leader.points)))
+                            .padding(.leading, -2).padding(.top, 8)
+                            .accessibilityHidden(true)
+                    }
+                    Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
                 }
-                Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
             }
             // No rows is not an empty board: they are on their way, or last week's were put away on Monday.
             if rows.isEmpty && !model.sync.offline {
