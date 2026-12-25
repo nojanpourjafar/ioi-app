@@ -2,7 +2,7 @@ name: App
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", supabase/**, design/*.html, design/shots/**, .github/workflows/db.yml]
+    paths-ignore: ["**.md", docs/**, supabase/**, design/*.html, design/shots/**, .github/workflows/db.yml]
   pull_request:
   workflow_dispatch:
 permissions:
