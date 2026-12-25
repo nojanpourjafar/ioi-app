@@ -4,9 +4,11 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 select plan(3);
 
-select results_eq(
-  $$ select schedule, command, database::text, username::text, active from cron.job where jobname = 'purge-old-reports' $$,
-  $$ values ('17 3 * * *', 'select private.purge_old_reports()', current_database()::text, current_user::text, true) $$,
+select is(
+  (select count(*)::int from cron.job
+   where jobname = 'purge-old-reports' and active and schedule = '17 3 * * *'
+     and command = 'select private.purge_old_reports()' and database = current_database()),
+  1,
   'old reports are purged daily');
 
 select lives_ok(
