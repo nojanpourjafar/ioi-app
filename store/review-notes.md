@@ -20,7 +20,7 @@ Age: on iOS 26 and later the app asks for the Declared Age Range; otherwise the 
 
 Logging: the Log button on iPhone, "Add an earlier one" (up to 48 hours back), and "Log an IOI" through Siri, Shortcuts or the iPhone Action button. The App Shortcut also runs from a locked iPhone: it only adds an entry and replies without names or counts.
 
-Apple Watch: one tap logs an entry, which is sent to the paired iPhone. Siri/Shortcuts work on the watch, and a watch face complication opens the app.
+Apple Watch: one tap logs an entry, which is sent to the paired iPhone. Siri/Shortcuts work on the watch, and a watch face complication logs an entry in one tap, with Undo on the next screen.
 
 Sign-in uses a 6-digit code sent by email; users have no passwords. So you need no inbox, the review account alone has a password: type it into the same code field. The server accepts a password for no other account.
 

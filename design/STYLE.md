@@ -130,7 +130,7 @@ Motion only explains change: the recap, a new mark landing, steps pushing forwar
 | Undo, delete | click / impact light |
 | Reaction | selection |
 | Error | `.failure` / notification error |
-Complication: a shortcut only, with no counts. accessoryCircular = ring in ink; inline = "Log an IOI".
+Complication: one tap logs, with no counts. accessoryCircular = ring in ink; inline = "Log an IOI".
 
 ## Copy
 The listing, store images and site sound like a small startup that doesn't take itself too seriously: down to earth, a bit self-aware, kind. Jokes are about the user's nerves, never the other person. Legal pages and safety text stay plain.

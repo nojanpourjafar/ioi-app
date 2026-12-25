@@ -166,7 +166,7 @@ The first time, Xcode spends a long while preparing the Watch. Keep it charged a
 
 **For the heart-rate version:** before running, use **Product > Scheme > Edit Scheme > Run > Build Configuration > Development**, for both schemes. The normal Debug build contains no HealthKit at all.
 
-**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick the IOI app's one. It only opens the app.
+**For the widget:** touch and hold the watch face, choose Edit, add a complication and pick the IOI app's one. One tap logs an IOI and shows Undo.
 
 **For the iPhone button and widget:** open the app once and sign in. Lock Screen: touch and hold it, **Customize**, tap one of the two bottom buttons' minus, then **+**, and pick **Log an IOI**. Control Center: open it, touch and hold, **Add a Control**. Home Screen: touch and hold, **Edit > Add Widget**, pick the IOI app.
 

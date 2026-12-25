@@ -130,6 +130,16 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 1)
     }
 
+    func testNoReminderForAWatchEntryTooOldToFinish() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        let made = phone.device.time
+        phone.device.time += editWindow + 1
+        model.receive(try phone.watchEntry("late", at: made))
+        XCTAssertEqual(model.entries.map(\.id.raw), ["late"])
+        XCTAssertEqual(phone.device.notified, [])
+    }
+
     func testRefusedAndUndoneWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

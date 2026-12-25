@@ -396,7 +396,8 @@ final class AppModel {
             return write(other, to: home)
         }
         let saved = change(apply)
-        if isNew { device.notifyNewEntry(entry.id) }
+        // One that waited on the watch past its 48 hours has nothing left to finish.
+        if isNew && canEdit(entry) { device.notifyNewEntry(entry.id) }
         kick()
         return saved
     }
