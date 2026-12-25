@@ -79,4 +79,4 @@ The first one taps through the app like a person would. It takes a while, go get
 - **The heart rate thing is a guess.** If your heart rate goes up while you're still and stays up for about a minute, a test build asks if you just caught one. We checked it against public heart recordings, not Apple Watches: it asked a couple of times a day about nothing, and missed most stressful moments. It can't tell a crush from coffee or stairs.
 - **No lawyer has read our policies.** We'll get to it before launch.
 
-Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md), it's short.
+What we're on and what's up for grabs is in [TODO.md](TODO.md). Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md), it's short.
