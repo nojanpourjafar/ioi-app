@@ -47,7 +47,8 @@ struct FriendsScreen: View {
                 requestsButton
                 if model.hasLastWeek(feed: feed) {
                     // Built on the tap: it goes through every entry.
-                    Button("Play last week") { week = model.lastWeek }.buttonStyle(.app(.secondary))
+                    Button("Play last week") { week = model.lastWeek }
+                        .buttonStyle(.app(model.requests.isEmpty ? .secondary : .quiet))
                 }
                 if feed.isEmpty {
                     Heading("Recaps from friends land here", font: .title)
