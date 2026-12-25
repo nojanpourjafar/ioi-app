@@ -9,6 +9,7 @@ struct TodayScreen: View {
     let open: (Route) -> Void
     // Not private: that would make the memberwise init private too.
     @State var deleting = false
+    @State var lastLog: ContinuousClock.Instant?
 
     var body: some View {
         let today = model.todayEntries
@@ -177,7 +178,13 @@ struct TodayScreen: View {
     }
 
     private var logButton: some View {
-        Button("Log an IOI") { open(.log(model.log())) }
+        Button("Log an IOI") {
+            // The second of a double tap would cover the new entry with "Already logged".
+            let now = ContinuousClock.now
+            if let lastLog, now - lastLog < .milliseconds(600) { return }
+            lastLog = now
+            open(.log(model.log()))
+        }
             .buttonStyle(.app(.flare))
             // Undo and delete. Logging is felt where the mark lands.
             .sensoryFeedback(trigger: model.entries.count) { old, new in
