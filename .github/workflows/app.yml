@@ -151,12 +151,6 @@ jobs:
         run: |
           bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release SERVER_URL=https://ci.invalid SERVER_KEY=sb_publishable_made_up_for_ci
           bash scripts/check-demo.sh build/release/Build/Products/Release-iphonesimulator/IOIApp.app absent
-      - name: Test walk-by, which only the development build has
-        run: |
-          bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
-          SIM=$(tail -n 1 "$GITHUB_ENV" | cut -d= -f2)
-          xcrun simctl bootstatus "$SIM" -b
-          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -configuration Development -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOITests/WalkByJoinTests -only-testing:IOIUITests/AppTests/testWalkBy -only-testing:IOIUITests/AppTests/testATeenIsNeverOfferedWalkBy $TIMEOUTS -resultBundlePath results/walkby.xcresult
       - name: Test on an iPhone SE
         run: |
           SIM=$(xcrun simctl create SE "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
@@ -181,9 +175,10 @@ jobs:
           path: results
           if-no-files-found: ignore
 
-  heart-rate-build:
+  # What only the Development configuration has: the heart-rate prompt and walk-by.
+  development-build:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -216,6 +211,21 @@ jobs:
           name: screenshots-heart
           path: screenshots
           if-no-files-found: error
+      - name: Boot an iPhone for walk-by
+        run: |
+          xcrun simctl shutdown "$SIM"
+          bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
+      - name: Test walk-by
+        timeout-minutes: 25
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -configuration Development -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/development -only-testing:IOITests/WalkByJoinTests -only-testing:IOIUITests/AppTests/testWalkBy -only-testing:IOIUITests/AppTests/testATeenIsNeverOfferedWalkBy $TIMEOUTS -resultBundlePath results/walkby.xcresult
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-development
+          path: results
+          if-no-files-found: ignore
 
   store-shots:
     if: github.event_name == 'workflow_dispatch' && inputs.store_shots
