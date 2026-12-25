@@ -1,0 +1,679 @@
+import IOIBackend
+import IOICore
+import IOIPrivate
+import IOIWire
+import Observation
+
+/// Everything the screens read and do. Call `start()` once, `refresh()` on return to the foreground.
+@MainActor @Observable
+final class AppModel {
+    @ObservationIgnored let backend: any Backend
+    @ObservationIgnored let disk: any Disk
+    @ObservationIgnored let coder: any Coder
+    @ObservationIgnored let device: any Device
+
+    private var index = PhoneIndex()
+    private var state = AccountState()
+    @ObservationIgnored private var indexLoaded = false
+    @ObservationIgnored private var loadedFolder: String?
+    @ObservationIgnored private var switching = false
+    private var uploading: Task<Void, Never>?
+    private var started = false
+    private var profileChecked = false
+    private var offline = false
+    private var saveFailed = false
+    private var lastSynced: Int?
+
+    private(set) var requests: [Profile] = []
+    private(set) var blocked: [Profile] = []
+    /// Set when a "Finish your entry?" notification is tapped.
+    var openEntry: IOIID?
+
+    init(backend: any Backend, disk: any Disk, coder: any Coder, device: any Device) {
+        self.backend = backend
+        self.disk = disk
+        self.coder = coder
+        self.device = device
+        load()
+    }
+
+    // MARK: - What screens show
+
+    var account: AccountStatus {
+        if !started { return .loading }
+        if !index.signedIn { return .signedOut }
+        if let profile = state.profile { return .ready(profile) }
+        return profileChecked ? .needsProfile : .loading
+    }
+
+    var isUnderAge: Bool { index.underAge }
+
+    /// Signed out after having had an account: nothing of it is shown.
+    private var hidden: Bool { index.last != nil && !index.signedIn }
+    private var me: UserID? { index.signedIn ? index.last : nil }
+
+    var today: Int {
+        let now = device.now()
+        return dayNumber(at: now, utcOffset: device.utcOffset(at: now))
+    }
+
+    /// Newest first.
+    var entries: [Entry] {
+        hidden ? [] : state.entries.filter { !$0.deleted }.sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    var todayEntries: [Entry] { entries.filter { day(of: $0) == today } }
+
+    func day(of entry: Entry) -> Int { dayNumber(at: entry.occurredAt, utcOffset: entry.utcOffset) }
+
+    var braveWeeks: Int {
+        IOICore.braveWeeks(approachDays: entries.filter { $0.approached == .yes }.map { day(of: $0) }, today: today)
+    }
+
+    /// The first follow-up step still open, or nil ("Finish" is hidden).
+    func step(_ entry: Entry) -> Step? {
+        nextStep(entry, hasContact: contact(entry.id) != nil, now: device.now())
+    }
+
+    /// Answers and selfie can still change.
+    func canEdit(_ entry: Entry) -> Bool { !entry.deleted && device.now() - entry.occurredAt <= editWindow }
+
+    /// The day's recap, oldest first. No contacts, no selfies.
+    func recap(day: Int) -> [SharedIOI] {
+        entries.reversed().filter { self.day(of: $0) == day }.compactMap(\.shared)
+    }
+
+    var friends: [Profile] { hidden ? [] : state.social.friends }
+    var socialUpdatedAt: Int? { hidden ? nil : state.social.updatedAt }
+
+    var week: [LeaderboardRow] {
+        guard !hidden, state.social.weekStart == weekStart(ofDay: today) else { return [] }
+        return leaderboard(state.social.week, me: me, today: today)
+    }
+
+    var allTime: [LeaderboardRow] { hidden ? [] : leaderboard(state.social.allTime, me: me, today: today) }
+
+    /// Friends' posted days, newest first.
+    var feed: [FriendRecap] {
+        guard !hidden else { return [] }
+        let social = state.social
+        let profiles = Dictionary(social.friends.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var groups: [UserID: [Int: [SharedIOI]]] = [:]
+        for item in social.feed where item.owner != me {
+            let day = dayNumber(at: item.entry.occurredAt, utcOffset: item.entry.utcOffset)
+            groups[item.owner, default: [:]][day, default: []].append(item.entry)
+        }
+        return groups.flatMap { owner, days -> [FriendRecap] in
+            guard let profile = profiles[owner] else { return [] }
+            return days.map { day, entries in
+                let reactions = social.reactions.filter { $0.owner == owner && $0.day == day }
+                return FriendRecap(owner: profile, day: day, entries: entries.sorted { $0.occurredAt < $1.occurredAt },
+                                   reactions: reactions.map(\.kind), mine: reactions.first { $0.from == me }?.kind)
+            }
+        }.sorted { ($1.day, $0.owner.name) < ($0.day, $1.owner.name) }
+    }
+
+    /// Friends' reactions to my recap of that day.
+    func reactionsToMe(day: Int) -> [ReceivedReaction] {
+        state.social.reactions.filter { $0.owner == me && $0.day == day && $0.from != me }.compactMap { reaction in
+            friends.first { $0.id == reaction.from }.map { ReceivedReaction(from: $0, kind: reaction.kind) }
+        }
+    }
+
+    var sync: SyncStatus {
+        SyncStatus(pending: hidden ? 0 : state.dirty.count, refused: hidden ? [] : state.refused.sorted { $0.raw < $1.raw },
+                   isSyncing: uploading != nil, offline: offline, saveFailed: saveFailed, lastSynced: lastSynced)
+    }
+
+    // MARK: - Entries
+
+    /// Logs now, or at an earlier time.
+    @discardableResult
+    func log(at: Int? = nil) -> LogResult {
+        guard !hidden, load() else { return .unavailable }
+        let now = device.now()
+        let when = at ?? now
+        guard when <= now, now - when <= editWindow else { return .outOfRange }
+        let offset = device.utcOffset(at: when)
+        switch canLog(at: when, utcOffset: offset, existing: state.entries) {
+        case .tooSoon: return .tooSoon
+        case .dayFull: return .dayFull
+        case .ok: break
+        }
+        let entry = Entry(id: IOIID(raw: device.makeID()), occurredAt: when, loggedAt: now,
+                          utcOffset: offset, source: .phone)
+        change {
+            $0.entries.append(entry)
+            $0.dirty.insert(entry.id)
+        }
+        tellWatch()
+        kick()
+        return .logged(entry)
+    }
+
+    /// `.unanswered` is Skip. Anything but yes also erases the contact, so confirm with the user first.
+    @discardableResult
+    func answer(_ id: IOIID, approached: Answer) -> Bool {
+        guard let entry = editable(id), canEdit(entry) else { return false }
+        if approached != .yes { setContact(nil, for: id) }
+        update(id, upload: true) {
+            $0.approached = approached
+            if approached != .yes { $0.gotContact = .unanswered }
+        }
+        return true
+    }
+
+    /// Stays on this phone.
+    @discardableResult
+    func answer(_ id: IOIID, gotContact: Answer) -> Bool {
+        guard let entry = editable(id), canEdit(entry), entry.approached == .yes else { return false }
+        if gotContact != .yes { setContact(nil, for: id) }
+        update(id, upload: false) { $0.gotContact = gotContact }
+        return true
+    }
+
+    func contact(_ id: IOIID) -> Contact? {
+        hidden ? nil : contactBook()?.get(id)
+    }
+
+    /// Empty text removes the contact. Editable after the 48 h lock once "got contact" is yes.
+    @discardableResult
+    func setContact(_ id: IOIID, _ kind: Contact.Kind, _ text: String) -> ContactResult {
+        guard let entry = editable(id), entry.approached == .yes,
+              entry.gotContact == .yes || canEdit(entry) else { return .unavailable }
+        if text.allSatisfy(\.isWhitespace) { return setContact(nil, for: id) ? .saved : .unavailable }
+        guard let value = validContact(kind, text) else { return .invalid }
+        guard setContact(Contact(kind: kind, value: value), for: id) else { return .unavailable }
+        update(id, upload: false) { $0.gotContact = .yes }
+        return .saved
+    }
+
+    /// `jpeg` must already be stripped of metadata. It is never uploaded.
+    @discardableResult
+    func setSelfie(_ id: IOIID, jpeg: [UInt8]) -> Bool {
+        guard let entry = editable(id), canEdit(entry) else { return false }
+        let now = device.now()
+        let name = "\(id.raw)-\(now).jpg"
+        do { try disk.write("\(folder)/selfies/\(name)", jpeg, .sealed) } catch { return false }
+        update(id, upload: false) {
+            $0.selfieFile = name
+            $0.selfieAt = now
+        }
+        if entry.selfieFile != name { removeSelfie(entry) }
+        return true
+    }
+
+    /// Where the entry's selfie is, relative to the data folder.
+    func selfiePath(_ entry: Entry) -> String? {
+        hidden ? nil : entry.selfieFile.map { "\(folder)/selfies/\($0)" }
+    }
+
+    func delete(_ id: IOIID) {
+        guard let entry = editable(id) else { return }
+        removeSelfie(entry)
+        setContact(nil, for: id)
+        update(id, upload: true) {
+            $0.deleted = true
+            $0.selfieFile = nil
+            $0.selfieAt = nil
+        }
+        if openEntry == id { openEntry = nil }
+        tellWatch()
+    }
+
+    /// Shows that day's entries to friends, as they are now.
+    func postDay(_ day: Int) async {
+        guard !hidden, load() else { return }
+        change { state in
+            for i in state.entries.indices where !state.entries[i].deleted && self.day(of: state.entries[i]) == day {
+                state.entries[i].posted = true
+                state.dirty.insert(state.entries[i].id)
+            }
+        }
+        await upload()
+    }
+
+    /// One entry, or deletion of one, sent by the watch. Saved before this returns.
+    func receive(_ bytes: [UInt8]) {
+        guard load(), let sent = coder.decode(Entry.self, from: bytes), isSafe(sent.id) else { return }
+        if let wiped = index.wipedAt, sent.loggedAt < wiped { return }
+        let before = state.entries.first { $0.id == sent.id }
+        // Only what the watch can know is taken from it.
+        var entry = Entry(id: sent.id, occurredAt: sent.occurredAt, loggedAt: sent.loggedAt, utcOffset: sent.utcOffset,
+                          source: sent.source == .heartRate ? .heartRate : .watch, deleted: sent.deleted)
+        if canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: state.entries, id: entry.id) != .ok {
+            entry.deleted = true
+        }
+        let isNew = before == nil && !entry.deleted
+        let undone = before?.deleted == false && entry.deleted
+        if undone, let before {
+            removeSelfie(before)
+            setContact(nil, for: before.id)
+        }
+        change {
+            $0.entries = merge($0.entries, entry)
+            if isNew || undone { $0.dirty.insert(entry.id) }
+        }
+        if isNew { device.notifyNewEntry(entry.id) }
+        tellWatch()
+        kick()
+    }
+
+    /// Today's count and last log time, so the watch can apply the same limits.
+    func tellWatch() {
+        device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today)
+    }
+
+    // MARK: - Account
+
+    func start() async {
+        await reconcile()
+        started = true
+        await refresh()
+    }
+
+    func refresh() async {
+        await reconcile()
+        tellWatch()
+        guard let user = me else { return }
+        do {
+            let profile = try await backend.myProfile()
+            guard me == user else { return }
+            profileChecked = true
+            offline = false
+            change { $0.profile = profile }
+        } catch {
+            offline = true
+        }
+        await upload()
+        await refreshSocial()
+    }
+
+    /// False refuses sign-up; under 14 is remembered on this phone.
+    func checkBirthDate(_ birthDate: String) -> Bool {
+        let now = device.now()
+        let offset = device.utcOffset(at: now)
+        guard !index.underAge, let years = age(birthDate: birthDate, localDay: (now + offset) / 86400) else { return false }
+        if years < 14 { markUnderAge() }
+        return years >= 14
+    }
+
+    private func markUnderAge() {
+        index.underAge = true
+        saveIndex()
+    }
+
+    func sendCode(email: String) async throws {
+        if index.underAge { throw AccountError.underAge }
+        try await backend.sendCode(email: email)
+    }
+
+    func verify(email: String, code: String) async throws {
+        if index.underAge { throw AccountError.underAge }
+        await halt()
+        defer { switching = false }
+        switchTo(try await backend.verify(email: email, code: code))
+        switching = false
+        started = true
+        await refresh()
+    }
+
+    func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws {
+        if systemBand == .under14 { markUnderAge() }
+        guard systemBand != .under14, checkBirthDate(birthDate) else { throw AccountError.underAge }
+        let user = me
+        let profile = try await backend.createProfile(name: name, birthDate: birthDate, systemBand: systemBand)
+        guard me == user else { return }
+        change { $0.profile = profile }
+        await upload()
+        await refreshSocial()
+    }
+
+    func signOut() async throws {
+        await halt()
+        defer { switching = false }
+        try await backend.signOut()
+        forgetSession()
+    }
+
+    /// Removes the server data, then this account's data on the phone. Safe to retry.
+    func deleteAccount() async throws {
+        guard me != nil else { throw BackendError.signedOut }
+        await halt()
+        defer { switching = false }
+        try await backend.deleteAccount()
+        disk.remove(folder)
+        disk.remove("local")
+        index = PhoneIndex(underAge: index.underAge, wipedAt: device.now())
+        saveIndex()
+        loadedFolder = nil
+        load()
+        forgetSession()
+    }
+
+    func requestNotifications() async -> Bool { await device.requestNotifications() }
+
+    // MARK: - Friends
+
+    func refreshSocial() async {
+        guard let user = me, state.profile != nil else { return }
+        let today = today
+        let monday = weekStart(ofDay: today)
+        do {
+            let friends = try await backend.friends()
+            let week = try await backend.stats(fromDay: monday, toDay: monday + 6)
+            // A friend further east can already be on tomorrow.
+            let allTime = try await backend.stats(fromDay: 0, toDay: today + 1)
+            let feed = try await backend.feed(fromDay: today - 13)
+            let reactions = try await backend.reactions(fromDay: today - 13)
+            let requests = try await backend.requests()
+            let blocked = try await backend.blocked()
+            guard me == user else { return }
+            self.requests = requests
+            self.blocked = blocked
+            offline = false
+            let social = AccountState.Social(
+                friends: friends, week: week, allTime: allTime,
+                feed: feed.map { .init(owner: $0.owner, entry: $0.entry) },
+                reactions: reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) },
+                weekStart: monday, updatedAt: device.now())
+            change { $0.social = social }
+        } catch {
+            offline = true
+        }
+    }
+
+    func createInvite() async throws -> String {
+        try await backend.createInvite()
+    }
+
+    func redeemInvite(code: String) async throws {
+        try await backend.redeemInvite(code: code)
+        await refreshSocial()
+    }
+
+    func answerRequest(from user: UserID, accept: Bool) async throws {
+        try await backend.answerRequest(from: user, accept: accept)
+        requests.removeAll { $0.id == user }
+        await refreshSocial()
+    }
+
+    func removeFriend(_ user: UserID) async throws {
+        try await backend.removeFriend(user)
+        hide(user, friendship: true)
+        await refreshSocial()
+    }
+
+    func block(_ user: UserID) async throws {
+        try await backend.block(user)
+        hide(user, friendship: true)
+        await refreshSocial()
+    }
+
+    func unblock(_ user: UserID) async throws {
+        try await backend.unblock(user)
+        blocked.removeAll { $0.id == user }
+        await refreshSocial()
+    }
+
+    func report(_ user: UserID, entry: IOIID?, reason: ReportReason) async throws {
+        try await backend.report(user, entry: entry, reason: reason)
+        if let entry {
+            change { $0.social.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
+        } else {
+            hide(user, friendship: false)
+        }
+        await refreshSocial()
+    }
+
+    func react(owner: UserID, day: Int, with reaction: Reaction?) async throws {
+        guard let user = me else { throw BackendError.signedOut }
+        try await backend.react(owner: owner, day: day, with: reaction)
+        guard me == user else { return }
+        change {
+            $0.social.reactions.removeAll { $0.owner == owner && $0.day == day && $0.from == user }
+            if let reaction { $0.social.reactions.append(.init(owner: owner, day: day, from: user, kind: reaction)) }
+        }
+    }
+
+    private func hide(_ user: UserID, friendship: Bool) {
+        requests.removeAll { $0.id == user }
+        change {
+            $0.social.hide(user)
+            if friendship { $0.social.friends.removeAll { $0.id == user } }
+        }
+    }
+
+    // MARK: - Upload
+
+    /// Sends what the server doesn't have. Returns when nothing more can be sent now.
+    func upload() async {
+        if let uploading { return await uploading.value }
+        if switching { return }
+        let task = Task {
+            await send()
+            uploading = nil
+        }
+        uploading = task
+        await task.value
+    }
+
+    private func kick() {
+        Task { await upload() }
+    }
+
+    private func send() async {
+        purge()
+        // Without a profile the server would refuse every entry for good.
+        guard let user = me, state.profile != nil, await backend.currentUser() == user else { return }
+        if state.needsRestore { await restore(user) }
+        var tried: [IOIID: Entry] = [:]
+        var failed = false
+        while !switching, me == user, await backend.currentUser() == user {
+            // Deletions first, so a freed place in the day is free on the server too.
+            let next = state.entries
+                .filter { state.dirty.contains($0.id) && tried[$0.id] != $0 }
+                .min { ($0.deleted ? 0 : 1, $0.occurredAt) < ($1.deleted ? 0 : 1, $1.occurredAt) }
+            guard let entry = next, !switching, me == user else { break }
+            tried[entry.id] = entry
+            var refused = false
+            do {
+                if let shared = entry.shared {
+                    try await backend.upsert(shared)
+                } else {
+                    try await backend.delete(entry.id)
+                }
+            } catch BackendError.rejected {
+                refused = true
+            } catch BackendError.signedOut {
+                return
+            } catch {
+                failed = true
+                continue
+            }
+            guard me == user else { return }
+            change {
+                // Edited while it was being sent: it stays queued.
+                guard $0.entries.first(where: { $0.id == entry.id })?.shared == entry.shared else { return }
+                $0.dirty.remove(entry.id)
+                if refused && !entry.deleted { $0.refused.insert(entry.id) }
+            }
+        }
+        offline = failed
+        if !failed { lastSynced = device.now() }
+    }
+
+    /// My own entries from the server, after signing in.
+    private func restore(_ user: UserID) async {
+        do {
+            let mine = try await backend.myEntries(fromDay: 0)
+            guard me == user else { return }
+            change { state in
+                var known = Set(state.entries.map(\.id))
+                for shared in mine where isSafe(shared.id) && known.insert(shared.id).inserted {
+                    state.entries.append(Entry(id: shared.id, occurredAt: shared.occurredAt, loggedAt: shared.loggedAt,
+                                               utcOffset: shared.utcOffset, source: .phone,
+                                               approached: shared.approached ? .yes : .unanswered, posted: shared.posted))
+                }
+                state.needsRestore = false
+            }
+        } catch {
+            offline = true
+        }
+    }
+
+    /// Waits for any upload to finish and stops new ones, before the account changes.
+    private func halt() async {
+        switching = true
+        await uploading?.value
+    }
+
+    private func reconcile() async {
+        let user = await backend.currentUser()
+        guard !switching else { return }
+        if let user {
+            if user != me { switchTo(user) }
+        } else if index.signedIn {
+            forgetSession()
+        }
+    }
+
+    private func switchTo(_ user: UserID) {
+        load()
+        // Entries made before any account existed go to the first one.
+        if index.last == nil && disk.list("accounts").isEmpty && !disk.list("local").isEmpty {
+            try? disk.move("local", to: "accounts/\(user.raw)")
+        }
+        index.last = user
+        index.signedIn = true
+        saveIndex()
+        loadedFolder = nil
+        profileChecked = false
+        requests = []
+        blocked = []
+        openEntry = nil
+        lastSynced = nil
+        if load() { change { $0.needsRestore = true } }
+    }
+
+    private func forgetSession() {
+        index.signedIn = false
+        saveIndex()
+        profileChecked = false
+        requests = []
+        blocked = []
+        openEntry = nil
+        lastSynced = nil
+        tellWatch()
+    }
+
+    // MARK: - Files
+
+    /// Where the last signed-in account lives. The watch keeps saving there while signed out.
+    private var folder: String { index.last.map { "accounts/\($0.raw)" } ?? "local" }
+
+    /// False when a file exists but can't be read now; nothing is written over it.
+    @discardableResult
+    private func load() -> Bool {
+        do {
+            if !indexLoaded {
+                index = try read(PhoneIndex.self, "index") ?? PhoneIndex()
+                indexLoaded = true
+            }
+            if loadedFolder != folder {
+                if let saved = try read(AccountState.self, "\(folder)/state") {
+                    state = saved
+                } else {
+                    // New or damaged: the server may still have entries.
+                    state = AccountState(needsRestore: true)
+                }
+                loadedFolder = folder
+            }
+            return true
+        } catch {
+            state = AccountState()
+            loadedFolder = nil
+            return false
+        }
+    }
+
+    /// A damaged file is renamed and kept, and reads as absent.
+    private func read<T: Decodable>(_ type: T.Type, _ path: String) throws -> T? {
+        guard let bytes = try disk.read(path) else { return nil }
+        if let value = coder.decode(type, from: bytes) { return value }
+        try disk.move(path, to: "\(path).damaged-\(device.now())")
+        return nil
+    }
+
+    private func saveIndex() {
+        guard indexLoaded else { return }
+        do { try disk.write("index", coder.encode(index), .state) } catch { saveFailed = true }
+    }
+
+    /// A failed save keeps the change in memory; the next save writes it again.
+    private func change(_ body: (inout AccountState) -> Void) {
+        guard load() else { return }
+        body(&state)
+        do {
+            try disk.write("\(folder)/state", coder.encode(state), .state)
+            saveFailed = false
+        } catch {
+            saveFailed = true
+        }
+    }
+
+    private func editable(_ id: IOIID) -> Entry? {
+        hidden || !load() ? nil : state.entries.first { $0.id == id && !$0.deleted }
+    }
+
+    private func update(_ id: IOIID, upload: Bool, _ body: (inout Entry) -> Void) {
+        change {
+            guard let i = $0.entries.firstIndex(where: { $0.id == id }) else { return }
+            body(&$0.entries[i])
+            if upload {
+                $0.dirty.insert(id)
+                $0.refused.remove(id)
+            }
+        }
+        if upload { kick() }
+    }
+
+    /// nil while the file can't be read (phone locked).
+    private func contactBook() -> ContactBook? {
+        let path = "\(folder)/contacts"
+        do {
+            guard let bytes = try disk.read(path) else { return ContactBook() }
+            let text = String(decoding: bytes, as: UTF8.self)
+            if text.utf8.elementsEqual(bytes), let book = ContactBook(fileContents: text) { return book }
+            try disk.move(path, to: "\(path).damaged-\(device.now())")
+            return ContactBook()
+        } catch {
+            return nil
+        }
+    }
+
+    @discardableResult
+    private func setContact(_ contact: Contact?, for id: IOIID) -> Bool {
+        guard var book = contactBook() else { return false }
+        if book.get(id) == contact { return true }
+        book.set(contact, for: id)
+        do { try disk.write("\(folder)/contacts", Array(book.fileContents.utf8), .contacts) } catch { return false }
+        return true
+    }
+
+    private func removeSelfie(_ entry: Entry) {
+        if let name = entry.selfieFile { disk.remove("\(folder)/selfies/\(name)") }
+    }
+
+    /// Contacts of entries deleted while the phone was locked.
+    private func purge() {
+        for entry in state.entries where entry.deleted && contactBook()?.get(entry.id) != nil {
+            setContact(nil, for: entry.id)
+        }
+    }
+
+    /// Ids become file names.
+    private func isSafe(_ id: IOIID) -> Bool {
+        !id.raw.isEmpty && id.raw.utf8.count <= 64 && id.raw.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+    }
+}
