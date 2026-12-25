@@ -1,0 +1,457 @@
+import XCTest
+import IOIBackend
+import IOIWire
+
+/// Thursday 2026-12-24 is day 20811; this is its noon UTC.
+private let noon = 1_798_113_600
+private let today = 20811
+private let day = 86400
+
+private final class Clock: @unchecked Sendable {
+    // Tests move time only between awaited calls.
+    var now = noon
+}
+
+private struct World {
+    let clock = Clock()
+    let server: FakeServer
+
+    init() {
+        let clock = clock
+        server = FakeServer(now: { clock.now })
+    }
+
+    func signIn(_ email: String) async throws -> (FakeBackend, UserID) {
+        let backend = FakeBackend(server: server)
+        try await backend.sendCode(email: email)
+        let id = try await backend.verify(email: email, code: FakeServer.code)
+        return (backend, id)
+    }
+
+    func user(_ name: String, born: String = "2000-01-01") async throws -> (FakeBackend, UserID) {
+        let (backend, id) = try await signIn("\(name)@example.com")
+        _ = try await backend.createProfile(name: name, birthDate: born, systemBand: nil)
+        return (backend, id)
+    }
+}
+
+private func ioi(_ id: String, at: Int = noon, logged: Int? = nil, offset: Int = 0,
+                 approached: Bool = false, posted: Bool = true) -> SharedIOI {
+    SharedIOI(id: IOIID(raw: id), occurredAt: at, loggedAt: logged ?? at, utcOffset: offset,
+              approached: approached, posted: posted)
+}
+
+private func befriend(_ a: FakeBackend, _ b: FakeBackend, _ bID: UserID) async throws {
+    try await b.redeemInvite(code: a.createInvite())
+    try await a.answerRequest(from: bID, accept: true)
+}
+
+private func failure(_ body: () async throws -> Void) async -> BackendError? {
+    do {
+        try await body()
+        return nil
+    } catch {
+        return error as? BackendError
+    }
+}
+
+final class FakeBackendTests: XCTestCase {
+    func testSignInNeedsASentCode() async throws {
+        let world = World()
+        let backend = FakeBackend(server: world.server)
+        let early = await failure { _ = try await backend.verify(email: "a@example.com", code: FakeServer.code) }
+        XCTAssertEqual(early, .rejected)
+        try await backend.sendCode(email: "a@example.com")
+        let wrong = await failure { _ = try await backend.verify(email: "a@example.com", code: "000000") }
+        XCTAssertEqual(wrong, .rejected)
+        let signedOut = await failure { _ = try await backend.friends() }
+        XCTAssertEqual(signedOut, .signedOut)
+        let id = try await backend.verify(email: "A@example.com", code: FakeServer.code)
+        let current = await backend.currentUser()
+        XCTAssertEqual(current, id)
+    }
+
+    func testProfileRules() async throws {
+        let world = World()
+        let (backend, _) = try await world.signIn("kid@example.com")
+        func refused(_ name: String, _ born: String, _ system: AgeBand? = nil) async -> BackendError? {
+            await failure { _ = try await backend.createProfile(name: name, birthDate: born, systemBand: system) }
+        }
+        // The first turns 14 tomorrow.
+        for born in ["2012-12-25", "2027-01-01", "1899-12-31", "2000-02-30", "2000-1-01", "nonsense"] {
+            let error = await refused("Kid", born)
+            XCTAssertEqual(error, .rejected, born)
+        }
+        for name in ["", "   ", "a\nb", String(repeating: "a", count: 25)] {
+            let error = await refused(name, "2000-01-01")
+            XCTAssertEqual(error, .rejected, name)
+        }
+        // A system age range that disagrees with the date is refused, either way round.
+        for (born, system) in [("2000-01-01", AgeBand.under14), ("2000-01-01", .teen), ("2010-01-01", .adult)] {
+            let error = await refused("Kid", born, system)
+            XCTAssertEqual(error, .rejected, born)
+        }
+        let made = try await backend.createProfile(name: "  Kid ", birthDate: "2012-12-24", systemBand: .teen)
+        XCTAssertEqual(made.name, "Kid")
+        let second = await refused("Kid", "1990-01-01")
+        XCTAssertEqual(second, .rejected)
+    }
+
+    func testFriendshipNeedsRequestAndAccept() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await a.upsert(ioi("a1"))
+        try await b.redeemInvite(code: a.createInvite())
+        let before = try await b.feed(fromDay: 0)
+        XCTAssertEqual(before, [])
+        let none = try await a.friends()
+        XCTAssertEqual(none, [])
+        let waiting = try await a.requests()
+        XCTAssertEqual(waiting.map(\.id), [bID])
+        try await a.answerRequest(from: bID, accept: true)
+        let friends = try await b.friends()
+        XCTAssertEqual(friends.map(\.id), [aID])
+        let feed = try await b.feed(fromDay: today)
+        XCTAssertEqual(feed, [FeedItem(owner: aID, entry: ioi("a1"))])
+
+        try await a.removeFriend(bID)
+        let after = try await b.feed(fromDay: 0)
+        XCTAssertEqual(after, [])
+    }
+
+    func testDecliningAndForgingRequests() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        let unasked = await failure { try await a.answerRequest(from: bID, accept: true) }
+        XCTAssertEqual(unasked, .rejected)
+        try await b.redeemInvite(code: a.createInvite())
+        try await a.answerRequest(from: bID, accept: false)
+        let friends = try await a.friends()
+        XCTAssertEqual(friends, [])
+        let requests = try await a.requests()
+        XCTAssertEqual(requests, [])
+    }
+
+    func testEveryUnusableInviteFailsTheSameWay() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, _) = try await world.user("Ben")
+        let (c, cID) = try await world.user("Cam")
+        let (teen, _) = try await world.user("Tee", born: "2011-01-01")
+
+        let used = try await a.createInvite()
+        try await b.redeemInvite(code: " \(used.lowercased()) ")  // spaces and case are forgiven
+        let spare = try await a.createInvite()
+        try await a.block(cID)
+        let own = try await c.createInvite()
+
+        var failures: [BackendError?] = []
+        failures.append(await failure { try await c.redeemInvite(code: "NOSUCHCODE") })
+        failures.append(await failure { try await c.redeemInvite(code: used) })
+        failures.append(await failure { try await c.redeemInvite(code: spare) })  // blocked
+        failures.append(await failure { try await c.redeemInvite(code: own) })
+        failures.append(await failure { try await teen.redeemInvite(code: spare) })  // other band
+        try await c.unblock(aID)
+        world.clock.now = noon + 7 * day
+        failures.append(await failure { try await b.redeemInvite(code: spare) })  // expired
+        XCTAssertEqual(failures, Array(repeating: .rejected, count: 6))
+
+        world.clock.now = noon + 7 * day - 1
+        try await b.redeemInvite(code: spare)
+    }
+
+    func testInvitesAreLimitedAndRedeemingIsThrottled() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (b, _) = try await world.user("Ben")
+        var codes: [String] = []
+        for _ in 0..<20 {
+            codes.append(try await a.createInvite())
+        }
+        let tooMany = await failure { _ = try await a.createInvite() }
+        XCTAssertEqual(tooMany, .rejected)
+
+        for _ in 0..<9 {
+            _ = await failure { try await b.redeemInvite(code: "WRONG") }
+        }
+        try await b.redeemInvite(code: codes[0])  // nine failures are still allowed
+        _ = await failure { try await b.redeemInvite(code: "WRONG") }
+        let throttled = await failure { try await b.redeemInvite(code: codes[1]) }
+        XCTAssertEqual(throttled, .rejected)
+        world.clock.now = noon + 3601
+        try await b.redeemInvite(code: codes[1])
+    }
+
+    func testAgeBandsStayApartAndABirthdayEndsTheLink() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana", born: "2009-01-01")  // turns 18 in 8 days
+        let (b, bID) = try await world.user("Ben", born: "2010-01-01")
+        let (adult, _) = try await world.user("Old")
+
+        let code = try await adult.createInvite()
+        let cross = await failure { try await a.redeemInvite(code: code) }
+        XCTAssertEqual(cross, .rejected)
+
+        try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1"))
+        try await b.react(owner: aID, day: today, with: .fire)
+
+        world.clock.now = noon + 8 * day
+        let friends = try await b.friends()
+        XCTAssertEqual(friends, [])
+        let feed = try await b.feed(fromDay: 0)
+        XCTAssertEqual(feed, [])
+        let reactions = try await b.reactions(fromDay: 0)
+        XCTAssertEqual(reactions, [])
+        let stats = try await b.stats(fromDay: 0, toDay: today + 9)
+        XCTAssertEqual(stats.map(\.user.id), [bID])
+        let gone = await failure { try await b.react(owner: aID, day: today, with: .clap) }
+        XCTAssertEqual(gone, .rejected)
+
+        // Both adults now: the old link does not come back by itself.
+        world.clock.now = noon + 400 * day
+        let later = try await b.friends()
+        XCTAssertEqual(later, [])
+        try await befriend(a, b, bID)
+        let renewed = try await b.friends()
+        XCTAssertEqual(renewed.map(\.id), [aID])
+    }
+
+    func testARequestCannotCrossABirthday() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana", born: "2009-01-01")
+        let (b, bID) = try await world.user("Ben", born: "2010-01-01")
+        try await b.redeemInvite(code: a.createInvite())
+        world.clock.now = noon + 8 * day
+        let requests = try await a.requests()
+        XCTAssertEqual(requests, [])
+        let accept = await failure { try await a.answerRequest(from: bID, accept: true) }
+        XCTAssertEqual(accept, .rejected)
+    }
+
+    func testBlockingRemovesBothWaysAndUnblockRestoresNothing() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await b.upsert(ioi("b1"))
+        try await a.block(bID)
+
+        let aFriends = try await a.friends()
+        let bFriends = try await b.friends()
+        XCTAssertEqual(aFriends + bFriends, [])
+        let feed = try await a.feed(fromDay: 0)
+        XCTAssertEqual(feed, [])
+        let blocked = try await a.blocked()
+        XCTAssertEqual(blocked.map(\.id), [bID])
+        let code = try await a.createInvite()
+        let redeem = await failure { try await b.redeemInvite(code: code) }
+        XCTAssertEqual(redeem, .rejected)
+
+        try await b.unblock(aID)  // only the blocker can lift it
+        let still = try await a.blocked()
+        XCTAssertEqual(still.map(\.id), [bID])
+        try await a.unblock(bID)
+        let restored = try await a.friends()
+        XCTAssertEqual(restored, [])
+    }
+
+    func testReportsHideContentFromTheReporterOnly() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        let (c, _) = try await world.user("Cam")
+        try await befriend(a, b, bID)
+        try await befriend(c, b, bID)
+        try await b.upsert(ioi("b1"))
+        try await b.upsert(ioi("b2", at: noon - 60))
+        try await b.react(owner: bID, day: today, with: .strong)
+
+        try await a.report(bID, entry: IOIID(raw: "b1"), reason: .spam)
+        let one = try await a.feed(fromDay: 0)
+        XCTAssertEqual(one.map(\.entry.id.raw), ["b2"])
+        let counted = try await a.stats(fromDay: 0, toDay: today)
+        XCTAssertEqual(counted.map(\.iois), [0, 2])
+
+        try await a.removeFriend(bID)
+        try await b.redeemInvite(code: a.createInvite())
+        try await a.report(bID, entry: nil, reason: .harassment)
+        let requests = try await a.requests()
+        XCTAssertEqual(requests, [])
+        try await a.answerRequest(from: bID, accept: true)
+        let none = try await a.feed(fromDay: 0)
+        XCTAssertEqual(none, [])
+        let reactions = try await a.reactions(fromDay: 0)
+        XCTAssertEqual(reactions, [])
+        let stats = try await a.stats(fromDay: 0, toDay: today)
+        XCTAssertEqual(stats.map(\.user.name), ["Ana"])
+        let others = try await c.feed(fromDay: 0)
+        XCTAssertEqual(others.count, 2)
+
+        try await a.block(bID)
+        try await b.deleteAccount()
+        let kept = await world.server.reports.map(\.reason)
+        XCTAssertEqual(kept, [.spam, .harassment])
+    }
+
+    func testFeedShowsOnlyPostedEntriesAndStatsCountAllOfThem() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        let (c, cID) = try await world.user("Cam")
+        let (stranger, _) = try await world.user("Sid")
+        try await befriend(a, b, bID)
+        try await befriend(a, c, cID)
+        try await b.upsert(ioi("b1", approached: true, posted: true))
+        try await b.upsert(ioi("b2", at: noon - day, posted: false))
+        try await b.upsert(ioi("b3", at: noon - 30 * day))
+
+        let feed = try await a.feed(fromDay: today - 6)
+        XCTAssertEqual(feed.map(\.entry.id.raw), ["b1"])
+        let stats = try await a.stats(fromDay: today - 6, toDay: today)
+        XCTAssertEqual(stats.map(\.user.name), ["Ana", "Ben", "Cam"])
+        XCTAssertEqual(stats.map(\.iois), [0, 2, 0])
+        XCTAssertEqual(stats[1].approaches, 1)
+        XCTAssertEqual(stats[1].days, [today - 1, today])
+        XCTAssertEqual(stats[1].approachDays, [today])
+
+        let outsider = try await stranger.feed(fromDay: 0)
+        XCTAssertEqual(outsider, [])
+        let outsiderStats = try await stranger.stats(fromDay: 0, toDay: today)
+        XCTAssertEqual(outsiderStats.map(\.user.name), ["Sid"])
+        let poke = await failure { try await stranger.react(owner: aID, day: today, with: .fire) }
+        XCTAssertEqual(poke, .rejected)
+    }
+
+    func testReactionsChangeAndClear() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await b.react(owner: aID, day: today, with: .fire)
+        try await b.react(owner: aID, day: today, with: .clap)
+        let seen = try await a.reactions(fromDay: today)
+        XCTAssertEqual(seen, [RecapReaction(owner: aID, day: today, from: bID, kind: .clap)])
+        try await b.react(owner: aID, day: today, with: nil)
+        let cleared = try await a.reactions(fromDay: today)
+        XCTAssertEqual(cleared, [])
+    }
+
+    func testDailyCapIgnoresEditsAndRollsOverAtFour() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        for n in 0..<10 {
+            try await a.upsert(ioi("a\(n)", at: noon - n * 60))
+        }
+        let eleventh = await failure { try await a.upsert(ioi("x")) }
+        XCTAssertEqual(eleventh, .rejected)
+        try await a.upsert(ioi("a3", at: noon - 2 * day, approached: true))  // an edit
+        // 04:00 starts the day, so 03:59 belongs to yesterday and still fits.
+        try await a.upsert(ioi("y", at: noon - 8 * 3600 - 1))
+        let entries = try await a.myEntries(fromDay: today)
+        XCTAssertEqual(entries.count, 10)
+        // The edit changed the flag and kept the original time.
+        XCTAssertEqual(entries.first { $0.id.raw == "a3" }, ioi("a3", at: noon - 180, approached: true))
+        try await a.delete(IOIID(raw: "a0"))
+        try await a.upsert(ioi("x"))
+        let all = try await a.myEntries(fromDay: today - 1)
+        XCTAssertEqual(all.count, 11)
+    }
+
+    func testClockToleranceOffsetsAndOwnership() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (b, _) = try await world.user("Ben")
+        try await a.upsert(ioi("soon", at: noon + 600))
+        try await a.upsert(ioi("old", at: day))
+        let bad = [ioi("future", at: noon + 601), ioi("logged", logged: noon + 601),
+                   ioi("east", offset: 15 * 3600), ioi("west", offset: -13 * 3600)]
+        for entry in bad {
+            let refused = await failure { try await a.upsert(entry) }
+            XCTAssertEqual(refused, .rejected, entry.id.raw)
+        }
+        let stolen = await failure { try await b.upsert(ioi("soon")) }
+        XCTAssertEqual(stolen, .rejected)
+        try await b.delete(IOIID(raw: "soon"))  // not Ben's: nothing happens
+        let kept = try await a.myEntries(fromDay: 0)
+        XCTAssertEqual(kept.map(\.id.raw), ["old", "soon"])
+    }
+
+    func testDeletingAnAccountRemovesEverything() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1"))
+        try await a.react(owner: bID, day: today, with: .fire)
+        try await b.react(owner: aID, day: today, with: .clap)
+        let code = try await a.createInvite()
+        let (otherDevice, _) = try await world.signIn("Ana@example.com")
+
+        try await a.deleteAccount()
+
+        let user = await a.currentUser()
+        XCTAssertNil(user)
+        let friends = try await b.friends()
+        XCTAssertEqual(friends, [])
+        let feed = try await b.feed(fromDay: 0)
+        XCTAssertEqual(feed, [])
+        let reactions = try await b.reactions(fromDay: 0)
+        XCTAssertEqual(reactions, [])
+        let redeem = await failure { try await b.redeemInvite(code: code) }
+        XCTAssertEqual(redeem, .rejected)
+        let stale = await failure { try await otherDevice.upsert(ioi("a2")) }
+        XCTAssertEqual(stale, .signedOut)
+
+        let (again, newID) = try await world.signIn("ana@example.com")
+        XCTAssertNotEqual(newID, aID)
+        let profile = try await again.myProfile()
+        XCTAssertNil(profile)
+        // The row is gone, so its id is free.
+        try await b.upsert(ioi("a1"))
+    }
+
+    func testOfflineAndRefusingModes() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        await a.setMode(.offline)
+        do {
+            try await a.upsert(ioi("a1"))
+            XCTFail("expected offline")
+        } catch {
+            XCTAssertEqual(error as? FakeBackend.Unavailable, FakeBackend.Unavailable())
+        }
+        let current = await a.currentUser()
+        XCTAssertEqual(current, aID)
+        await a.setMode(.refusing)
+        let refused = await failure { try await a.upsert(ioi("a1")) }
+        XCTAssertEqual(refused, .rejected)
+        await a.setMode(.online)
+        let nothing = try await a.myEntries(fromDay: 0)
+        XCTAssertEqual(nothing, [])
+        await a.setMode(.offline)
+        await a.signOut()
+    }
+
+    func testDemoWorldIsBelievableAndDeterministic() async throws {
+        // Also just after the 04:00 rollover, and east of UTC.
+        for (now, offset) in [(noon, 0), (noon - 8 * 3600 + 1, 0), (noon, 7200)] {
+            let world = try await DemoWorld.make(now: now, utcOffset: offset, clock: { now })
+            let again = try await DemoWorld.make(now: now, utcOffset: offset, clock: { now })
+            let week = try await world.me.stats(fromDay: today - 6, toDay: today)
+            XCTAssertEqual(week.map(\.user.name), ["Alex", "Jordan", "Riley", "Sam"])
+            XCTAssertEqual(week.map(\.iois), [11, 7, 6, 9])
+            XCTAssertEqual(week.map(\.approaches), [3, 1, 1, 3])
+            let requests = try await world.me.requests()
+            XCTAssertEqual(requests.map(\.name), ["Casey"])
+            let feed = try await world.me.feed(fromDay: 0)
+            let second = try await again.me.feed(fromDay: 0)
+            XCTAssertEqual(feed, second)
+            XCTAssertTrue(feed.allSatisfy { $0.entry.occurredAt <= now && $0.entry.loggedAt <= now })
+            let reactions = try await world.me.reactions(fromDay: 0)
+            XCTAssertEqual(reactions.count, 4)
+        }
+    }
+}
