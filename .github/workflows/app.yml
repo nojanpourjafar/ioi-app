@@ -24,6 +24,8 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   # The runners are Apple silicon: don't also build the Intel simulator slice.
   CI_ARCHS: arm64
+  # Where the downloaded libraries go, so they can be cached. TestFlight builds never use the cache.
+  CI_PACKAGES: build/packages
   XCODEGEN_VERSION: 2.49.1
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
   # A test that runs longer than this many seconds is stopped and reported as failed.
@@ -46,6 +48,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
       - name: Build the iPhone app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM"
@@ -88,6 +94,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-boot.sh watchOS-26-5 "Apple Watch Series 11 (46mm)"
       - name: Build the Watch app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM"
@@ -125,6 +135,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-test-xcodebuild.sh
       - name: Check the store build
         run: |
@@ -175,6 +189,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-boot.sh watchOS-26-5 "Apple Watch Series 11 (46mm)"
       - name: Build the heart-rate version
         run: |
@@ -208,6 +226,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
       - name: Take the store pictures
         env:
@@ -235,6 +257,10 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-boot.sh iOS-26-5 "iPhone 17"
       - name: Build the app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM"

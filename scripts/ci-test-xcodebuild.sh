@@ -37,4 +37,6 @@ CI_ARCHS=arm64 run 0 ""
 grep -qx 'test ARCHS=arm64' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
 CI_ARCHS= run 0 ""
 grep -qx test "$tmp/args" || { echo "added settings without CI_ARCHS"; exit 1; }
+CI_PACKAGES="a b" run 0 ""
+grep -qx 'test -clonedSourcePackagesDirPath a b' "$tmp/args" || { echo "CI_PACKAGES not passed on"; exit 1; }
 echo ok
