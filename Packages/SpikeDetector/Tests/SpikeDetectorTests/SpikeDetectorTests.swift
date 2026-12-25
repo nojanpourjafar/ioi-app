@@ -265,3 +265,74 @@ private func synthetic(seed: Int, extra: (_ since: Double, _ random: Seeded) -> 
         #expect(prompts.isEmpty, "seed \(seed)")
     }
 }
+
+/// The rules again, slowly: each answer is worked out afresh from every reading accepted since the last gap.
+private struct SlowDetector {
+    var log: [(time: Double, bpm: Double, atRest: Bool)] = []
+    var lastPrompt: Double?
+
+    private func raised(_ i: Int) -> Bool {
+        let now = log[i].time
+        let earlier = log[...i].filter { (30...300).contains(now - $0.time) }.map(\.bpm).sorted()
+        guard now - log[0].time >= 180, !earlier.isEmpty else { return false }
+        return log[i].bpm >= (earlier[(earlier.count - 1) / 2] + earlier[earlier.count / 2]) / 2 + 15
+    }
+
+    private func settled(_ i: Int) -> Bool {
+        let since = log[...i].lastIndex { !$0.atRest }.map { $0 + 1 } ?? 0
+        return since <= i && log[i].time - log[since].time >= 180
+    }
+
+    mutating func ingest(time: Double, bpm: Double, atRest: Bool) -> Bool {
+        guard time.isFinite, bpm >= 30, bpm <= 230 else { return false }
+        if let last = log.last?.time {
+            if time - last < 1 { return false }
+            if time - last > 60 { log = [] }
+        }
+        log.append((time, bpm, atRest))
+        let i = log.count - 1
+        guard raised(i) else { return false }
+        var first = i
+        while first > 0 && raised(first - 1) { first -= 1 }
+        let start = log[first].time
+        let low = log.filter { time - $0.time <= 90 }.map(\.bpm).min()!
+        guard settled(first), log[first...].allSatisfy(\.atRest),
+              lastPrompt.map({ start - $0 >= 900 }) ?? true, // cooled down when the stretch began
+              lastPrompt.map({ $0 < start }) ?? true,        // one prompt a stretch
+              time - start >= 60, bpm - low >= 15
+        else { return false }
+        lastPrompt = time
+        return true
+    }
+}
+
+@Test func messyReadingsMatchASlowSecondVersion() {
+    var total = 0
+    for seed in 0..<20 {
+        var random = Seeded(state: UInt64(seed))
+        var detector = SpikeDetector()
+        var slow = SlowDetector()
+        var time = 0.0, level = 65.0, slope = 0.0, moving = false
+        for step in 0..<700 {
+            if random.uniform(0, 1) < 0.03 { level = random.uniform(55, 115) }
+            // Slow climbs too: the baseline lags them, so only the recent rise rules them out.
+            if random.uniform(0, 1) < 0.02 { slope = random.uniform(0, 1) < 0.5 ? 0 : random.uniform(0.3, 2) }
+            level = level > 150 ? 65 : level + slope
+            if random.uniform(0, 1) < 0.01 { moving.toggle() }
+            if moving && random.uniform(0, 1) < 0.1 { moving = false }
+            time += random.uniform(0, 1) < 0.01 ? random.uniform(55, 90) : random.uniform(0.5, 9)
+            var at = time, bpm = (level + random.uniform(-3, 3)).rounded()
+            let odd = random.uniform(0, 1)
+            if odd < 0.03 { at = time - random.uniform(0, 200) }            // late or repeated
+            else if odd < 0.04 { at = [Double.nan, .infinity, -.infinity][step % 3] }
+            else if odd < 0.07 { bpm = [Double.nan, .infinity, 0, -5, 29, 231, 1e9][step % 7] }
+            let active = moving && step % 2 == 0, motion: MotionState = moving ? (step % 3 == 0 ? .unknown : .moving) : .stationary
+            let prompted = detector.ingest(HeartRateSample(timestamp: at, bpm: bpm, isActive: active), motion: motion) != nil
+            let expected = slow.ingest(time: at, bpm: bpm, atRest: motion == .stationary && !active)
+            #expect(prompted == expected, "seed \(seed) step \(step)")
+            if expected { total += 1 }
+            if prompted != expected { return }
+        }
+    }
+    #expect(total > 10, "\(total) prompts, too few to mean anything")
+}
