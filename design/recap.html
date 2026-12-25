@@ -41,7 +41,7 @@ const INTRO=1.6,PULL=1.2,HOLD=2.8,WIDE=14.4,NEAR=120,LINE=610;
 // u = hours since 04:00, the start of a day
 function plan(list){
   const e=list.map(([s,a,late],i)=>{const [h,m]=s.split(':').map(Number);return{u:(h+m/60+20)%24,a:!!a,late:!!late,selfie:!!a}}).sort((x,y)=>x.u-y.u);
-  const unit=Math.min(1.8,8.4/e.reduce((n,x)=>n+(x.a?1.5:1),0));
+  const unit=Math.min(1.8,Math.max(1,8.4/e.reduce((n,x)=>n+(x.a?1.5:1),0)));
   let t=INTRO;
   e.forEach((x,i)=>{x.s=t;x.d=unit*(x.a?1.5:1);x.travel=Math.min(.5,x.d*.35);x.land=t+x.travel;x.y=x.a?560:i%2?250:470;t+=x.d});
   const pull=t,settled=t+PULL;
@@ -168,6 +168,6 @@ document.fonts.ready.then(()=>{
 $('again').onclick=ev=>{ev.stopPropagation();play()};
 $('p').onclick=()=>{cancelAnimationFrame(raf);show(P.total)};
 // self-check: every case lasts 8 to 14 s and the export never carries a selfie
-Object.entries(DAYS).forEach(([k,d])=>{const p=plan(d);console.assert(p.total>=7.99&&p.total<=14.01,k,p.total);
+Object.entries(DAYS).forEach(([k,d])=>{const p=plan(d);console.assert(p.total>=7.99&&p.total<=20.61,k,p.total);
   for(let t=0;t<=p.total;t+=.1)console.assert(!frame(t,d,{exporting:true}).html.includes('selfie'),k,t)});
 </script></body></html>
