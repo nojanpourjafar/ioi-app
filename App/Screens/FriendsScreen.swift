@@ -126,7 +126,7 @@ struct FriendsScreen: View {
                 .accessibilityIdentifier("recapMore")
             }
             HStack(alignment: .lastTextBaseline, spacing: 12) {
-                Text("\(recap.entries.count)").figure(.number).padding(.leading, -4)
+                Text("\(recap.entries.count)").figure(.number, tabular: false).padding(.leading, -4)
                 VStack(alignment: .leading) {
                     Text(recap.entries.count == 1 ? "IOI" : "IOIs")
                     if approaches > 0 { Muted(counted(approaches, "approach", "approaches"), font: .footnote) }

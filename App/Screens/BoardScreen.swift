@@ -18,7 +18,7 @@ struct BoardScreen: View {
             if !alone, let leader = rows.first, leader.points > 0 {
                 // At accessibility sizes the figure would push every row off the first screen.
                 if !textSize.isAccessibilitySize {
-                    Text("\(leader.points)").figure(.hero).foregroundStyle(Color.flare)
+                    Text("\(leader.points)").figure(.hero, tabular: false).foregroundStyle(Color.flare)
                         .contentTransition(.numericText(value: Double(leader.points)))
                         .padding(.leading, -12).padding(.top, 16).padding(.bottom, -24)
                         .accessibilityHidden(true)
