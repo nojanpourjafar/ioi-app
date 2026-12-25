@@ -13,7 +13,12 @@ struct BoardScreen: View {
         let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
         Page {
             Heading("Leaderboard")
-            if model.sync.offline { Muted(offline, font: .footnote) }
+            if model.sync.offline {
+                Muted(offline, font: .footnote)
+                if model.socialUpdatedAt == nil {
+                    Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
+                }
+            }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
             if !alone, let leader = rows.first, leader.points > 0 {
                 // At accessibility sizes the figure would push every row off the first screen.
@@ -83,7 +88,9 @@ struct BoardScreen: View {
                 points(row)
             }
             Text(name(row)).bold()
-            Muted(detail(row), font: .footnote)
+            // One count to a line, so a number never parts from its word.
+            Muted(iois(row), font: .footnote)
+            Muted(approaches(row), font: .footnote)
             Rectangle().fill(Color.divider).frame(height: 1)
         }
         .padding(.vertical, 4)
@@ -91,9 +98,11 @@ struct BoardScreen: View {
 
     private func name(_ row: LeaderboardRow) -> String { row.isMe ? "You" : row.user.name }
 
-    private func detail(_ row: LeaderboardRow) -> String {
-        "\(counted(row.iois, "IOI")) · \(counted(row.approaches, "approach", "approaches"))"
-    }
+    private func iois(_ row: LeaderboardRow) -> String { counted(row.iois, "IOI") }
+
+    private func approaches(_ row: LeaderboardRow) -> String { counted(row.approaches, "approach", "approaches") }
+
+    private func detail(_ row: LeaderboardRow) -> String { "\(iois(row)) · \(approaches(row))" }
 
     private func rank(_ row: LeaderboardRow) -> some View {
         // 28 pt: the audit flags the 44 pt face here as not scaling.
