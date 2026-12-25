@@ -49,6 +49,8 @@ public actor FakeServer {
     /// Accounts whose phone and birth date disagree about their age.
     private var disputed: Set<UserID> = []
     private var rows: [IOIID: (owner: UserID, entry: SharedIOI)] = [:]
+    /// Ids of entries each person deleted: they are not accepted again.
+    private var deleted: [UserID: Set<IOIID>] = [:]
     private var friendships: [Set<UserID>: AgeBand] = [:]
     private var pending: Set<Link> = []
     private var blocks: [Link: String] = [:]  // blocker -> blocked, and the name the blocker knew
@@ -91,6 +93,7 @@ public actor FakeServer {
         people[me] = nil
         disputed.remove(me)
         rows = rows.filter { $0.value.owner != me }
+        deleted[me] = nil
         friendships = friendships.filter { !$0.key.contains(me) }
         cardRows = cardRows.filter { !$0.key.pair.contains(me) }
         pending = pending.filter { $0.from != me && $0.to != me }
@@ -253,7 +256,8 @@ public actor FakeServer {
         // Only new ids are checked against the clock and the daily cap.
         let latest = now() + 600
         let day = Self.day(of: entry)
-        guard entry.occurredAt <= latest, entry.loggedAt <= latest,
+        guard !(deleted[me]?.contains(entry.id) ?? false),
+              entry.occurredAt <= latest, entry.loggedAt <= latest,
               (-12 * 3600...14 * 3600).contains(entry.utcOffset),
               mine(me).filter({ Self.day(of: $0) == day }).count < 10
         else { throw BackendError.rejected }
@@ -262,7 +266,9 @@ public actor FakeServer {
 
     func delete(_ me: UserID, _ id: IOIID) throws {
         try check(me)
-        if rows[id]?.owner == me { rows[id] = nil }
+        guard rows[id]?.owner == me else { return }
+        rows[id] = nil
+        deleted[me, default: []].insert(id)
     }
 
     private func mine(_ user: UserID) -> [SharedIOI] {

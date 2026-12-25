@@ -455,6 +455,19 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(all.count, 11)
     }
 
+    func testADeletedEntryCannotBeSentAgain() async throws {
+        let world = World()
+        let (phone, _) = try await world.user("Ana")
+        let (other, _) = try await world.signIn("Ana@example.com")
+        try await phone.upsert(ioi("a1"))
+        try await phone.delete(IOIID(raw: "a1"))
+        let back = await failure { try await other.upsert(ioi("a1", approached: true)) }
+        XCTAssertEqual(back, .rejected)
+        let entries = try await other.myEntries(fromDay: 0)
+        XCTAssertEqual(entries, [])
+        try await other.delete(IOIID(raw: "a1"))  // again: harmless
+    }
+
     func testClockToleranceOffsetsAndOwnership() async throws {
         let world = World()
         let (a, _) = try await world.user("Ana")

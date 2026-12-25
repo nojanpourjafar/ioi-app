@@ -202,6 +202,10 @@ test("account deletion removes everything, keeps reports, and can be retried", a
   assert.equal(await accept(a, b), true);
   assert.equal((await upsert(a, entry())).status, 201);
   assert.equal(await count(b, `/rest/v1/iois?owner=eq.${a.id}`), 1);
+  const gone = entry();
+  assert.equal((await upsert(a, gone)).status, 201);
+  await call(`/rest/v1/iois?id=eq.${gone.id}`, { token: a.token, method: "DELETE" });
+  assert.equal((await upsert(a, gone)).data.code, "PT422", "a deleted entry stays deleted");
   await invite(a);
   assert.equal((await call("/rest/v1/reports", { token: b.token, body: { target: a.id, reason: "spam" } })).status, 201);
 
@@ -211,6 +215,7 @@ test("account deletion removes everything, keeps reports, and can be retried", a
   for (const [table, column] of [
     ["auth.users", "id"], ["profiles", "id"], ["private.birthdates", "user_id"], ["iois", "owner"],
     ["friendships", "user_low"], ["friendships", "user_high"], ["invites", "owner"],
+    ["private.deleted_iois", "owner"],
   ]) {
     assert.equal(sql(`select count(*) from ${table} where ${column} = '${a.id}'`), "0", `${table}.${column}`);
   }

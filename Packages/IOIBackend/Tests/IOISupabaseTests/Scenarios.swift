@@ -85,6 +85,9 @@ func aWholeAccountLife(on stage: any Stage) async throws {
         let extra = IOIID(raw: newID())
         try await a.upsert(SharedIOI(id: extra, occurredAt: at, loggedAt: at, utcOffset: 0, approached: false, posted: true))
         try await a.delete(extra)
+        await assertRejected("sending a deleted entry again") {
+            try await a.upsert(SharedIOI(id: extra, occurredAt: at, loggedAt: at, utcOffset: 0, approached: false, posted: true))
+        }
         let mine = try await a.myEntries(fromDay: day)
         XCTAssertEqual(mine, [entry])
 
