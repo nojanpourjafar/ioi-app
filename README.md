@@ -33,7 +33,7 @@ You need a Mac with Xcode 26.6 and [Homebrew](https://brew.sh).
 
 ```sh
 brew install xcodegen
-git clone https://github.com/nojanpourjafar/ioi-app.git
+git clone https://github.com/ioiapp/ioi-app.git
 cd ioi-app
 xcodegen generate
 open IOI.xcodeproj

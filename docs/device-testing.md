@@ -63,7 +63,7 @@ With 8 GB of memory, close your browser and other apps while building, and run o
 
 ## 2. Get the project and test it
 
-No copy of the code yet? Run `git clone https://github.com/nojanpourjafar/ioi-app.git`. Then `cd` into the folder; every command below runs from there. The block below installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once. It ends with a line saying the project was created.
+No copy of the code yet? Run `git clone https://github.com/ioiapp/ioi-app.git`. Then `cd` into the folder; every command below runs from there. The block below installs the same XcodeGen as CI (2.49.1, checksum checked) into your home folder and generates `IOI.xcodeproj`. Run it once. It ends with a line saying the project was created.
 
 ```sh
 mkdir -p ~/ioi-tools
