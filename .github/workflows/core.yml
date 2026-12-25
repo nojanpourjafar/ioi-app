@@ -1,0 +1,43 @@
+name: Core
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: swift test (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    container: swift:6.3
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [IOICore, SpikeDetector]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Require the package and its tests
+        run: |
+          test -f "Packages/${{ matrix.package }}/Package.swift"
+          find "Packages/${{ matrix.package }}/Tests" -name '*.swift' | grep -q .
+      - run: swift test --package-path "Packages/${{ matrix.package }}"
+
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash scripts/check-privacy.sh
+      - run: bash scripts/test-check-privacy.sh
