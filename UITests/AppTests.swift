@@ -88,8 +88,8 @@ final class AppTests: XCTestCase {
         tap("Yes, I did")
         see(text("Did you get their contact?"))
         tap("Yes")
+        // The keyboard's Done saves, so there is no button to press.
         type(handle + "\n", into: "contactField")
-        tap("Save on this iPhone")
         skipSelfie()
     }
 
@@ -155,10 +155,10 @@ final class AppTests: XCTestCase {
         see(text("Did you get their contact?"))
         shot("followup-contact-question")
         tap("Yes")
-        type("sam.example\n", into: "contactField")
+        type("sam.example", into: "contactField")
         see(starting("Stays on this iPhone"))
         shot("followup-contact")
-        tap("Save on this iPhone")
+        app.textFields["contactField"].typeText("\n")
         see(text("Selfie for the recap?"))
         shot("followup-selfie")
         tap("Take selfie")
@@ -850,9 +850,11 @@ final class AppTests: XCTestCase {
         see(app.buttons["Post to friends"])
         shot("large-recap-end")
         tap("Close")
-        for (tab, landmark) in [("Friends", "Your friends"), ("Board", "Leaderboard"), ("You", "You")] {
+        // The board's heading reads the same as its tab, so its own control marks it.
+        for (tab, landmark) in [("Friends", text("Your friends")), ("Board", app.buttons["This week"]),
+                                ("You", text("You"))] {
             tap(tab)
-            see(text(landmark))
+            see(landmark)
             shot("large-\(tab.lowercased())")
             app.swipeUp()
             shot("large-\(tab.lowercased())-scrolled")
@@ -882,7 +884,7 @@ final class AppTests: XCTestCase {
                element.frame.minY < edge && element.frame.maxY > edge { return true }
             guard issue.auditType == .dynamicType, let element = issue.element else { return false }
             return element.frame.height >= 60
-                || ["Today", "Friends", "Board", "You", "Leaderboard", "Did you approach?"].contains(element.label)
+                || ["Today", "Friends", "Board", "You", "Did you approach?"].contains(element.label)
         }
     }
 
