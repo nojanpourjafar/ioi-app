@@ -20,12 +20,12 @@ const C = { base: "#0D1012", ink: "#ECF1F0", muted: "#9BA6AB", accent: "#FF7A45"
 // capture, headline, line under it
 // The You screen is left out until its capture lists "Your entries" outside "Only on your devices".
 const SHOTS = [
-  ["logged", "Log it. Say hello.", "Noticed an indicator of interest? One tap."],
-  ["recap-end", "Your day, played back.", "A short recap to keep, share or post."],
-  ["recap-10-14.00", "An approach counts.", "3 points, however it goes."],
+  ["logged", "Eyes met? Tap once.", "Then own up: did you go say hi?"],
+  ["recap-end", "Your day, the movie.", "A short recap to keep, share or post."],
+  ["recap-10-14.00", "You actually went.", "3 points for walking over, even if it's a no."],
   ["feed", "Friends, by invite.", "They see your counts and the days you post."],
-  ["board-week", "Compare the week.", "1 point per IOI, 3 per approach."],
-  ["today", "Your day on one line.", "Ring: noticed. Dot: you said hello."],
+  ["board-week", "Bragging rights.", "1 point for noticing, 3 for walking over."],
+  ["today", "Your day on one line.", "Ring: you noticed. Dot: you said hi."],
 ];
 const WATCH_SHOTS = ["watch-home", "watch-logged"];
 

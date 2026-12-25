@@ -1,7 +1,7 @@
 # Eyes Met: look, flow and copy
 
 ## Summary
-- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring, one large orange dot.
+- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring, one large orange dot (alternatives in `icon-options.html`).
 - Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45.
 - Signature: the **day line** (04:00 to 04:00): ring = IOI, filled = approached, dotted = added late. Same mark on Today, recap, feed, watch, icon.
 - Type: Sofia Sans Extra Condensed 300/700 (bundled, OFL, `fonts/`) for figures and headings; SF for text. Sizes 13/17/28/44/96/160.
@@ -109,6 +109,8 @@ Motion only explains change: recap, mark landing on Done, standard navigation. N
 Complication: accessoryCircular = ring in ink; inline = "Eyes Met · 3 today".
 
 ## Copy
+The listing, store images and site sound like a small startup that doesn't take itself too seriously: down to earth, a bit self-aware, kind. Jokes are about the user's nerves, never the other person. Legal pages and safety text stay plain.
+
 Short, plain, sentence case, second person. Name the next action on buttons. Never describe or guess about the other person. A no is normal. No urgency, no streak warnings, no "they like you", no medical words.
 Fixed strings: "Did you approach?", "Did you get their contact?", "Stays on this iPhone", "Just you in the frame.", "Catch an IOI?", "This invite can't be used.", "Already logged", "That's plenty for today", "Your day", "Said hello", "A no is a normal answer. Leave it there."
 

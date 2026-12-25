@@ -4,36 +4,38 @@
 Eyes Met
 
 ## Subtitle (limit 30)
-Log it. Say hello.
+Caught a look? Log it.
 
 ## Promotional text (limit 170)
-Noticed a little interest? Log it from your wrist, decide whether to say hello, and watch your day play back tonight.
+Caught a second look? Tap your watch, decide if you're saying hi, and play your day back later. Chickening out is allowed. We've all done it.
 
 ## Keywords (limit 100)
-confidence,social,courage,journal,recap,friends,streak,approach,talk,watch,shy,habit
+confidence,social,courage,journal,recap,friends,streak,approach,hello,talk,watch,shy,habit
 
 ## Description (limit 4000)
-Noticed an indicator of interest (IOI)? A glance, a smile, a reason to say hello.
+You know when someone looks at you for a second too long? This app is for that.
 
-Eyes Met is your own log of those moments, and of the times you found the nerve to walk over.
+The fancy name is an indicator of interest, or IOI: a glance, a smile, whatever you count. Eyes Met is where you keep score of the ones you noticed, and the times you actually walked over.
 
-- Log it in one tap on Apple Watch or iPhone.
-- Note later whether you said hello. An approach counts more than the noticing, however it goes.
-- Watch your day play back as a short recap. Save or share it as a video.
-- Build a streak of brave weeks.
+- One tap on Apple Watch or iPhone logs it.
+- Later, tell it whether you said hi. Walking over is worth 3 points, however it goes. Noticing is worth 1.
+- Play your day back as a short recap, a tiny movie about you. Save it or share it as a video.
+- Stack up brave weeks: weeks where you said hi at least once.
 - Invite friends in your age group, compare scores and react to the days they post.
 
-An entry is your own note. It is not proof of what anyone felt.
+An entry is your own note. It doesn't prove what anyone else was thinking. Maybe they were reading the sign behind you.
 
-Private by design:
+WHO SEES WHAT
 - Contacts you save and selfies you take are never uploaded.
+- Accepted friends see your name, your score and your counts for each day. They see the times only for days you post.
 - No public profiles, no matching, no messages.
 - No ads, no tracking.
-- Delete your account and entries from inside the app.
+- You can delete your entries and your account inside the app.
 
-Respect a no. Never follow, pressure, record or name anyone.
+HOUSE RULES
+A no is a normal answer. Leave it there. Don't follow, pressure, record or name anyone.
 
-For ages 14 and over. Teens and adults cannot connect with each other.
+For ages 14 and over. Teens and adults can't add each other.
 
 ## Other fields
 - Category: Lifestyle (secondary: Social Networking)

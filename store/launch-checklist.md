@@ -12,6 +12,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 
 ## Still to build before submission
 
+- [ ] Retake every file in `store/screenshots/captures/` from a current store build, then run `make.mjs`. They still show the old name, "saved on this phone", the old watch button and 12-hour watch time.
 - [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently.
 - [ ] Fix the age-range mapping so a 13 to 15 range does not block a 14 or 15 year old; ask again at launch where Apple says age checks are required.
 - [ ] A review sign-in that works without an inbox, plus a test friend with a posted day.
@@ -22,7 +23,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 ## Only you can do
 
 - [ ] 1. Decide who is the seller. A company is recommended. An individual's legal name is shown on the store; a minor needs a parent, guardian or company to [enrol](https://developer.apple.com/help/account/membership/program-enrollment/).
-- [ ] 2. Confirm: the name "Eyes Met" (search the store and trademarks), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
+- [ ] 2. Confirm: the name "Eyes Met" (search the store, then the USPTO and CIPO trademark databases for EYES MET, EYESMET and EYES MEET; eyesmet.com is registered to someone else unless you own it), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
 - [ ] 3. Join the Apple Developer Program ($99 a year), accept the agreements, declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
 - [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
 - [ ] 5. Set up a support email.
