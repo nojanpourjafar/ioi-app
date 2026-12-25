@@ -114,7 +114,7 @@ struct LegalScreen: View {
             Heading(page.rawValue, font: .title)
             ForEach(page.text, id: \.self) { Text($0) }
         } footer: {
-            Button("Close") { dismiss() }.buttonStyle(.app(.secondary))
+            Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
         }
     }
 }
