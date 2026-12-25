@@ -97,6 +97,9 @@ enum LegalPage: String, Identifiable {
         case .licences:
             [Bundle.main.url(forResource: "OFL", withExtension: "txt")
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+                // Its rules of dashes are wider than a phone and wrap.
+                .map { $0.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+                    .filter { !$0.hasPrefix("---") }.joined(separator: "\n") }
                 ?? "Sofia Sans Extra Condensed, SIL Open Font License 1.1."]
         }
     }
