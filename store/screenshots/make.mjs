@@ -17,17 +17,18 @@ const PHONE = [[1206, 2622], [1320, 2868]];
 const WATCH = [416, 496]; // Series 10/11/12, the size the captures were taken at
 const C = { base: "#0D1012", ink: "#ECF1F0", muted: "#ADB8BD", accent: "#FF7A45", edge: "#5E686E" };
 
-// capture, headline, line under it
-// The You screen is left out until its capture lists "Your entries" outside "Only on your devices".
+// capture (from UITests/StoreShots.swift), headline, line under it
 const SHOTS = [
-  ["logged", "Eyes met? Tap once.", "Then own up: did you go say hi?"],
-  ["recap-end", "Your day, the movie.", "A short recap to keep, share or post."],
-  ["recap-10-14.00", "You actually went.", "3 points for walking over, even if it's a no."],
-  ["feed", "Friends, by invite.", "They see your counts and the days you post."],
-  ["board-week", "Bragging rights.", "1 point for noticing, 3 for walking over."],
-  ["today", "Your day on one line.", "Ring: you noticed. Dot: you said hi."],
+  ["store-logged", "Caught a look? Tap.", "Then own up: did you say hi?"],
+  ["store-today", "Your day on one line.", "Ring: you noticed. Filled: you said hi."],
+  ["store-approach", "You walked over.", "3 extra points, whatever the answer."],
+  ["store-recap-end", "Your day, the movie.", "A short recap to keep, share or post."],
+  ["store-board", "Friendly bragging rights.", "1 point for noticing, 3 more for walking over."],
+  ["store-feed", "Friends, by invite.", "They see your counts and the days you post."],
 ];
 const WATCH_SHOTS = ["watch-home", "watch-logged"];
+// The pictures in README.md, built from the same captures.
+const README_PHONES = ["store-today", "store-logged", "store-approach", "store-feed", "store-board"];
 
 const capture = (name) => pathToFileURL(join(here, "captures", `${name}.png`)).href;
 
@@ -46,6 +47,11 @@ img{position:absolute;left:50%;transform:translateX(-50%);bottom:${u(72)};height
 
 const watchPage = (name) =>
   `<!doctype html><body style="margin:0;background:#000"><img src="${capture(name)}" width="${WATCH[0]}" height="${WATCH[1]}" style="display:block">`;
+
+// Captures in a row with rounded corners and nothing behind them, for the README.
+const strip = (names, w, h, radius) =>
+  `<!doctype html><body style="margin:0;display:flex;gap:28px">` +
+  names.map((n) => `<img src="${capture(n)}" style="width:${w}px;height:${h}px;border-radius:${radius}px">`).join("");
 
 // Fails the run if text is wider than its box or the capture did not load.
 const CHECK = `(async () => {
@@ -87,7 +93,7 @@ async function main() {
     const { targetId } = await send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
 
-    const shoot = async (html, [width, height], out) => {
+    const shoot = async (html, [width, height], out, alpha = false) => {
       const src = join(tmp, "page.html");
       writeFileSync(src, html);
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
@@ -107,7 +113,7 @@ async function main() {
       const png = Buffer.from(data, "base64");
       // App Store Connect refuses alpha: IHDR colour type 2 is plain RGB.
       const [pw, ph, type] = [png.readUInt32BE(16), png.readUInt32BE(20), png[25]];
-      if (pw !== width || ph !== height || type !== 2) throw new Error(`${out}: ${pw}x${ph} colour type ${type}`);
+      if (pw !== width || ph !== height || type !== (alpha ? 6 : 2)) throw new Error(`${out}: ${pw}x${ph} colour type ${type}`);
       writeFileSync(out, png);
     };
 
@@ -125,6 +131,13 @@ async function main() {
     mkdirSync(folder, { recursive: true });
     for (const [n, name] of WATCH_SHOTS.entries()) {
       await shoot(watchPage(name), WATCH, join(folder, `0${n + 1}-${name}.png`));
+      count++;
+    }
+    await send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } }, sessionId);
+    const images = join(here, "../../docs/images");
+    const rows = [["iphone", README_PHONES, 414, 900, 62], ["watch", WATCH_SHOTS, ...WATCH, 90]];
+    for (const [file, names, w, h, radius] of rows) {
+      await shoot(strip(names, w, h, radius), [names.length * (w + 28) - 28, h], join(images, `${file}.png`), true);
       count++;
     }
     console.log(`ok: ${count} images`);
