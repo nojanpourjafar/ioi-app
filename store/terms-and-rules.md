@@ -19,7 +19,7 @@ There is no tolerance for objectionable content or abusive users. We review repo
 - One account per person, with your true birth date.
 - You are responsible for what you do offline. The app does not tell you anyone is interested in you, and does not encourage approaching anyone who has not welcomed it.
 - You can stop and delete your account at any time.
-- The app is provided as it is, to the extent the law allows. [LIABILITY AND GOVERNING LAW: lawyer to write]
+- The app is provided as it is, to the extent the law allows.
 - Apple is not a party to these terms. Apple's standard licence also applies to the app.
 
 Contact: [SUPPORT EMAIL]

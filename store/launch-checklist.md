@@ -85,12 +85,10 @@ The app already reads `https://…/invite.html#CODE` when iOS hands it one. This
 | Placeholder | What goes there | Who supplies it | Where |
 |---|---|---|---|
 | [COMPANY NAME] | legal name of the seller | you, after step 1 | Legal.swift, privacy, terms, listing, site |
-| [ADDRESS] | postal address | you | Legal.swift, privacy, site |
 | [SUPPORT EMAIL] | monitored inbox | you, step 5 | Legal.swift, privacy, terms, support, site |
-| [EMAIL PROVIDER] | company that sends the codes | you, step 9 | Legal.swift, privacy, site |
-| [PERIOD] | how long server backups are kept | you, from the Supabase plan | Legal.swift, privacy, site |
 | [DATE] | date the policy and terms take effect | you, at publishing | Legal.swift, privacy, terms, site |
-| [LIABILITY AND GOVERNING LAW] | two terms clauses | a lawyer | Legal.swift, terms, site |
 | [YEAR] | copyright year | you | listing |
 | [PRIVACY URL], [SUPPORT URL] | published page addresses | you, step 8 | listing |
 | [REVIEW EMAIL], [REVIEW CODE] | review sign-in | a developer builds it, you create the account | review notes |
+
+The policy says backups expire within 30 days. Check that against the Supabase plan you choose, and that the plan makes backups at all.

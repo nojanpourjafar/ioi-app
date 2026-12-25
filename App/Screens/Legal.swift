@@ -1,14 +1,10 @@
 import SwiftUI
 
-/// Placeholders to fill in before release. Nowhere else in the app names the company or its address.
+/// Placeholders to fill in before release. Nowhere else in the app names the company.
 /// The text here follows store/privacy-policy.md and store/terms-and-rules.md.
 let companyName = "[COMPANY NAME]"
 let supportEmail = "[SUPPORT EMAIL]"
-let companyAddress = "[ADDRESS]"
-let emailProvider = "[EMAIL PROVIDER]"
 let effectiveDate = "[DATE]"
-let backupPeriod = "[PERIOD]"
-let liabilityTerms = "[LIABILITY AND GOVERNING LAW]"
 
 enum LegalPage: String, Identifiable {
     case privacy = "Privacy policy"
@@ -44,7 +40,7 @@ enum LegalPage: String, Identifiable {
     private var standardText: [String] {
         switch self {
         case .privacy:
-            ["Effective \(effectiveDate). \(companyName), \(companyAddress), runs the \(appName) app. Contact: \(supportEmail). An entry is one sign of interest you logged, also called an IOI.",
+            ["Effective \(effectiveDate). \(companyName) runs the \(appName) app. Contact: \(supportEmail). An entry is one sign of interest you logged, also called an IOI.",
              "What we keep on our server. Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. We never store a password: you sign in with a code we email you.",
              "For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.",
              "Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. A card tick is which week, which card and which friend.",
@@ -68,10 +64,10 @@ enum LegalPage: String, Identifiable {
              "We don't tell people that you reported or blocked them, though they may notice you are gone.",
              "Nobody sees your birth date or email in the app.",
              "Why we use it. Only to run the app and keep it safe, with your agreement. No ads, no sale of data, no tracking.",
-             "Who else handles it. Supabase hosts our server. \(emailProvider) sends sign-in codes and so receives your email address. Both must protect your data as well as we do.",
+             "Who else handles it. Supabase hosts our server. Our email provider sends sign-in codes and so receives your email address. Both must protect your data as well as we do.",
              "Keeping and deleting. We keep your data until you delete it. Deleting an entry removes it from our server once your iPhone is online. We keep only its random ID, your account ID and its day, for up to 13 months, so another of your devices can't put it back.",
              "You > Delete account removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.",
-             "Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within \(backupPeriod).",
+             "Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within 30 days.",
              "Your choices. To see, correct or delete your data, or to withdraw your agreement, write to \(supportEmail). Withdrawing means closing the account.",
              "Age. The \(appName) app is for ages 14 and over. A parent who believes a child under 14 has an account should write to us and we will delete it.",
              "Changes. We will post changes here with a new date, and tell you in the app if they are significant."]
@@ -81,7 +77,7 @@ enum LegalPage: String, Identifiable {
              "One account per person, with your true birth date.",
              "You are responsible for what you do offline. The app does not tell you anyone is interested in you, and does not encourage approaching anyone who has not welcomed it.",
              "You can stop and delete your account at any time.",
-             "The app is provided as it is, to the extent the law allows. \(liabilityTerms)",
+             "The app is provided as it is, to the extent the law allows.",
              "Apple is not a party to these terms. Apple's standard licence also applies to the app.",
              "Contact: \(supportEmail)."]
         case .rules:

@@ -2,7 +2,7 @@
 
 *Draft. Not reviewed by a lawyer.*
 
-Effective [DATE]. [COMPANY NAME], [ADDRESS], runs the IOI app. Contact: [SUPPORT EMAIL]. An entry is one sign of interest you logged, also called an IOI.
+Effective [DATE]. [COMPANY NAME] runs the IOI app. Contact: [SUPPORT EMAIL]. An entry is one sign of interest you logged, also called an IOI.
 
 ## What we keep on our server
 - Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. We never store a password: you sign in with a code we email you.
@@ -42,14 +42,14 @@ You can log with Siri, Shortcuts, the Action button, or the app's Lock Screen, C
 Only to run the app and keep it safe, with your agreement. No ads, no sale of data, no tracking.
 
 ## Who else handles it
-Supabase hosts our server. [EMAIL PROVIDER] sends sign-in codes and so receives your email address. Both must protect your data as well as we do.
+Supabase hosts our server. Our email provider sends sign-in codes and so receives your email address. Both must protect your data as well as we do.
 
 ## Keeping and deleting
 We keep your data until you delete it. Deleting an entry removes it from our server once your iPhone is online. We keep only its random ID, your account ID and its day, for up to 13 months, so another of your devices can't put it back.
 
 **You > Delete account** removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.
 
-Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within [PERIOD].
+Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within 30 days.
 
 ## Your choices
 To see, correct or delete your data, or to withdraw your agreement, write to [SUPPORT EMAIL]. Withdrawing means closing the account.
