@@ -24,6 +24,7 @@ It is a small private log for people who are a bit shy. An IOI is a sign of inte
 • Play your day back as a short recap with its own little tune, and save or share it as a video.
 • Keep track of brave weeks, meaning weeks where you said hello at least once.
 • Add friends you know with a one time invite code, cheer on the days they post and play your week back.
+• Get a small weekly card with each friend, like thanking someone by name. Skip it if you want.
 
 Your points are about what you did: 1 for noticing and 3 more for walking over, however it goes. A weekly board shows yours next to your friends'. Nobody you meet is rated or named.
 

@@ -15,6 +15,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 - **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
 - **Own up to it.** Did you say hi? Did you get their number? A no is fine, most of them are.
 - **Watch your day.** A short recap you can post to friends or save as a video.
+- **Do the card.** Each week you and each friend get the same small kind thing to do, like thanking someone by name. Your tick shows only once you've both done it.
 - **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
 
 Getting turned down is worth the same points as getting a number. That's kind of the point.
