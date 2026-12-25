@@ -13,7 +13,6 @@ concurrency:
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   IOS_SIM: platform=iOS Simulator,name=iPhone 17,OS=26.5
-  WATCH_SIM: platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=26.5
   XCODEGEN_VERSION: 2.49.1
   XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
 jobs:
@@ -35,7 +34,10 @@ jobs:
       - name: Test the iPhone app
         run: xcodebuild test -project IOI.xcodeproj -scheme IOIApp -destination "$IOS_SIM" -resultBundlePath results/ios.xcresult
       - name: Test the Watch app
-        run: xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "$WATCH_SIM" -resultBundlePath results/watch.xcresult
+        # By id: the name also matches the iPhones paired with this watch.
+        run: |
+          watch=$(xcrun simctl list devices available -j | jq -er '[.devices["com.apple.CoreSimulator.SimRuntime.watchOS-26-5"][] | select(.name == "Apple Watch Series 11 (46mm)")][0].udid')
+          xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$watch" -resultBundlePath results/watch.xcresult
       - name: Check the store build
         run: |
           xcodebuild build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "$IOS_SIM" -derivedDataPath build/release
