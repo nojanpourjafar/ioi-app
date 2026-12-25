@@ -48,7 +48,7 @@ final class StoreShots: XCTestCase {
         tap("Play your day")
         see(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Recap:'")).firstMatch)
         // The two approaches fill the frame from about 5.5 to 10 seconds into the film.
-        shot("approach", after: 8)
+        shot("approach", after: 4)
         app.tap()
         see(app.buttons["Post to friends"])
         shot("recap-end")

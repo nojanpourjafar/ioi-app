@@ -15,7 +15,7 @@ Any open box means do not submit. (lawyer) marks items for a lawyer; nothing her
 
 - [ ] Retake every file in `store/screenshots/captures/` from the build you submit, then run `make.mjs`. `store-approach.png` is smaller than the rest (786x1704) and the board's footnote has since changed.
 - [ ] Declared Age Range entitlement in `project.yml`; without it the age request fails silently. Steps: `docs/testflight.md`, "Later: Apple's age range". Needed before release: Texas and, from 1 January 2027, California accounts share age through it.
-- [ ] Ask for the age range again at each launch and at sign-in (it is only asked at sign-up), and use Apple's [`isEligibleForAgeFeatures`](https://developer.apple.com/documentation/declaredagerange) to know where it is required. See "Age laws" below.
+- [x] Ask for the age range again at launch and at sign-in, where `isEligibleForAgeFeatures` says it is required. Still to do for Texas: parental consent, significant changes and revoked consent. See "Age laws" below.
 - [ ] Keep the demo world out of the store build (`App/Screens/Demo.swift` and the fake server are compiled into Release), and fail the release build if the server address or key is empty. Guidelines 2.1(a) and 2.5.19.
 - [ ] Set up the review sign-in and a test friend with a posted day: "App Review account" in `supabase/README.md`. Apple [requires demo account details](https://developer.apple.com/app-store/review/guidelines/#app-completeness) (2.1(a)).
 - [ ] Set up the email alert for new reports: "Set up the alert" in `supabase/README.md`. The terms promise a look within 24 hours.

@@ -45,7 +45,7 @@ enum LegalPage: String, Identifiable {
         switch self {
         case .privacy:
             ["Effective \(effectiveDate). \(companyName), \(companyAddress), runs the \(appName) app. Contact: \(supportEmail). An entry is one sign of interest you logged, also called an IOI.",
-             "What we keep on our server. Your email, display name and birth date. We never store a password: you sign in with a code we email you.",
+             "What we keep on our server. Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. We never store a password: you sign in with a code we email you.",
              "For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.",
              "Your invites, friend requests, friends, blocks, reactions and reports, and when you entered a wrong invite code.",
              "With a block: the name the person had when you blocked them. Only you see it. It stays until you unblock them or either of you deletes their account.",
