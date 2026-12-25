@@ -581,6 +581,7 @@ final class AppTests: XCTestCase {
         tap("Done")
         tap("You")
         open("Sign out")
+        tap("Yes, sign out")
         see(app.buttons["Set up IOI"])
     }
 

@@ -9,6 +9,7 @@ struct YouScreen: View {
     @Environment(\.dynamicTypeSize) var textSize
     @State var page: LegalPage?
     @State var deleting = false
+    @State var signingOut = false
     @State var error: String?
     let open: (Route) -> Void
 
@@ -53,11 +54,19 @@ struct YouScreen: View {
                     button("Community rules") { page = .rules }
                     button("Contact", "How to reach us") { page = .contact }
                     button("Acknowledgements") { page = .licences }
-                    button("Sign out", arrow: false) {
-                        Task {
-                            do { try await model.signOut() } catch { self.error = "Couldn't sign out. Try again." }
+                    button("Sign out", arrow: false) { signingOut = true }
+                        .confirmationDialog("Sign out?", isPresented: $signingOut, titleVisibility: .visible) {
+                            Button("Yes, sign out") {
+                                Task {
+                                    do { try await model.signOut() } catch {
+                                        self.error = "Couldn't sign out. Try again."
+                                    }
+                                }
+                            }
+                            Button("Stay signed in", role: .cancel) {}
+                        } message: {
+                            Text(signOutMessage)
                         }
-                    }
                     button("Delete account", colour: .danger) { deleting = true }
                 }
                 .padding(.top, 24)
@@ -68,6 +77,14 @@ struct YouScreen: View {
         }
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
+    }
+
+    private var signOutMessage: String {
+        let waiting = model.sync.waiting.count
+        let kept = "Your entries stay on this iPhone. Sign in with the same email to see them again."
+        return waiting == 0 ? kept
+            : "\(counted(waiting, "change")) not uploaded yet, so friends can't see \(waiting == 1 ? "it" : "them"). "
+                + "\(waiting == 1 ? "It uploads" : "They upload") when you sign in again. " + kept
     }
 
     private func tenths(_ value: Int) -> String { "\(value / 10).\(value % 10)" }
