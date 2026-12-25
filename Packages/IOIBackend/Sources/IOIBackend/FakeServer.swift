@@ -150,6 +150,11 @@ public actor FakeServer {
         return profile(me)
     }
 
+    func myAgeBand(_ me: UserID) throws -> AgeBand? {
+        try check(me)
+        return band(me)
+    }
+
     private func profile(_ user: UserID) -> Profile? {
         people[user].map { Profile(id: user, name: $0.name) }
     }

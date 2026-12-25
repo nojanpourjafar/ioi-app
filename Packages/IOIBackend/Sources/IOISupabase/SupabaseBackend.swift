@@ -172,6 +172,16 @@ public struct SupabaseBackend: Backend {
         }
     }
 
+    public func myAgeBand() async throws -> AgeBand? {
+        _ = try me()
+        let band: String? = try await value { try db.rpc("my_band") }
+        return switch band {
+        case "14-17": .teen
+        case "18+": .adult
+        default: nil
+        }
+    }
+
     public func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         _ = try me()
         let band: AnyJSON = switch systemBand {

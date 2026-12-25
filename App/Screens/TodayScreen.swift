@@ -43,6 +43,7 @@ struct TodayScreen: View {
             }
         } footer: {
             if !pinned { addEarlier }
+            walkByButton
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 12) {
@@ -58,6 +59,15 @@ struct TodayScreen: View {
         }
         .refreshable { await model.refresh() }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
+    }
+
+    @ViewBuilder private var walkByButton: some View {
+        #if WALK_BY
+        if model.isAdult {
+            Button("Open walk-by") { open(.walkBy) }
+                .buttonStyle(.app(.quiet))
+        }
+        #endif
     }
 
     private var header: some View {

@@ -36,6 +36,10 @@ plant "HealthKit in the #else branch" "HealthKit code" Watch/A.swift '#if HEART_
 plant "HealthKit under a negated flag" "HealthKit code" Watch/A.swift '#if !HEART_CATCH\nimport HealthKit\n#endif'
 plant "HealthKit entitlement" "HealthKit key" App/A.entitlements '<key>com.apple.developer.healthkit</key>'
 plant "HEART_CATCH for every build" "HEART_CATCH enabled" project.yml 'settings:\n  base:\n    SWIFT_ACTIVE_COMPILATION_CONDITIONS: HEART_CATCH'
+plant "WALK_BY for every build" "WALK_BY enabled" project.yml 'settings:\n  base:\n    SWIFT_ACTIVE_COMPILATION_CONDITIONS: WALK_BY'
+plant "Bluetooth text for every build" "Bluetooth text" project.yml '        NSBluetoothAlwaysUsageDescription: x'
+mkdir -p "$base/App/WalkBy"
+plant "IOIPrivate in walk-by" "walk-by refers" App/WalkBy/A.swift 'import IOIPrivate'
 plant "development plist for every build" "Development files" project.yml '    settings:\n      base:\n        INFOPLIST_FILE: Development/Watch-Info.plist'
 plant "development files as sources" "Development files" project.yml '    sources:\n      - Development/Watch.entitlements'
 

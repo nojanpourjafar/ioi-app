@@ -7,7 +7,7 @@ import UIKit
 
 // Until a real server exists the app runs on the in-memory one.
 //
-// UI tests launch with `-demoState <signedOut|fresh|friends|lastWeek|fullDay|store|guessed>`: fixed clock (Thu 24 Dec 2026,
+// UI tests launch with `-demoState <signedOut|fresh|teen|friends|lastWeek|fullDay|store|guessed>`: fixed clock (Thu 24 Dec 2026,
 // 21:14 UTC), empty storage, no system permission prompts. `lastWeek` is `friends` with all of last week
 // filled in, `store` is the fuller week in the store pictures, `guessed` is
 // `friends` with five approaches guessed beforehand and rated after. Only Debug builds take these, and
@@ -42,6 +42,9 @@ func makeModel() async -> AppModel {
         case "friends": backend = world.me
         case "lastWeek": backend = try await lastWeek(world, now: now)
         case "fresh": backend = try await newcomer(in: world)
+        #if WALK_BY
+        case "teen": backend = try await teenager(in: world)
+        #endif
         case "fullDay": backend = try await fullDay(world.me, now: now)
         case "store": backend = try await storeWeek(world, now: now)
         case "guessed": backend = try await guessedDays(world.me, now: now)
@@ -184,6 +187,17 @@ private func lastWeek(_ world: DemoWorld, now: Int) async throws -> FakeBackend 
     }
     return world.me
 }
+
+#if WALK_BY
+/// Casey, 16, with nothing yet.
+private func teenager(in world: DemoWorld) async throws -> FakeBackend {
+    let backend = FakeBackend(server: world.server)
+    try await backend.sendCode(email: "casey@example.com", creating: true)
+    _ = try await backend.verify(email: "casey@example.com", code: FakeServer.code)
+    _ = try await backend.createProfile(name: "Casey", birthDate: "2010-03-05", systemBand: nil)
+    return backend
+}
+#endif
 
 /// Alex with 10 entries today, the most a day holds: the 2 seeded ones and 8 more.
 private func fullDay(_ me: FakeBackend, now: Int) async throws -> FakeBackend {
