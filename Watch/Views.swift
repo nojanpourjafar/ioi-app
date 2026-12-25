@@ -227,11 +227,13 @@ private struct LoggedView: View {
 
     var body: some View {
         // Undo stays on screen: a small screen or large text drops the detail, the day line, then the time.
-        ViewThatFits(in: .vertical) {
+        // Not counted, or under 14: then the words outlast the day line and the time.
+        let warning = model.underFourteen || model.log.isUncounted(entry)
+        return ViewThatFits(in: .vertical) {
             content(line: true, detail: true)
-            content(line: true, detail: false)
-            content(line: false, detail: false)
-            content(line: false, detail: false, clock: false)
+            content(line: !warning, detail: warning)
+            content(line: false, detail: warning)
+            content(line: false, detail: warning, clock: false)
             ScrollView { content(line: false, detail: true, detailLast: true) }
         }
         .onAppear {
