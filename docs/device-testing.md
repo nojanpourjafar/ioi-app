@@ -199,6 +199,37 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 
 For any failure write down: which check, date and time, iOS and watchOS versions, what you did, what each screen said, and take screenshots.
 
+### The watch face button
+
+Add it first (see **For the widget** in section 3).
+
+- [ ] **One tap.** Press the crown to go back to the watch face, then tap the button on the watch face. The app opens, you feel a buzz, it says "Logged" with **Undo** under it, and one entry reaches the iPhone. You never tap **Log an IOI**.
+- [ ] **Twice.** Tap the button again within 30 seconds: it says "Already logged" and nothing is added.
+- [ ] **Elsewhere.** Repeat once from the Smart Stack (turn the crown on the face) and once on a tinted face. The ring is visible and it logs the same way.
+
+### Invite links
+
+Needs a real server ([server guide](../supabase/README.md)) and two accounts in the same age group. On the first phone open **Friends > Invite a friend > Share invite link** and send it in Messages to the second. Make a new code each time: one works once. Note whether the `ioi://` link can be tapped at all, and try it in any other chat app you use.
+
+| Second phone | Tap the link | Expected |
+|---|---|---|
+| App installed, signed in | | The app opens with the code filled in. Nothing is sent until you tap **Add friend**. |
+| App installed, signed out | | The first screen says you opened an invite. Set up or sign in, then the code is offered. Nothing is sent before **Add friend**. |
+| App not installed | | Nothing opens. The message still shows the code. Install, set up, then **Friends > I have a code** and type it. |
+
+If `INVITE_PAGE` is set in `project.yml`, the message carries a web address instead. Without the app it opens a page showing the code; with it, the page's **Open in IOI** button opens the app.
+
+### Two people, two phones
+
+Also needs a real server. Call the phones A and B, each signed in with its own email, both 18 or over (or both 14 to 17). A free Apple Account installs on 3 devices, so both phones and one Watch fit.
+
+- [ ] **Invite.** A shares a code; B types it under **Friends > I have a code** and taps **Add friend**. B sees "Request sent".
+- [ ] **Accept.** A opens **Friends**, taps **1 friend request**, then **Accept**. Each sees the other under **Your friends**.
+- [ ] **Board.** Both log one entry and finish it. On **Board**, both names show on both phones with the same points.
+- [ ] **React.** A taps **Play your day** and posts it. B opens **Friends**, plays it and taps a reaction. A reopens the app and sees B's name and the reaction. No selfie or contact shows on B.
+- [ ] **Block.** B taps the button beside A's name, then **Block**. A is gone from B's friends, feed and board, and B from A's once A reopens the app. A is not told.
+- [ ] **Unblock.** B opens **You > Blocked people > Unblock**. They are still not friends.
+
 ### If you have longer
 
 | # | Test and steps | Expected |
