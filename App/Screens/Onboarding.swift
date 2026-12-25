@@ -410,9 +410,10 @@ private struct CodeStep: View {
         let sent = code
         Task {
             do {
-                if accepted && model.account == .loading {
-                    // The code works only once. What is missing is the profile.
-                    await model.refresh()
+                if accepted && model.account != .signedOut {
+                    // The code works only once. What is missing is the profile, which may
+                    // have arrived since, on coming back to the app.
+                    if model.account == .loading { await model.refresh() }
                 } else {
                     try await model.verify(email: email, code: sent)
                     accepted = true
