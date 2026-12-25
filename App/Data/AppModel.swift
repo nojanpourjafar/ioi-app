@@ -19,6 +19,9 @@ final class AppModel {
     @ObservationIgnored private var indexLoaded = false
     @ObservationIgnored private var loadedFolder: String?
     @ObservationIgnored private var switching = false
+    /// The sign-out of a session that must not be used, while it runs.
+    @ObservationIgnored private var ending: Task<Void, Never>?
+    @ObservationIgnored private var deletionsAsked = 0
     /// For `contact(_:)` only, which screens call once per row. Writes always read the file.
     @ObservationIgnored private var contacts: ContactBook?
     private var uploading: Task<Void, Never>?
@@ -52,6 +55,18 @@ final class AppModel {
         if !index.signedIn { return .signedOut }
         if let profile = state.profile { return .ready(profile) }
         return profileChecked ? .needsProfile : .loading
+    }
+
+    /// Signed out, and this phone erased an account the server may still have.
+    var deletionUnconfirmed: Bool { !index.signedIn && index.unconfirmed != nil }
+    /// Signed in to that account again: it still exists, and only `deleteAccount` removes it.
+    var deletionUnfinished: Bool { me != nil && me == index.unconfirmed }
+    /// They keep the account, or have read the note.
+    func dismissDeletionNote() {
+        index.unconfirmed = nil
+        // Otherwise signing out later would still erase this phone's copy.
+        index.deleting = nil
+        saveIndex()
     }
 
     var isUnderAge: Bool { index.underAge }
@@ -262,7 +277,10 @@ final class AppModel {
     /// (or refused for good); until then the watch keeps it and sends it again.
     func receive(_ bytes: [UInt8]) {
         guard load(), let sent = coder.decode(Entry.self, from: bytes) else { return }
-        let wiped = index.wipedAt.map { sent.loggedAt < $0 } ?? false
+        // A deletion drops older entries, except another account's that is still on this phone.
+        let owner = index.switches?.first { sent.loggedAt < $0.at }?.from
+        let kept = owner.map { !disk.list("accounts/\($0.raw)").isEmpty } ?? false
+        let wiped = !kept && index.wipedAt.map { sent.loggedAt < $0 } ?? false
         if isSafe(sent.id) && !wiped {
             guard store(sent) else { return }
         }
@@ -335,6 +353,7 @@ final class AppModel {
         await reconcile()
         tellWatch()
         guard let user = me else { return }
+        let asked = switching ? nil : deletionsAsked
         do {
             let profile = try await backend.myProfile()
             guard me == user else { return }
@@ -342,6 +361,11 @@ final class AppModel {
             if profile == nil && index.deleting == user && !switching {
                 try? await deleteAccount()
                 return
+            }
+            // The account is still there and in use: that deletion failed, so signing out later erases nothing.
+            if profile != nil && index.deleting == user && asked == deletionsAsked && !switching {
+                index.deleting = nil
+                saveIndex()
             }
             profileChecked = true
             offline = false
@@ -394,6 +418,8 @@ final class AppModel {
         if index.underAge { throw AccountError.underAge }
         await halt()
         defer { switching = false }
+        // A sign-out still running would otherwise end the new session.
+        await ending?.value
         let user = try await backend.verify(email: email, code: code)
         // The new session has replaced whatever was to be ended.
         index.endSession = nil
@@ -438,9 +464,11 @@ final class AppModel {
         defer { switching = false }
         // Remembered first: the answer can be lost after the server has deleted.
         index.deleting = user
+        deletionsAsked += 1
         saveIndex()
         try await backend.deleteAccount()
         // Remembered before erasing, so `load` finishes the job if the app is killed here.
+        if index.unconfirmed == user { index.unconfirmed = nil }
         index.deleted = true
         saveIndex()
         load()
@@ -450,16 +478,38 @@ final class AppModel {
 
     /// Tried again at the next `reconcile` if it fails.
     private func endSession() async {
-        guard (try? await backend.signOut()) != nil else { return }
-        index.endSession = nil
-        saveIndex()
+        if let ending { return await ending.value }
+        let task = Task {
+            if (try? await backend.signOut()) != nil {
+                index.endSession = nil
+                saveIndex()
+            }
+            ending = nil
+        }
+        ending = task
+        await task.value
     }
 
-    /// The server has deleted the account that is current on this phone.
+    /// They asked to delete and the session is gone before the server confirmed: erase anyway, and say so.
+    private func eraseIfAbandoned() {
+        guard let user = index.deleting, user == index.last else { return }
+        // Under 14 cannot sign in to check.
+        if !index.underAge { index.unconfirmed = user }
+        index.deleted = true
+        saveIndex()
+        load()
+    }
+
+    /// Removes the account that is current on this phone.
     private func erase() {
         disk.remove(folder)
         disk.remove("local")
-        index = PhoneIndex(underAge: index.underAge, wipedAt: device.now(), endSession: true)
+        let now = device.now()
+        // Watch entries from the erased account's time go nowhere; other accounts' keep their way home.
+        let nobody = UserID(raw: "erased")
+        let switches = (index.switches ?? []).map { $0.from == index.last ? .init(at: $0.at, from: nobody) : $0 }
+        index = PhoneIndex(underAge: index.underAge, wipedAt: now, switches: switches + [.init(at: now, from: nobody)],
+                           endSession: true, unconfirmed: index.unconfirmed)
         saveIndex()
         loadedFolder = nil
     }
@@ -654,14 +704,16 @@ final class AppModel {
             // Edited while it was being sent: it stays queued.
             guard state.entries.first(where: { $0.id == entry.id })?.shared == entry.shared else { continue }
             state.dirty.remove(entry.id)
-            if refused && !entry.deleted { state.refused.insert(entry.id) }
+            // An edited entry can be accepted after an earlier refusal.
+            if refused && !entry.deleted { state.refused.insert(entry.id) } else { state.refused.remove(entry.id) }
             unsaved += 1
             if unsaved == 20 {
                 change { _ in }
                 unsaved = 0
             }
         }
-        offline = failed
+        // With nothing to send, nothing was learnt about the connection.
+        if !tried.isEmpty { offline = failed }
         if !failed { lastSynced = device.now() }
     }
 
@@ -694,6 +746,8 @@ final class AppModel {
         load()
         if index.endSession == true {
             guard !switching else { return }
+            // Signed out already: don't hold the first screen for the server.
+            started = true
             await endSession()
             if index.endSession == true { return }
         }
@@ -701,13 +755,18 @@ final class AppModel {
         guard !switching else { return }
         if let user {
             if user != me { switchTo(user) }
-        } else if index.signedIn {
+        } else if index.signedIn || (index.deleting != nil && index.deleting == index.last) {
             forgetSession()
         }
     }
 
     private func switchTo(_ user: UserID) {
         load()
+        if index.deleting != user {
+            eraseIfAbandoned()
+            // The session is the new account's.
+            index.endSession = nil
+        }
         // Entries made before any account existed go to the first one.
         if index.last == nil && disk.list("accounts").isEmpty && !disk.list("local").isEmpty {
             try? disk.move("local", to: "accounts/\(user.raw)")
@@ -729,6 +788,8 @@ final class AppModel {
     }
 
     private func forgetSession() {
+        // Before `signedIn` is saved, so a kill in between is retried.
+        eraseIfAbandoned()
         index.signedIn = false
         saveIndex()
         forgetContacts()

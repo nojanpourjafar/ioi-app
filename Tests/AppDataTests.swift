@@ -326,6 +326,11 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.upserts.map(\.1.id), [second])
         XCTAssertEqual(model.sync.refused, [first])
         XCTAssertEqual(model.sync.pending, 0)
+        // Accepted after an edit, it no longer counts as refused.
+        phone.backend.rejected = []
+        model.answer(first, approached: .yes)
+        await model.upload()
+        XCTAssertEqual(model.sync.refused, [])
     }
 
     func testEditDuringUploadIsSentAgain() async throws {
@@ -685,6 +690,259 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.disk.files.keys.contains { $0.hasPrefix("accounts/") })
         XCTAssertNil(phone.backend.user)
         XCTAssertEqual(model.account, .signedOut)
+    }
+
+    /// Alice with a contact, a selfie and one log the server doesn't have, whose deletion ends unanswered.
+    private func abandonedDeletion(_ phone: Phone, reachedServer: Bool) async throws {
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        model.setSelfie(id, jpeg: [1])
+        await model.upload()
+        phone.device.time += 100
+        phone.backend.failing = ["upsert"]
+        _ = logged(model.log())
+        await model.upload()
+        phone.backend.deletionAnswerLost = reachedServer
+        phone.backend.offline = !reachedServer
+        try? await model.deleteAccount()
+        phone.backend.deletionAnswerLost = false
+        phone.backend.offline = false
+        phone.backend.failing = []
+        phone.device.time += 100
+    }
+
+    private func accountFiles(_ phone: Phone, _ name: String = "alice") -> Int {
+        phone.disk.files.keys.filter { $0.hasPrefix("accounts/\(name)/") }.count
+    }
+
+    private func deletions(_ phone: Phone) -> Int { phone.backend.sent.filter { $0 == "deleteAccount" }.count }
+
+    func testAnAbandonedDeletionIsErasedOnlyOnceTheSessionIsGone() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: true)
+        // Offline with the session still there: nothing is touched.
+        phone.backend.networkDown = true
+        var model = await phone.launch()
+        XCTAssertEqual(model.entries.count, 2)
+        XCTAssertFalse(model.deletionUnconfirmed)
+        // The session expires.
+        phone.backend.user = nil
+        await model.refresh()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertTrue(model.deletionUnconfirmed)
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertEqual(accountFiles(phone), 0)
+        model = await phone.launch()
+        XCTAssertTrue(model.deletionUnconfirmed)
+        XCTAssertEqual(deletions(phone), 1)
+    }
+
+    func testSigningInAgainOffersToFinishAndNeverDoesItAlone() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: false)
+        phone.backend.user = nil
+        var model = await phone.launch()
+        XCTAssertTrue(model.deletionUnconfirmed)
+        try await phone.signIn(model)
+        model = await phone.launch()
+        XCTAssertTrue(model.deletionUnfinished)
+        XCTAssertFalse(model.deletionUnconfirmed)
+        XCTAssertEqual(model.entries.count, 1)
+        XCTAssertEqual(deletions(phone), 1)
+        try await model.deleteAccount()
+        XCTAssertFalse(model.deletionUnconfirmed)
+        XCTAssertFalse(model.deletionUnfinished)
+        XCTAssertNil(phone.backend.profiles[UserID(raw: "alice")])
+        model = await phone.launch()
+        XCTAssertFalse(model.deletionUnconfirmed)
+    }
+
+    func testTheNoteCanBeDismissed() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: false)
+        phone.backend.user = nil
+        var model = await phone.launch()
+        model.dismissDeletionNote()
+        model = await phone.launch()
+        XCTAssertFalse(model.deletionUnconfirmed)
+    }
+
+    func testADeletionThatFailedInPlainSightErasesNothingLater() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: false)
+        // The server answers with the profile: they are still using the account.
+        var model = await phone.launch()
+        phone.backend.failing = ["upsert"]
+        _ = logged(model.log())
+        try await model.signOut()
+        model = await phone.launch()
+        XCTAssertFalse(model.deletionUnconfirmed)
+        XCTAssertGreaterThan(accountFiles(phone), 0)
+    }
+
+    func testKeepingTheAccountAfterAFailedDeletionErasesNothing() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        phone.backend.offline = true
+        try? await model.deleteAccount()
+        let before = accountFiles(phone)
+        XCTAssertGreaterThan(before, 0)
+        model.dismissDeletionNote()
+        phone.backend.offline = false
+        try await model.signOut()
+        XCTAssertEqual(accountFiles(phone), before)
+        XCTAssertFalse(model.deletionUnconfirmed)
+    }
+
+    func testSigningOutWithADeletionPendingErases() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: false)
+        phone.backend.networkDown = true
+        let model = await phone.launch()
+        phone.backend.networkDown = false
+        try await model.signOut()
+        XCTAssertTrue(model.deletionUnconfirmed)
+        XCTAssertEqual(accountFiles(phone), 0)
+    }
+
+    func testALockedPhoneErasesNothingUntilItCanBeRead() async throws {
+        let phone = Phone()
+        try await abandonedDeletion(phone, reachedServer: true)
+        phone.backend.user = nil
+        phone.disk.locked = ["index", "accounts/alice/state", "accounts/alice/contacts"]
+        let model = await phone.launch()
+        XCTAssertGreaterThan(accountFiles(phone), 0)
+        phone.disk.locked = ["accounts/alice/state", "accounts/alice/contacts"]
+        await model.refresh()
+        XCTAssertEqual(accountFiles(phone), 0)
+        XCTAssertTrue(model.deletionUnconfirmed)
+    }
+
+    func testAnUnconfirmedEraseCutShortIsFinishedAtLaunch() async throws {
+        let alice = UserID(raw: "alice")
+        // Killed before erasing, or (an older build) after signing out without erasing.
+        for saved in [PhoneIndex(last: alice, signedIn: true, deleting: alice, deleted: true, unconfirmed: alice),
+                      PhoneIndex(last: alice, signedIn: false, deleting: alice)] {
+            let phone = Phone()
+            try await abandonedDeletion(phone, reachedServer: true)
+            phone.backend.user = nil
+            phone.disk.files["index"] = try phone.coder.encode(saved)
+            let model = await phone.launch()
+            XCTAssertEqual(accountFiles(phone), 0)
+            XCTAssertTrue(model.deletionUnconfirmed)
+        }
+    }
+
+    func testADifferentAccountSigningInLeavesTheNoteAndKeepsItsOwnData() async throws {
+        // With or without the app having noticed first that the session is gone.
+        for noticed in [true, false] {
+            let phone = Phone()
+            try await abandonedDeletion(phone, reachedServer: true)
+            phone.backend.networkDown = true
+            var model = await phone.launch()
+            phone.backend.networkDown = false
+            phone.backend.user = nil
+            if noticed { await model.refresh() }
+            try await phone.signIn(model, "bob")
+            XCTAssertEqual(accountFiles(phone), 0)
+            XCTAssertFalse(model.deletionUnfinished)
+            _ = logged(model.log())
+            await model.upload()
+            model = await phone.launch()
+            XCTAssertEqual(model.account, .ready(Profile(id: UserID(raw: "bob"), name: "bob")))
+            XCTAssertEqual(model.entries.count, 1)
+            try await model.deleteAccount()
+            XCTAssertTrue(model.deletionUnconfirmed)
+        }
+    }
+
+    func testWatchEntriesAroundAnUnconfirmedErase() async throws {
+        let phone = Phone()
+        // Carol used the phone first; one of carol's watch entries is still on its way.
+        let first = await phone.launch()
+        try await phone.signIn(first, "carol")
+        let carols = phone.device.time
+        try await first.signOut()
+        phone.device.time += 3600
+        try await abandonedDeletion(phone, reachedServer: true)
+        phone.backend.networkDown = true
+        let model = await phone.launch()
+        model.receive(try phone.watchEntry("before", at: phone.device.time))
+        let late = phone.device.time + 40
+        phone.device.time += 80
+        phone.backend.user = nil
+        await model.refresh()
+        phone.backend.networkDown = false
+        XCTAssertEqual(accountFiles(phone), 0)
+        // Logged before the erase, delivered after: gone with the account, but confirmed to the watch.
+        model.receive(try phone.watchEntry("late", at: late))
+        XCTAssertTrue(model.entries.isEmpty)
+        XCTAssertEqual(phone.device.confirmed.last, "late")
+        model.receive(try phone.watchEntry("carols", at: carols))
+        model.receive(try phone.watchEntry("after", at: phone.device.time))
+        XCTAssertEqual(model.entries.map(\.id.raw), ["after"])
+        try await phone.signIn(model)
+        model.receive(try phone.watchEntry("later", at: late - 1))
+        XCTAssertFalse(model.entries.contains { $0.id.raw == "later" })
+        try await model.signOut()
+        try await phone.signIn(model, "carol")
+        XCTAssertEqual(model.entries.map(\.id.raw), ["carols"])
+    }
+
+    func testSignedOutShowsWhileTheLeftoverSessionIsStillBeingEnded() async throws {
+        let phone = Phone()
+        phone.backend.user = UserID(raw: "alice")
+        let (held, release) = AsyncStream.makeStream(of: Void.self)
+        phone.backend.duringSignOut = { for await _ in held { break } }
+        let model = AppModel(backend: phone.backend, disk: phone.disk, coder: phone.coder, device: phone.device,
+                             newInstallSignsOut: true)
+        let launch = Task { await model.start() }
+        while !phone.backend.sent.contains("signOut") { await Task.yield() }
+        XCTAssertEqual(model.account, .signedOut)
+        // A return to the foreground doesn't restore it either.
+        let again = Task { await model.refresh() }
+        let signing = Task { try await phone.signIn(model, "bob") }
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertFalse(phone.backend.sent.contains { $0.hasPrefix("verify") })
+        release.yield()
+        try await signing.value
+        await launch.value
+        await again.value
+        XCTAssertEqual(phone.backend.user, UserID(raw: "bob"))
+        XCTAssertEqual(model.account, .ready(Profile(id: UserID(raw: "bob"), name: "bob")))
+    }
+
+    func testALeftoverSessionThatCannotBeEndedIsNeverRestored() async throws {
+        let phone = Phone()
+        phone.backend.user = UserID(raw: "alice")
+        phone.backend.offline = true
+        var model = await phone.launch()
+        XCTAssertEqual(model.account, .signedOut)
+        model = await phone.launch()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertFalse(phone.backend.sent.contains("myProfile"))
+    }
+
+    func testAnUploadWithNothingToSendLeavesTheOfflineStateAlone() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.networkDown = true
+        await model.refresh()
+        XCTAssertTrue(model.sync.offline)
+        await model.upload()
+        XCTAssertTrue(model.sync.offline)
+        phone.backend.networkDown = false
+        await model.refresh()
+        XCTAssertFalse(model.sync.offline)
     }
 
     func testLimitsAndAge() async throws {

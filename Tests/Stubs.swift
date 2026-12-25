@@ -33,6 +33,9 @@ final class StubBackend: Backend {
     /// Runs while an upload is in flight.
     var duringUpsert: (@MainActor @Sendable () async -> Void)?
 
+    /// Runs once, while a sign-out is in flight, before the session goes.
+    var duringSignOut: (@MainActor @Sendable () async -> Void)?
+
     struct Offline: Error {}
 
     private func call(_ text: String) throws {
@@ -52,7 +55,14 @@ final class StubBackend: Backend {
         user = nextUser
         return nextUser
     }
-    func signOut() async throws { try call("signOut"); user = nil }
+    func signOut() async throws {
+        try call("signOut")
+        if let during = duringSignOut {
+            duringSignOut = nil
+            await during()
+        }
+        user = nil
+    }
     func deleteAccount() async throws {
         try call("deleteAccount")
         server[try me()] = nil

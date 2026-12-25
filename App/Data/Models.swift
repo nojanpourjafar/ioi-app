@@ -63,8 +63,11 @@ struct PhoneIndex: Codable {
     var endSession: Bool?
     /// The account whose deletion was last asked for.
     var deleting: UserID?
-    /// The server confirmed it; this phone's copy still has to be erased.
+    /// This phone's copy of the account still has to be erased.
     var deleted: Bool?
+    /// Erased here without the server ever confirming the account is gone.
+    // shortcut: one at a time, the latest wins; make it a set if shared phones ever need more.
+    var unconfirmed: UserID?
 
     struct Switch: Codable {
         let at: Int
