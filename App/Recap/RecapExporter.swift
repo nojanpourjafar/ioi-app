@@ -133,8 +133,7 @@ private actor Movie {
         guard let buffer = made else { throw RecapExporter.Failure(reason: "no pixel buffer") }
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        // The file is tagged Rec. 709, so the pixels have to be too, or colours play back washed out.
-        guard let space = CGColorSpace(name: CGColorSpace.itur_709),
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
                 data: CVPixelBufferGetBaseAddress(buffer),
                 width: RecapExporter.width, height: RecapExporter.height, bitsPerComponent: 8,
