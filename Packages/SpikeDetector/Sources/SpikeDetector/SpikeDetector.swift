@@ -27,7 +27,7 @@ public struct SpikePrompt: Sendable, Equatable {
 
 /// Decides when a sudden heart-rate rise at rest is worth asking the user about.
 public struct SpikeDetector: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
-    /// Times are in seconds. The values are provisional until tried on a real wrist.
+    /// Times are in seconds. Checked against public recordings, not yet against an Apple Watch wrist.
     public struct Configuration: Sendable {
         /// The baseline is the median from `baselineWindow` ago up to `baselineExclusion` ago.
         public var baselineWindow: Double = 300
@@ -36,9 +36,9 @@ public struct SpikeDetector: Sendable, CustomStringConvertible, CustomDebugStrin
         /// bpm above the baseline, which must also have been gained within `riseWindow`.
         public var riseThreshold: Double = 15
         public var riseWindow: Double = 90
-        /// How long the reading must stay raised before prompting. Long enough to outlast
-        /// the brief jump from standing up and short sensor artefacts (synthetic traces only).
-        public var confirmationDelay: Double = 25
+        /// How long the reading must stay raised before prompting. In public recordings of ordinary
+        /// days most still-moment rises fade within a minute, so a shorter wait mostly asks about nothing.
+        public var confirmationDelay: Double = 60
         public var stationaryRequired: Double = 180
         public var cooldown: Double = 900
         /// A longer silence than this starts warm-up again.

@@ -45,9 +45,9 @@ struct HeartRules {
     }
 
     #if DEBUG || WATCH_CHECKS
-    /// Five minutes at rest with a jump in the last 30 s, which prompts once. For UI tests.
+    /// Five minutes at rest with a jump just over a minute ago, which prompts once. For UI tests.
     static func testSeries(until now: Double) -> [(bpm: Double, at: Double)] {
-        stride(from: now - 300, through: now, by: 5).map { (bpm: $0 < now - 30 ? 65 : 95, at: $0) }
+        stride(from: now - 300, through: now, by: 5).map { (bpm: $0 < now - 65 ? 65 : 95, at: $0) }
     }
     #endif
 }

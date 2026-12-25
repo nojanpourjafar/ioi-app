@@ -32,14 +32,14 @@ private struct Trace {
     var trace = Trace()
     trace.hold(65, for: 400)
     trace.hold(90, for: 300)
-    #expect(trace.prompts == [425])
+    #expect(trace.prompts == [460])
 }
 
 @Test func riseSpreadOverHalfAMinutePrompts() {
     var trace = Trace()
     trace.hold(65, for: 400)
     trace.run(30) { 66 + $0 }
-    trace.hold(95, for: 30)
+    trace.hold(95, for: 90)
     #expect(trace.prompts.count == 1)
 }
 
@@ -113,8 +113,8 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     trace.hold(65, for: 400)
     trace.time += 120 // resumes at 520
     trace.hold(65, for: 300)
-    trace.hold(90, for: 30)
-    #expect(trace.prompts == [845])
+    trace.hold(90, for: 90)
+    #expect(trace.prompts == [880])
 }
 
 @Test func riseDuringWarmUpStaysQuiet() {
@@ -127,21 +127,21 @@ func driftStaysQuiet(bpmPerMinute: Double) {
 @Test func repeatsWithinCooldownStayQuietThenANewSpikePrompts() {
     var trace = Trace()
     trace.hold(65, for: 400)
-    trace.hold(90, for: 30)  // prompts at 425
+    trace.hold(90, for: 90)  // prompts at 460
     trace.hold(65, for: 300)
-    trace.hold(90, for: 30)  // 730, inside the 900 s cooldown
+    trace.hold(90, for: 90)  // 790, inside the 900 s cooldown
     trace.hold(65, for: 600)
-    trace.hold(90, for: 30)  // 1360, cooldown over
-    #expect(trace.prompts == [425, 1385])
+    trace.hold(90, for: 90)  // 1480, cooldown over
+    #expect(trace.prompts == [460, 1540])
 }
 
 @Test func spikeStartedInCooldownDoesNotPromptWhenCooldownEnds() {
     var trace = Trace()
     trace.hold(65, for: 400)
-    trace.hold(90, for: 30)   // prompts at 425
+    trace.hold(90, for: 90)   // prompts at 460
     trace.hold(65, for: 860)
-    trace.hold(90, for: 120)  // starts at 1290, cooldown ends at 1325
-    #expect(trace.prompts == [425])
+    trace.hold(90, for: 120)  // starts at 1350, cooldown ends at 1360
+    #expect(trace.prompts == [460])
 }
 
 @Test func badReadingsAreIgnored() {
@@ -154,8 +154,8 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     trace.send(65, at: 200)   // out of order
     trace.send(65, at: 400)   // duplicate
     trace.send(65, at: 400.2) // too close
-    for time in [410.0, 420, 425] { trace.send(90, at: time) }
-    #expect(trace.prompts == [425])
+    for time in stride(from: 410.0, through: 470, by: 10) { trace.send(90, at: time) }
+    #expect(trace.prompts == [460])
 }
 
 @Test func repeatedReadingCannotConfirmItself() {
@@ -192,7 +192,18 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     #expect(!((sample as Any) is any Encodable))
 }
 
-// The traces below are synthetic: no real wrist data exists yet. Seeded, so identical on every platform.
+/// The commonest false prompt in recordings of ordinary days: a rise while still (a shift of posture,
+/// a reach, a laugh) that fades within a minute.
+@Test(arguments: [30.0, 45, 55], [20.0, 40])
+func burstThatFadesWithinAMinuteStaysQuiet(seconds: Double, size: Double) {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(65 + size, for: seconds)
+    trace.hold(65, for: 300)
+    #expect(trace.prompts.isEmpty)
+}
+
+// The traces below are synthetic. Seeded, so identical on every platform.
 private struct Seeded {
     var state: UInt64
     mutating func uniform(_ low: Double, _ high: Double) -> Double {
@@ -224,7 +235,7 @@ private func synthetic(seed: Int, extra: (_ since: Double, _ random: Seeded) -> 
     for seed in 0..<200 {
         let prompts = synthetic(seed: seed) { since, shape in
             var shape = shape
-            let size = shape.uniform(22, 32), rise = shape.uniform(10, 90)
+            let size = shape.uniform(22, 32), rise = shape.uniform(10, 45)
             return size * min(1, since / rise)
         }
         #expect(prompts.count == 1 && prompts.allSatisfy { $0 > 400 && $0 < 580 }, "seed \(seed): \(prompts)")
