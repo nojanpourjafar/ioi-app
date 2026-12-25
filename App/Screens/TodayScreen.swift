@@ -75,7 +75,7 @@ struct TodayScreen: View {
             ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 16))
         return layout {
             Text("\(entries.count)")
-                .figure(entries.isEmpty ? .heroQuiet : .hero)
+                .figure(entries.isEmpty ? .heroQuiet : .hero, tabular: false)
                 .contentTransition(.numericText(value: Double(entries.count)))
                 .foregroundStyle(entries.isEmpty ? Color.muted : Color.ink)
                 .padding(.leading, -12)
@@ -172,8 +172,8 @@ struct TodayScreen: View {
 
     @ViewBuilder private func playButton(_ today: [Entry]) -> some View {
         let day = recapDay(today)
-        // A past day with nothing on it opens as a quiet card, once there is something before it.
-        if !model.recap(day: day).isEmpty || model.entries.contains(where: { model.day(of: $0) < day }) {
+        // A past day with nothing on it opens as a quiet card, if the week before it had something.
+        if !model.recap(day: day).isEmpty || model.entries.contains(where: { (day - 7..<day).contains(model.day(of: $0)) }) {
             Button(today.isEmpty ? "Play yesterday" : "Play your day") { open(.recap(day)) }
                 .buttonStyle(.app(.secondary))
         }
