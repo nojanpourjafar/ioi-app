@@ -23,6 +23,8 @@ struct TodayScreen: View {
             header
             // The short wait lets a closing cover get out of the way, so an undo is seen.
             count(today)
+                // The figure's font leaves room below it. Stacked text there would be run into.
+                .padding(.bottom, textSize.isAccessibilitySize ? 0 : -16)
                 .motion(today.map(\.mark), .quick.delay(0.2))
             DayLine(marks: today.map(\.mark), axis: true)
                 .padding(.vertical, 8)
@@ -48,7 +50,7 @@ struct TodayScreen: View {
                 if pinned { addEarlier }
             }
             .padding(.horizontal, 24)
-            .padding(.top, 4)
+            .padding(.top, 12)
             .padding(.bottom, 8)
             .background(Color.base)
         }
