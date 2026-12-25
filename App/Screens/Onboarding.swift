@@ -1,3 +1,4 @@
+import Accessibility
 import IOIBackend
 import IOICore
 import IOIWire
@@ -19,27 +20,35 @@ struct Onboarding: View {
     @State var page: LegalPage?
 
     var body: some View {
-        Group {
-            if model.isUnderAge {
-                notYet
-            } else {
-                switch step {
-                case .intro: intro
-                case .birth: BirthDateStep { birthDate = $0; step = .consent }
-                case .consent: ConsentStep(open: { page = $0 }) {
-                    // Someone who already verified their email only lacks a profile.
-                    step = model.account == .needsProfile ? .name : .email
-                }
-                case .email: EmailStep(email: $email, creating: creating) { step = .code }
-                case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
-                                     setUp: setUp) {
-                    // "I have an account" skipped the age and consent screens.
-                    step = birthDate.isEmpty ? .birth : .name
-                }
-                case .name: NameStep(birthDate: birthDate)
+        // One calm cross-fade between steps, forward or back.
+        ZStack {
+            Group {
+                if model.isUnderAge {
+                    notYet
+                } else {
+                    switch step {
+                    case .intro: intro
+                    case .birth: BirthDateStep { birthDate = $0; step = .consent }
+                    case .consent: ConsentStep(open: { page = $0 }) {
+                        // Someone who already verified their email only lacks a profile.
+                        step = model.account == .needsProfile ? .name : .email
+                    }
+                    case .email: EmailStep(email: $email, creating: creating) { step = .code }
+                    case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
+                                         setUp: setUp) {
+                        // "I have an account" skipped the age and consent screens.
+                        step = birthDate.isEmpty ? .birth : .name
+                    }
+                    case .name: NameStep(birthDate: birthDate)
+                    }
                 }
             }
+            .transition(.opacity)
         }
+        .background(Color.base.ignoresSafeArea())
+        .motion(step, .easeOut(duration: 0.25))
+        .motion(model.isUnderAge, .easeOut(duration: 0.25))
+        .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
         .sheet(item: $page) { LegalScreen(page: $0) }
     }
 
@@ -54,9 +63,7 @@ struct Onboarding: View {
             .accessibilityAddTraits(.isHeader)
             Muted("An IOI is a sign of interest, like a glance or a smile. Log one on your watch or iPhone, then replay your day tonight.")
                 .padding(.vertical, 12)
-            DayLine(marks: [(10, false), (13, true), (18, false), (21, true)].map {
-                DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
-            }, label: "Example day")
+            ExampleDay()
         } footer: {
             Button("Set up \(appName)", action: setUp).buttonStyle(.app())
             Button("I have an account") {
@@ -89,6 +96,26 @@ struct Onboarding: View {
                 Button("Contact") { page = .contact }.buttonStyle(.app(.secondary))
             }
         }
+    }
+}
+
+/// First launch: the example day fills in, one mark after another.
+private struct ExampleDay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0
+
+    private let marks = [(10, false), (13, true), (18, false), (21, true)].map {
+        DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
+    }
+
+    var body: some View {
+        DayLine(marks: reduceMotion ? marks : Array(marks.prefix(shown)), label: "Example day")
+            .task {
+                while !reduceMotion && shown < marks.count {
+                    do { try await Task.sleep(for: .seconds(0.09)) } catch { return }
+                    withAnimation(.quick) { shown += 1 }
+                }
+            }
     }
 }
 
@@ -185,8 +212,14 @@ private struct ConsentStep: View {
                     RoundedRectangle(cornerRadius: 4)
                         .strokeBorder(Color.edge, lineWidth: 2)
                         .background(agreed ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                        .overlay { if agreed { Text("✓").font(.body.bold()).foregroundStyle(Color.base) } }
+                        .overlay {
+                            if agreed {
+                                Image(systemName: "checkmark").font(.system(size: 14, weight: .bold))
+                                    .foregroundStyle(Color.base)
+                            }
+                        }
                         .frame(width: 24, height: 24)
+                        .accessibilityHidden(true)
                     Text("I agree to the privacy policy, terms and rules")
                     Spacer(minLength: 0)
                 }
@@ -195,6 +228,7 @@ private struct ConsentStep: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(agreed ? .isSelected : [])
+            .accessibilityValue(agreed ? "Ticked" : "Not ticked")
             .accessibilityIdentifier("agree")
             Button("Continue", action: next).buttonStyle(.app()).disabled(!agreed)
         }

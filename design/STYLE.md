@@ -99,12 +99,14 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Reduce Motion.** Opens on the end card with buttons. Replay uses the same timeline with every movement snapped to its end and a .2 s cross-fade per beat (none between consecutive approaches).
 
 ## Motion and haptics
-Motion only explains change: recap, mark landing on Done, standard navigation. No entrance fades.
+Motion only explains change: the recap, a new mark landing, steps pushing forward, numbers rolling when they change, a short cross-fade between tabs and onboarding steps. All of it is off with Reduce Motion.
 | Moment | Haptic |
 |---|---|
 | Logged (watch / phone) | `.success` / impact medium |
 | "Catch an IOI?" | `WKHapticType.notification`, once |
 | Recap mark lands | impact light; approach medium (player only) |
+| Undo, delete | click / impact light |
+| Reaction | selection |
 | Error | `.failure` / notification error |
 Complication: accessoryCircular = ring in ink; inline = "Eyes Met · 3 today".
 

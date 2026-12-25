@@ -266,7 +266,7 @@ struct RecapScript: Sendable {
                     items.append(.rect(RecapRect(x: hx, y: y + 10, width: 2, height: 8,
                                                  ink: ink, opacity: nearness * 0.5)))
                     if hour % 3 == 0 {
-                        caption(Self.two((hour + 4) % 24), hx - 7, y + 22, nearness * 0.7, ink)
+                        caption(Self.two((hour + 4) % 24), hx - 7, y + 22, nearness * 0.75, ink)
                     }
                 }
                 for (k, beat) in beats.enumerated() {

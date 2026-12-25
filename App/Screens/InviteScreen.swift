@@ -1,3 +1,4 @@
+import Accessibility
 import IOIBackend
 import IOIWire
 import SwiftUI
@@ -19,11 +20,14 @@ struct InviteScreen: View {
     @FocusState var typing: Bool
 
     var body: some View {
-        if entering || received != nil {
-            enter
-        } else {
-            mine
+        Group {
+            if entering || received != nil {
+                enter
+            } else {
+                mine
+            }
         }
+        .onChange(of: entering) { AccessibilityNotification.ScreenChanged().post() }
     }
 
     private var mine: some View {
@@ -110,6 +114,7 @@ struct InviteScreen: View {
 
 struct RequestsScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.dynamicTypeSize) var textSize
     @Environment(\.dismiss) var dismiss
     @State var person: Person?
     @State var error: String?
@@ -126,7 +131,9 @@ struct RequestsScreen: View {
                         Spacer()
                         MoreButton(name: request.name) { person = Person(user: request, isFriend: false) }
                     }
-                    HStack(spacing: 12) {
+                    let layout = textSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                    layout {
                         Button("Accept") { answer(request.id, true) }.buttonStyle(.app())
                         Button("Decline") { answer(request.id, false) }.buttonStyle(.app(.secondary))
                     }

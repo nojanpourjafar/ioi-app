@@ -1,3 +1,4 @@
+import Accessibility
 import IOICore
 import IOIPrivate
 import IOIWire
@@ -20,15 +21,21 @@ struct FollowUpScreen: View {
 
     var body: some View {
         if let entry = model.entries.first(where: { $0.id == id }) {
-            Group {
-                switch step {
-                case .approached: approached(entry)
-                case .gotContact: gotContact(entry)
-                case .contact: ContactStep(entry: entry, progress: progress(entry, 3)) { afterContact(entry) }
-                case .selfie: SelfieStep(entry: entry, progress: progress(entry, 4)) { step = nil }
-                case nil: done(entry)
+            // Steps only go forward, so they always come in from the right.
+            ZStack {
+                Group {
+                    switch step {
+                    case .approached: approached(entry)
+                    case .gotContact: gotContact(entry)
+                    case .contact: ContactStep(entry: entry, progress: progress(entry, 3)) { afterContact(entry) }
+                    case .selfie: SelfieStep(entry: entry, progress: progress(entry, 4)) { step = nil }
+                    case nil: DoneStep(entry: entry, close: close)
+                    }
                 }
+                .transition(.push(from: .trailing))
             }
+            .motion(step)
+            .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
             .confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible,
                                 presenting: erasing) { erase in
                 // The dialog may clear `erasing` before this runs.
@@ -100,24 +107,6 @@ struct FollowUpScreen: View {
         // A contact can be edited after the 48 h lock, a selfie can't be added.
         if model.canEdit(entry) { step = .selfie } else { close() }
     }
-
-    private func done(_ entry: Entry) -> some View {
-        let yes = entry.approached == .yes
-        return Page(centred: true) {
-            HStack(spacing: 16) {
-                DayMarkShape(approached: yes, late: isLate(entry), size: 32)
-                Text("+\(points(iois: 1, approaches: yes ? 1 : 0))").figure(.number)
-            }
-            .accessibilityElement(children: .combine)
-            Heading("On your line", font: .title)
-            Muted(yes ? "1 IOI, 1 approach." : "1 IOI.")
-            DayLine(marks: model.entries.filter { model.day(of: $0) == model.day(of: entry) }.map(\.mark), axis: true,
-                    label: dayName(model.day(of: entry), today: model.today))
-                .padding(.vertical, 16)
-        } footer: {
-            Button("Done", action: close).buttonStyle(.app())
-        }
-    }
 }
 
 /// The time, a way out, and four bars.
@@ -135,13 +124,62 @@ struct Progress: View {
             }
             HStack(spacing: 4) {
                 ForEach(1...4, id: \.self) { index in
-                    Capsule().fill(index <= count ? Color.ink : Color.divider).frame(height: 4)
+                    Capsule().fill(index <= count ? Color.ink : Color.edge).frame(height: 4)
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Step \(count) of 4")
         }
         .padding(.bottom, 20)
+    }
+}
+
+/// The mark lands as a ring; an approach fills it orange and the points count up.
+private struct DoneStep: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let entry: Entry
+    let close: () -> Void
+    /// 0 before anything has moved, then the points shown.
+    @State private var shown = 0
+
+    private var total: Int { points(iois: 1, approaches: entry.approached == .yes ? 1 : 0) }
+
+    var body: some View {
+        let count = reduceMotion ? total : shown
+        let filled = entry.approached == .yes && count > 1
+        let day = model.day(of: entry)
+        let marks: [DayMark] = model.entries
+            .filter { model.day(of: $0) == day && (count > 0 || $0.id != entry.id) }
+            .map {
+                $0.id == entry.id && !filled
+                    ? DayMark(occurredAt: $0.occurredAt, utcOffset: $0.utcOffset, approached: false, late: isLate($0))
+                    : $0.mark
+            }
+        Page(centred: true) {
+            HStack(spacing: 16) {
+                DayMarkShape(approached: filled, late: isLate(entry), size: 32)
+                Text("+\(max(count, 1))").figure(.number)
+                    .contentTransition(.numericText(value: Double(count)))
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(counted(total, "point"))
+            Heading("On your line", font: .title)
+            Muted(entry.approached == .yes ? "1 IOI, 1 approach." : "1 IOI.")
+            DayLine(marks: marks, axis: true, label: dayName(day, today: model.today))
+                .padding(.vertical, 16)
+        } footer: {
+            Button("Done", action: close).buttonStyle(.app())
+        }
+        .task {
+            guard !reduceMotion else { return }
+            var wait = 0.2
+            for value in 1...total {
+                do { try await Task.sleep(for: .seconds(wait)) } catch { return }
+                withAnimation(.quick) { shown = value }
+                wait = 0.07
+            }
+        }
     }
 }
 
@@ -161,13 +199,14 @@ private struct ContactStep: View {
             Heading("Save it for yourself")
             Segments(options: [(.instagram, "Instagram"), (.number, "Number")], selection: $kind)
             HStack(spacing: 8) {
-                if kind == .instagram { Muted("@") }
+                if kind == .instagram { Muted("@").accessibilityHidden(true) }
                 TextField(kind == .instagram ? "their handle" : "their number", text: $text)
                     .keyboardType(kind == .instagram ? .asciiCapable : .phonePad)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .focused($typing)
                     .submitLabel(.done)
+                    .accessibilityLabel(kind == .instagram ? "Instagram handle" : "Phone number")
                     .accessibilityIdentifier("contactField")
             }
             .field(failed: error != nil)
@@ -237,6 +276,7 @@ private struct SelfieStep: View {
                 .aspectRatio(6 / 7, contentMode: .fit)
                 .background(Color.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .accessibilityElement()
                 .accessibilityLabel("Front camera preview")
             ErrorText(text: failed ? "That selfie didn't save. Try again." : nil)
         } footer: {

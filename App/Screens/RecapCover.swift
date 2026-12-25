@@ -1,3 +1,4 @@
+import Accessibility
 import IOIWire
 import SwiftUI
 import UIKit
@@ -48,6 +49,7 @@ struct RecapCover: View {
             .background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
         }
         .accessibilityAddTraits(.isModal)
+        .onAppear { AccessibilityNotification.ScreenChanged().post() }
     }
 
     private var name: String {

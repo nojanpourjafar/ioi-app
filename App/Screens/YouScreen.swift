@@ -6,6 +6,7 @@ import UIKit
 
 struct YouScreen: View {
     @Environment(AppModel.self) var model
+    @Environment(\.dynamicTypeSize) var textSize
     @State var page: LegalPage?
     @State var deleting = false
     @State var error: String?
@@ -16,7 +17,7 @@ struct YouScreen: View {
             Page {
                 Heading("You")
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    Text("\(model.braveWeeks)").figure(.head)
+                    Text("\(model.braveWeeks)").font(.head).monospacedDigit()
                     Muted(model.braveWeeks == 1 ? "brave week" : "brave weeks")
                 }
                 .accessibilityElement(children: .combine)
@@ -83,7 +84,8 @@ struct YouScreen: View {
     private func row(_ title: String, _ detail: String, _ colour: Color) -> some View {
         Line {
             TwoLines(title: title, detail: detail).foregroundStyle(colour)
-            Text("›").foregroundStyle(Color.muted).accessibilityHidden(true)
+            // Stacked rows have no right edge for it.
+            if !textSize.isAccessibilitySize { Text("›").foregroundStyle(Color.muted).accessibilityHidden(true) }
         }
         .contentShape(Rectangle())
     }
@@ -102,15 +104,18 @@ private struct EntriesScreen: View {
                 ForEach(model.entries, id: \.id.raw) { entry in
                     Button { open(.detail(entry.id)) } label: {
                         Line {
-                            DayMarkShape(approached: entry.approached == .yes, late: isLate(entry))
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text(entry.mark.clock).font(.title).monospacedDigit()
-                                    Text(entry.approached == .yes ? "Approached" : "IOI")
+                            HStack(spacing: 12) {
+                                DayMarkShape(approached: entry.approached == .yes, late: isLate(entry))
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                        Text(entry.mark.clock).font(.title).monospacedDigit()
+                                        Text(entry.approached == .yes ? "Approached" : "IOI")
+                                    }
+                                    Muted(dayName(model.day(of: entry), today: model.today)
+                                          + (isLate(entry) ? " · added late" : ""), font: .footnote)
                                 }
-                                Muted(dayName(model.day(of: entry), today: model.today), font: .footnote)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .contentShape(Rectangle())
                     }

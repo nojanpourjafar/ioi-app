@@ -10,6 +10,7 @@ struct RecapPlayer: View {
     private let onClose: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @State private var start: Date?
     /// Set while the app is not active, so the film waits.
@@ -45,6 +46,8 @@ struct RecapPlayer: View {
                     .onTapGesture { finished = true }
                     .accessibilityElement()
                     .accessibilityLabel(script.summary)
+                    .accessibilityValue("\(script.name), \(script.date)")
+                    .accessibilityAddTraits(.isButton)
                     .accessibilityHint(finished ? "" : "Skips to the end.")
                     .accessibilityAction { finished = true }
                 // Laid out from the start so the canvas can be sized around them.
@@ -73,8 +76,9 @@ struct RecapPlayer: View {
             return .impact(weight: script.beats[new - 1].approached ? .medium : .light)
         }
         .onAppear {
-            // Reduce Motion opens on the end card.
-            if reduceMotion { finished = true } else { play() }
+            // Reduce Motion and VoiceOver open on the end card. Otherwise the film waits for the
+            // cover to finish sliding up, so its first move is seen.
+            if reduceMotion || voiceOver { finished = true } else { play(after: 0.3) }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
@@ -91,11 +95,11 @@ struct RecapPlayer: View {
         }
     }
 
-    private func play() {
+    private func play(after wait: TimeInterval = 0) {
         landed = 0
         finished = false
         paused = nil
-        start = .now
+        start = Date.now + wait
     }
 
     /// Only ever shown on the lit end card, so they are drawn in base colour.
@@ -117,7 +121,7 @@ struct RecapPlayer: View {
     }
 
     @ViewBuilder private var row: some View {
-        button("Replay", oneLine: true, action: play)
+        button("Replay", oneLine: true) { play() }
         if let onShare {
             button("Share", oneLine: true) { onShare() }
         }

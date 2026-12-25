@@ -1,3 +1,4 @@
+import Accessibility
 import IOIBackend
 import IOICore
 import IOIWire
@@ -19,6 +20,8 @@ struct FriendsScreen: View {
     @State var person: Person?
     @State var playing: FriendPlayback?
     @State var error: String?
+    @State var taps = ReactionTaps()
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
         let feed = model.feed
@@ -48,6 +51,8 @@ struct FriendsScreen: View {
                 Button("Invite a friend") { inviting = true }.buttonStyle(.app())
             }
         }
+        // Recaps arrive and leave smoothly instead of popping.
+        .motion(feed.map(\.key))
         .refreshable { await model.refresh() }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
@@ -112,15 +117,22 @@ struct FriendsScreen: View {
             Rectangle().fill(Color.divider).frame(height: 1)
         }
         .padding(.vertical, 8)
+        // So a reaction button is heard as belonging to this person's recap.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(recap.owner.name)'s recap")
     }
 
     private func reactions(_ recap: FriendRecap) -> some View {
         ForEach(Reaction.allCases, id: \.self) { kind in
-            let mine = recap.mine == kind
+            let mine = taps.shown(recap.key, saved: recap.mine) == kind
             Button {
-                act { try await model.react(owner: recap.owner.id, day: recap.day, with: mine ? nil : kind) }
+                react(to: recap, with: mine ? nil : kind)
             } label: {
                 Text(kind.emoji)
+                    // A small bounce when it becomes mine.
+                    .phaseAnimator([false, true], trigger: mine) { emoji, big in
+                        emoji.scaleEffect(big && mine && !reduceMotion ? 1.3 : 1)
+                    } animation: { _ in .snappy(duration: 0.18) }
                     .frame(minWidth: 52, minHeight: 44)
                     .background(mine ? Color.ink : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.edge, lineWidth: 1) }
@@ -129,6 +141,7 @@ struct FriendsScreen: View {
             .buttonStyle(.plain)
             .accessibilityLabel(kind.spoken)
             .accessibilityAddTraits(mine ? .isSelected : [])
+            .sensoryFeedback(.selection, trigger: mine) { _, new in new }
         }
     }
 
@@ -152,15 +165,48 @@ struct FriendsScreen: View {
         }
     }
 
-    private func act(_ work: @escaping @MainActor () async throws -> Void) {
-        Task {
-            do {
-                try await work()
-                error = nil
-            } catch {
-                self.error = "That didn't go through. Try again."
-            }
+    private func react(to recap: FriendRecap, with choice: Reaction?) {
+        taps.send(recap.key, choice) {
+            try await model.react(owner: recap.owner.id, day: recap.day, with: choice)
+        } done: { worked in
+            error = worked ? nil : "That didn't go through. Try again."
         }
+    }
+}
+
+/// A reaction shows at once and is sent behind it, one call at a time per recap.
+/// When a call fails the button falls back to what the server last accepted.
+@MainActor @Observable
+final class ReactionTaps {
+    private struct Sending {
+        let id: Int
+        let choice: Reaction?
+        let task: Task<Void, Never>
+    }
+
+    private var latest: [String: Sending] = [:]
+    private var count = 0
+
+    func shown(_ key: String, saved: Reaction?) -> Reaction? {
+        if let sending = latest[key] { sending.choice } else { saved }
+    }
+
+    @discardableResult
+    func send(_ key: String, _ choice: Reaction?, work: @escaping @MainActor () async throws -> Void,
+              done: @escaping @MainActor (Bool) -> Void) -> Task<Void, Never> {
+        let before = latest[key]?.task
+        count += 1
+        let id = count
+        let task = Task {
+            await before?.value
+            var worked = true
+            do { try await work() } catch { worked = false }
+            // A later tap still has its say.
+            if latest[key]?.id == id { latest[key] = nil }
+            done(worked)
+        }
+        latest[key] = Sending(id: id, choice: choice, task: task)
+        return task
     }
 }
 
@@ -192,6 +238,8 @@ struct MoreButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Report or block \(name)")
+        // Voice Control needs a word it can be told.
+        .accessibilityInputLabels(["More", "Report or block \(name)"])
     }
 }
 
@@ -231,6 +279,7 @@ struct SafetySheet: View {
         .presentationDetents([.medium, .large])
         .presentationBackground(Color.surface)
         .disabled(busy)
+        .onChange(of: reporting) { AccessibilityNotification.LayoutChanged().post() }
     }
 
     private func button(_ title: String, work: @escaping @MainActor () async throws -> Void) -> some View {

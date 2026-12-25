@@ -16,9 +16,12 @@ struct TodayScreen: View {
         let pinned = !textSize.isAccessibilitySize
         Page {
             header
+            // The short wait lets a closing cover get out of the way, so an undo is seen.
             count(today)
+                .motion(today.map(\.mark), .quick.delay(0.2))
             DayLine(marks: today.map(\.mark), axis: true)
                 .padding(.vertical, 8)
+                .motion(today.map(\.mark), .quick.delay(0.2))
             notices
             reactions(today)
             if today.isEmpty {
@@ -57,6 +60,7 @@ struct TodayScreen: View {
         return HStack(alignment: .lastTextBaseline, spacing: 16) {
             Text("\(entries.count)")
                 .figure(entries.isEmpty ? .heroQuiet : .hero)
+                .contentTransition(.numericText(value: Double(entries.count)))
                 .foregroundStyle(entries.isEmpty ? Color.muted : Color.ink)
                 .padding(.leading, -12)
             VStack(alignment: .leading) {
@@ -136,7 +140,10 @@ struct TodayScreen: View {
     private var logButton: some View {
         Button("Log an IOI") { open(.log(model.log())) }
             .buttonStyle(.app(.flare))
-            .sensoryFeedback(.impact(weight: .medium), trigger: model.entries.count)
+            // Undo and delete. Logging is felt where the mark lands.
+            .sensoryFeedback(trigger: model.entries.count) { old, new in
+                new < old ? .impact(weight: .light) : nil
+            }
     }
 
     @ViewBuilder private func playButton(_ today: [Entry]) -> some View {

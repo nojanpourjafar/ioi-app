@@ -1,3 +1,4 @@
+import Accessibility
 import IOICore
 import IOIWire
 import SwiftUI

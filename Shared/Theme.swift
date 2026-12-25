@@ -39,6 +39,28 @@ extension View {
     }
 }
 
+extension Animation {
+    /// The one speed for things that move on screen.
+    static let quick = Animation.snappy(duration: 0.3)
+}
+
+private struct Motion<Value: Equatable>: ViewModifier {
+    let value: Value
+    let animation: Animation
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+extension View {
+    /// Animates what changes with `value`; with Reduce Motion it just changes.
+    func motion(_ value: some Equatable, _ animation: Animation = .quick) -> some View {
+        modifier(Motion(value: value, animation: animation))
+    }
+}
+
 struct AppButton: ButtonStyle {
     enum Kind { case primary, flare, secondary, quiet, destructive }
     var kind: Kind = .primary
@@ -128,9 +150,14 @@ struct DayLine: View {
                 Rectangle().fill(Color.edge)
                     .frame(height: 2)
                     .position(x: geometry.size.width / 2, y: middle)
-                ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
+                // By time, so a mark that is added or removed is the only one that moves.
+                ForEach(marks, id: \.time) { mark in
+                    let x = 8 + mark.fraction * (geometry.size.width - 16)
                     DayMarkShape(approached: mark.approached, late: mark.late)
-                        .position(x: 8 + mark.fraction * (geometry.size.width - 16), y: middle)
+                        .position(x: x, y: middle)
+                        // Lands from larger, around its own spot. Only seen inside an animation.
+                        .transition(.scale(scale: 2.5, anchor: UnitPoint(x: x / max(geometry.size.width, 1), y: 0.5))
+                            .combined(with: .opacity))
                 }
             }
             .frame(height: 24)

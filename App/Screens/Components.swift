@@ -1,3 +1,4 @@
+import Accessibility
 import IOICore
 import IOIWire
 import SwiftUI
@@ -78,13 +79,16 @@ struct Notice: View {
     }
 }
 
-/// A list row with a hairline below it.
+/// A list row with a hairline below it. Its parts stack at accessibility text sizes.
 struct Line<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     @ViewBuilder let content: Content
 
     var body: some View {
+        let layout = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
         VStack(spacing: 0) {
-            HStack(spacing: 12) { content }
+            layout { content }
                 .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 .padding(.vertical, 4)
             Rectangle().fill(Color.divider).frame(height: 1)
@@ -104,6 +108,8 @@ struct TwoLines: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
+        // One swipe for the row, not one for each line.
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -130,6 +136,9 @@ struct ErrorText: View {
     var body: some View {
         if let text {
             Text(text).font(.footnote).foregroundStyle(Color.danger).accessibilityIdentifier("error")
+                // Spoken, or a button that failed seems to have done nothing.
+                .onAppear { AccessibilityNotification.Announcement(text).post() }
+                .onChange(of: text) { _, new in AccessibilityNotification.Announcement(new).post() }
         }
     }
 }

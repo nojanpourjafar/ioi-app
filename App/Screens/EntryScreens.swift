@@ -1,3 +1,4 @@
+import Accessibility
 import IOICore
 import IOIPrivate
 import IOIWire
@@ -26,8 +27,10 @@ enum Route: Identifiable {
 
 /// One cover that moves between screens without being dismissed and shown again.
 struct RouteScreen: View {
+    @Environment(AppModel.self) private var model
     let close: () -> Void
     @State var route: Route
+    @State private var backdated = 0
 
     init(route: Route, close: @escaping () -> Void) {
         self.close = close
@@ -35,6 +38,18 @@ struct RouteScreen: View {
     }
 
     var body: some View {
+        // Each next screen comes in from the right.
+        ZStack {
+            screen.transition(.push(from: .trailing))
+        }
+        .background(Color.base.ignoresSafeArea())
+        .motion(route.id)
+        .sensoryFeedback(.impact(weight: .medium), trigger: backdated)
+        // VoiceOver and Switch Control start again at the top of the new screen.
+        .onChange(of: route.id) { AccessibilityNotification.ScreenChanged().post() }
+    }
+
+    @ViewBuilder private var screen: some View {
         switch route {
         case .log(.logged(let entry), nil):
             LoggedScreen(id: entry.id, close: close) { route = .followUp(entry.id, $0) }
@@ -54,6 +69,7 @@ struct RouteScreen: View {
     private func show(_ result: LogResult, at: Int?) {
         // "Just now" and undo are only for a live log.
         if at != nil, case .logged(let entry) = result {
+            if !model.sync.saveFailed { backdated += 1 }
             route = .followUp(entry.id, .approached)
         } else {
             route = .log(result, at: at)
@@ -64,36 +80,51 @@ struct RouteScreen: View {
 private struct LoggedScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     let id: IOIID
     let close: () -> Void
     let follow: (Step) -> Void
     @State private var undoLeft = 10
+    /// The time settles and the new mark drops onto the line, with the haptic.
+    @State private var landed = false
 
     var body: some View {
         if let entry = model.entries.first(where: { $0.id == id }) {
+            // A failed save is shown as it is, with nothing to celebrate.
+            let still = reduceMotion || model.sync.saveFailed
+            // Ten seconds is too short for VoiceOver or Switch Control: Undo stays until the screen goes.
+            let timed = !voiceOver && !switchControl
             Page {
                 HStack {
                     Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
                     Spacer()
                     if undoLeft > 0 {
-                        Button("Undo · \(undoLeft) s") {
+                        Button(timed ? "Undo · \(undoLeft) s" : "Undo") {
                             model.delete(id)
                             close()
                         }
                         .buttonStyle(.app(.secondary, compact: true))
+                        .accessibilityLabel("Undo")
+                        .accessibilityValue(timed ? "\(undoLeft) seconds left" : "")
                     }
                 }
                 // Proportional digits: this time never changes, so nothing needs to line up.
                 Text(entry.mark.clock).font(.hero).lineLimit(1).minimumScaleFactor(0.5)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .scaleEffect(landed || still ? 1 : 1.12, anchor: .leading)
                     .padding(.leading, -4)
                     .padding(.top, textSize.isAccessibilitySize ? 0 : 32)
                     .padding(.bottom, -24)
                 Heading("IOI logged, just now", font: .title)
                 Muted("+1 point")
+                if model.sync.saveFailed {
+                    Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
+                }
                 // At accessibility sizes the line would push the answers off the screen.
                 if !textSize.isAccessibilitySize {
-                    DayLine(marks: model.todayEntries.map(\.mark), axis: true)
+                    DayLine(marks: model.todayEntries.filter { landed || still || $0.id != id }.map(\.mark), axis: true)
                         .padding(.vertical, 12)
                 }
                 Heading("Did you approach?").padding(.top, textSize.isAccessibilitySize ? 0 : 24)
@@ -110,12 +141,19 @@ private struct LoggedScreen: View {
                 .buttonStyle(.app(.secondary))
                 Button("Skip") { follow(.selfie) }.buttonStyle(.app(.secondary))
             }
-            .task {
-                while undoLeft > 0 {
+            .task(id: timed) {
+                while timed && undoLeft > 0 {
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }
                     undoLeft -= 1
                 }
             }
+            .task {
+                // Once the cover is up.
+                do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
+                guard !model.sync.saveFailed else { return }
+                withAnimation(reduceMotion ? nil : .quick) { landed = true }
+            }
+            .sensoryFeedback(.impact(weight: .medium), trigger: landed)
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }

@@ -41,15 +41,20 @@ private struct MainTabs: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                switch tab {
-                case .today: TodayScreen { route = $0 }
-                case .friends: FriendsScreen()
-                case .board: BoardScreen()
-                case .you: YouScreen { route = $0 }
+            // A ZStack, so the two screens of a cross-fade overlap instead of sharing the height.
+            ZStack {
+                Group {
+                    switch tab {
+                    case .today: TodayScreen { route = $0 }
+                    case .friends: FriendsScreen()
+                    case .board: BoardScreen()
+                    case .you: YouScreen { route = $0 }
+                    }
                 }
+                .transition(.opacity)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .motion(tab, .easeOut(duration: 0.15))
             bar
         }
         .background(Color.base.ignoresSafeArea())
