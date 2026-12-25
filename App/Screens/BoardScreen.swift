@@ -39,6 +39,8 @@ struct BoardScreen: View {
                   : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
                   font: alone ? .body : .footnote)
                 .padding(.top, alone ? 12 : 0)
+            // The 0 beside "You" needs the rule before there is anyone to compare with.
+            if alone { Muted("1 point per IOI, 3 more if you approached.", font: .footnote) }
         } footer: {
             if alone { Button("Invite a friend") { inviting = true }.buttonStyle(.app()) }
         }
