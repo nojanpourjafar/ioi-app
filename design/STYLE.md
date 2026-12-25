@@ -1,7 +1,7 @@
 # Eyes Met: look, flow and copy
 
 ## Summary
-- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring, one large orange dot (alternatives in `icon-options.html`).
+- Name **Eyes Met**. Icon `icon.svg`: the day line, one ring touching one orange dot of nearly the same size.
 - Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45.
 - Signature: the **day line** (04:00 to 04:00): ring = IOI, filled = approached, dotted = added late. Same mark on Today, recap, feed, watch, icon.
 - Type: Sofia Sans Extra Condensed 300/700 (bundled, OFL, `fonts/`) for figures and headings; SF for text. Sizes 13/17/28/44/96/160.

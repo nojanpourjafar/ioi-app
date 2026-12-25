@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><!-- the day line: one mark noticed, one acted on. iOS applies the corner mask -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><!-- the day line: a look noticed, meeting one acted on. iOS applies the corner mask -->
 <rect width="1024" height="1024" fill="#0D1012"/>
 <path d="M0 512H1024" stroke="#ECF1F0" stroke-width="48"/>
-<circle cx="288" cy="512" r="104" fill="#0D1012" stroke="#ECF1F0" stroke-width="48"/>
-<circle cx="696" cy="512" r="184" fill="#FF7A45"/>
+<circle cx="340" cy="512" r="160" fill="#0D1012" stroke="#ECF1F0" stroke-width="48"/>
+<circle cx="680" cy="512" r="180" fill="#FF7A45"/>
 </svg>
