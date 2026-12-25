@@ -1,0 +1,193 @@
+import Testing
+@testable import SpikeDetector
+
+/// Plays a synthetic trace into a detector, one reading every `step` seconds, and records when it prompted.
+private struct Trace {
+    var detector = SpikeDetector()
+    var time: Double = 0
+    var prompts: [Double] = []
+
+    mutating func send(_ bpm: Double, at time: Double, motion: MotionState = .stationary, active: Bool = false) {
+        let sample = HeartRateSample(timestamp: time, bpm: bpm, isActive: active)
+        if let prompt = detector.ingest(sample, motion: motion) {
+            prompts.append(prompt.timestamp)
+        }
+    }
+
+    mutating func run(_ seconds: Double, step: Double = 5, motion: MotionState = .stationary,
+                      active: Bool = false, bpm: (Double) -> Double) {
+        let start = time
+        while time < start + seconds {
+            send(bpm(time - start), at: time, motion: motion, active: active)
+            time += step
+        }
+    }
+
+    mutating func hold(_ bpm: Double, for seconds: Double, motion: MotionState = .stationary, active: Bool = false) {
+        run(seconds, motion: motion, active: active) { _ in bpm }
+    }
+}
+
+@Test func suddenRiseAtRestPromptsOnce() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(90, for: 300)
+    #expect(trace.prompts == [410])
+}
+
+@Test func riseSpreadOverHalfAMinutePrompts() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.run(30) { 66 + $0 }
+    trace.hold(95, for: 30)
+    #expect(trace.prompts.count == 1)
+}
+
+@Test func exerciseStaysQuiet() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(130, for: 600, motion: .moving, active: true)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func activeReadingsStayQuietEvenWhenStill() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(95, for: 60, active: true)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func unknownMotionNeverPrompts() {
+    var trace = Trace()
+    trace.hold(65, for: 400, motion: .unknown)
+    trace.hold(95, for: 120, motion: .unknown)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func stairsThenStandingStillStaysQuiet() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(115, for: 90, motion: .moving, active: true)
+    trace.run(600) { max(65, 115 - $0 / 8) } // slow recovery, still raised when the rest gate reopens
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test(arguments: [1.5, 5.0, 8.0])
+func driftStaysQuiet(bpmPerMinute: Double) {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.run(45 / bpmPerMinute * 60) { 65 + $0 * bpmPerMinute / 60 }
+    trace.hold(110, for: 300)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func noiseStaysQuiet() {
+    var trace = Trace()
+    let wobble: [Double] = [0, 6, -5, 3, -6, 7, -2, 5, -7, 1, 4]
+    var index = 0
+    trace.run(1800) { _ in
+        index += 1
+        return 68 + wobble[index % wobble.count]
+    }
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func oneSampleGlitchStaysQuiet() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(180, for: 5)
+    trace.hold(65, for: 100)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func riseAcrossASensorGapStaysQuiet() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.time += 120
+    trace.hold(95, for: 300)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func detectsAgainOnceWarmedUpAfterAGap() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.time += 120 // resumes at 520
+    trace.hold(65, for: 300)
+    trace.hold(90, for: 30)
+    #expect(trace.prompts == [830])
+}
+
+@Test func riseDuringWarmUpStaysQuiet() {
+    var trace = Trace()
+    trace.hold(65, for: 100)
+    trace.hold(95, for: 300)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func repeatsWithinCooldownStayQuietThenANewSpikePrompts() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(90, for: 30)  // prompts at 410
+    trace.hold(65, for: 300)
+    trace.hold(90, for: 30)  // 730, inside the 900 s cooldown
+    trace.hold(65, for: 600)
+    trace.hold(90, for: 30)  // 1360, cooldown over
+    #expect(trace.prompts == [410, 1370])
+}
+
+@Test func spikeStartedInCooldownDoesNotPromptWhenCooldownEnds() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.hold(90, for: 30)   // prompts at 410
+    trace.hold(65, for: 860)
+    trace.hold(90, for: 120)  // starts at 1290, cooldown ends at 1310
+    #expect(trace.prompts == [410])
+}
+
+@Test func badReadingsAreIgnored() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.send(90, at: 400)
+    for bpm in [Double.nan, .infinity, -.infinity, 0, -70, 900] { trace.send(bpm, at: 403) }
+    trace.send(65, at: .nan)
+    trace.send(65, at: .infinity)
+    trace.send(65, at: 200)   // out of order
+    trace.send(65, at: 400)   // duplicate
+    trace.send(65, at: 400.2) // too close
+    trace.send(90, at: 410)
+    #expect(trace.prompts == [410])
+}
+
+@Test func repeatedReadingCannotConfirmItself() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    for _ in 0..<20 { trace.send(95, at: 400) }
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func memoryStaysBounded() {
+    var trace = Trace()
+    trace.run(20_000, step: 0.25) { _ in 65 }
+    #expect(trace.detector.bufferedSampleCount <= 301)
+}
+
+@Test func resetStartsOver() {
+    var trace = Trace()
+    trace.hold(65, for: 400)
+    trace.detector.reset()
+    #expect(trace.detector.bufferedSampleCount == 0)
+    trace.hold(95, for: 100)
+    #expect(trace.prompts.isEmpty)
+}
+
+@Test func printingNeverShowsAReading() {
+    var trace = Trace()
+    trace.hold(137, for: 20)
+    let sample = HeartRateSample(timestamp: 0, bpm: 137, isActive: false)
+    for value in [sample as Any, [sample], Optional(sample) as Any, trace.detector] {
+        var dumped = ""
+        dump(value, to: &dumped)
+        #expect(!"\(value) \(String(reflecting: value)) \(dumped)".contains("137"))
+    }
+    #expect(!((sample as Any) is any Encodable))
+}
