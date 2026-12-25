@@ -72,7 +72,7 @@ struct Onboarding: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Muted("An IOI is a sign of interest, like a glance or a smile. Log one on your watch or iPhone, then replay your day tonight.")
+            Muted("An IOI is a look or a smile someone gives you. Log it on your iPhone or watch, then replay your day tonight.")
                 .padding(.vertical, 12)
             if model.pendingInvite != nil {
                 Muted("You opened an invite. Set up or sign in first, then choose whether to send it.")
