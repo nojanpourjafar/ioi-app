@@ -340,7 +340,7 @@ private struct DetailScreen: View {
                 // "Add" and "Change" end on the same edge.
                 Button(action: action) { Text(verb).frame(minWidth: 44, alignment: .trailing) }
                     .buttonStyle(.app(.quiet, compact: true))
-                    .accessibilityLabel(title == "Approached" ? "\(verb) approach answer" : "\(verb) \(title.lowercased())")
+                    .accessibilityLabel(title == "Approached" ? verb == "Answer" ? "Answer approach question" : "Change approach answer" : "\(verb) \(title.lowercased())")
             }
         }
     }
