@@ -84,8 +84,8 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Easing.** `out(p) = 1-(1-p)^3`; `io(p) = p<.5 ? 4p^3 : 1-(-2p+2)^3/2`; `pop(p) = p + .18 sin(pi p)`. All p clamped 0...1.
 
 **Time** (seconds). Entries sorted from 04:00; `u` = hours since 04:00.
-- Weight: IOI 1, approach 1.5. `unit = min(1.8, 8.4 / sum of weights)`; beat length `d = unit x weight`.
-- Intro 1.6, beats, pull-back 1.2, then hold `max(2.8, 8 - settled)`. Totals: 1 entry 8.0-8.3; 3 entries about 12-13; 10 entries 14.0.
+- Weight: IOI 1, approach 1.5. `unit = min(1.8, max(1, 8.4 / sum of weights))`; beat length `d = unit x weight`.
+- Intro 1.6, beats, pull-back 1.2, then hold `max(2.8, 8 - settled)`. Totals: 1 entry 8.0-8.3; 3 entries about 12-13; 10 entries 15.6-20.6.
 - In each beat: travel `min(.5, .35d)` (io), then the mark lands.
 
 **Camera.** Mark x = `196 + (u - centre) x pxPerHour`. Wide: centre 12, 14.4 px/h. Near: 120 px/h.
