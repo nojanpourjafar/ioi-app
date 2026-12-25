@@ -769,6 +769,17 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.card(with: sam)?.mine, true)
     }
 
+    func testAnInviteOpenedAsTheSessionExpiresIsStillOffered() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.user = nil
+        model.openInvite("ABCDEFGHJK")
+        await model.refresh()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertEqual(model.pendingInvite, "ABCDEFGHJK")
+    }
+
     func testDeletingTheAccountWipesAndDropsOlderWatchEntries() async throws {
         let phone = Phone()
         let model = await phone.launch()

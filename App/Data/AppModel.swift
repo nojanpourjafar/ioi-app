@@ -645,6 +645,9 @@ final class AppModel {
         await halt()
         defer { switching = false }
         try await backend.signOut()
+        // It was opened by this account, so the next one isn't offered it. A session that only
+        // expired keeps it: the link may be what launched the app.
+        index.invite = nil
         forgetSession()
     }
 
@@ -1038,8 +1041,6 @@ final class AppModel {
         // A prompt would now open nothing.
         device.removeAllNotifications()
         index.signedIn = false
-        // It was opened by this account, so the next one isn't offered it.
-        index.invite = nil
         saveIndex()
         forgetContacts()
         profileChecked = false
