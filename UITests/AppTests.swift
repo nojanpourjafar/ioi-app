@@ -82,6 +82,8 @@ final class AppTests: XCTestCase {
         tap("Skip")
         tap("Done")
         see(app.buttons["entry"].firstMatch)
+        let unfinished = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finish entry'"))
+        XCTAssertFalse(unfinished.firstMatch.exists, "a skipped selfie leaves nothing to finish")
     }
 
     private func saveContact(_ handle: String) {

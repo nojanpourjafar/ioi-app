@@ -358,7 +358,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.setContact(id, .instagram, "not ok!"), .invalid)
         XCTAssertEqual(model.setContact(id, .instagram, " @sam.r_1 "), .saved)
         XCTAssertEqual(model.contact(id)?.value, "sam.r_1")
-        XCTAssertEqual(model.step(model.entries[0]), .selfie)
+        XCTAssertNil(model.step(model.entries[0]))
         XCTAssertTrue(model.setSelfie(id, jpeg: [1]))
         XCTAssertNil(model.step(model.entries[0]))
         phone.device.time += 1

@@ -2,7 +2,8 @@ import IOIWire
 
 public enum Step: Sendable { case approached, gotContact, contact, selfie }
 
-/// The first unanswered follow-up step, or nil when there is none or the entry is locked.
+/// The first unanswered follow-up question, or nil when there is none or the entry is locked.
+/// The selfie is optional: skipping it leaves nothing to finish.
 public func nextStep(_ entry: Entry, hasContact: Bool, now: Int) -> Step? {
     if entry.deleted || now - entry.occurredAt > editWindow { return nil }
     if entry.approached == .unanswered { return .approached }
@@ -10,7 +11,7 @@ public func nextStep(_ entry: Entry, hasContact: Bool, now: Int) -> Step? {
         if entry.gotContact == .unanswered { return .gotContact }
         if entry.gotContact == .yes && !hasContact { return .contact }
     }
-    return entry.approached == .yes && entry.selfieFile == nil ? .selfie : nil
+    return nil
 }
 
 public enum LogCheck: Sendable { case ok, tooSoon, dayFull }

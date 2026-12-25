@@ -115,9 +115,9 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(step(.no), nil)            // the recap only shows one on an approach
         XCTAssertEqual(step(.no, selfie: "s"), nil)
         XCTAssertEqual(step(.yes), .gotContact)            // new, or skipped
-        XCTAssertEqual(step(.yes, .no), .selfie)
+        XCTAssertEqual(step(.yes, .no), nil)        // a skipped selfie leaves nothing to finish
         XCTAssertEqual(step(.yes, .yes), .contact)         // text skipped
-        XCTAssertEqual(step(.yes, .yes, contact: true), .selfie)
+        XCTAssertEqual(step(.yes, .yes, contact: true), nil)
         XCTAssertEqual(step(.yes, .yes, contact: true, selfie: "s"), nil)
     }
 
