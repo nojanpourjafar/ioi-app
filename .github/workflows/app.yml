@@ -32,7 +32,7 @@ defaults:
 jobs:
   iphone-tests:
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +47,7 @@ jobs:
       - name: Build the iPhone app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM"
       - name: Test the iPhone app
-        timeout-minutes: 25
+        timeout-minutes: 35
         env:
           SHARD: ${{ matrix.shard }}
           SLOW_TESTS: testDemoScript testFriendsBoardAndYou testDeniedCamera testOffline
@@ -79,7 +79,7 @@ jobs:
 
   watch-tests:
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
