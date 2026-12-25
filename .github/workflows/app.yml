@@ -20,7 +20,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
@@ -32,13 +32,13 @@ jobs:
           xcrun xcresulttool export attachments --path results/ios.xcresult --output-path screenshots
           python3 scripts/rename-screenshots.py screenshots
           ls screenshots/*.png
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: screenshots-ios
           path: screenshots
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: test-results-ios
@@ -49,7 +49,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
@@ -65,13 +65,13 @@ jobs:
           xcrun xcresulttool export attachments --path results/watch.xcresult --output-path screenshots
           python3 scripts/rename-screenshots.py screenshots
           ls screenshots/*.png
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: screenshots-watch
           path: screenshots
           if-no-files-found: error
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: test-results-watch
@@ -82,7 +82,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
@@ -93,9 +93,9 @@ jobs:
 
   heart-rate-build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/ci-setup.sh
@@ -103,3 +103,19 @@ jobs:
         run: |
           xcodebuild build -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "generic/platform=watchOS Simulator" -derivedDataPath build/development
           plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
+      - name: Test the heart-rate prompt
+        run: |
+          watch=$(xcrun simctl list devices available -j | jq -er '[.devices["com.apple.CoreSimulator.SimRuntime.watchOS-26-5"][] | select(.name == "Apple Watch Series 11 (46mm)")][0].udid')
+          xcodebuild test -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$watch" -only-testing:IOIWatchUITests/WatchTests/testHeartPromptYes -only-testing:IOIWatchUITests/WatchTests/testHeartPromptNo -retry-tests-on-failure -test-iterations 2 -resultBundlePath results/heart.xcresult
+      - name: Export screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path results/heart.xcresult --output-path screenshots
+          python3 scripts/rename-screenshots.py screenshots
+          ls screenshots/*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-heart
+          path: screenshots
+          if-no-files-found: error
