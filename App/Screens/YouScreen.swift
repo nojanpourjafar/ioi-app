@@ -85,8 +85,7 @@ struct YouScreen: View {
         let waiting = model.sync.waiting.count
         let kept = "Your entries stay on this iPhone. Sign in with the same email to see them again."
         return waiting == 0 ? kept
-            : "\(counted(waiting, "change")) not uploaded yet, so friends can't see \(waiting == 1 ? "it" : "them"). "
-                + "\(waiting == 1 ? "It uploads" : "They upload") when you sign in again. " + kept
+            : "\(counted(waiting, "change")) not uploaded yet. Sign in again to finish uploading. " + kept
     }
 
     private func tenths(_ value: Int) -> String { "\(value / 10).\(value % 10)" }
