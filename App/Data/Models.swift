@@ -1,0 +1,93 @@
+import IOIBackend
+import IOICore
+import IOIWire
+
+enum AccountStatus: Equatable {
+    case loading, signedOut, needsProfile
+    case ready(Profile)
+}
+
+enum AccountError: Error, Equatable { case underAge }
+
+enum LogResult: Equatable {
+    case logged(Entry)
+    /// Within 30 s of another entry.
+    case tooSoon
+    case dayFull
+    /// In the future, or more than 48 h back.
+    case outOfRange
+    /// Signed out, or storage can't be read right now.
+    case unavailable
+}
+
+enum ContactResult: Equatable { case saved, invalid, unavailable }
+
+struct SyncStatus: Equatable {
+    var pending: Int
+    /// Entries the server refused for good; they stay on this phone.
+    var refused: [IOIID]
+    var isSyncing, offline, saveFailed: Bool
+    var lastSynced: Int?
+}
+
+struct FriendRecap: Equatable {
+    let owner: Profile
+    let day: Int
+    let entries: [SharedIOI]
+    let reactions: [Reaction]
+    /// My own reaction to this recap.
+    let mine: Reaction?
+}
+
+struct ReceivedReaction: Equatable {
+    let from: Profile
+    let kind: Reaction
+}
+
+/// Kept in `index`, shared by all accounts on the phone.
+struct PhoneIndex: Codable {
+    var last: UserID?
+    var signedIn = false
+    var underAge = false
+    /// When an account was last deleted; older watch entries are dropped.
+    var wipedAt: Int?
+}
+
+/// One account's `state` file.
+struct AccountState: Codable {
+    struct Item: Codable {
+        let owner: UserID
+        let entry: SharedIOI
+    }
+    struct Reacted: Codable {
+        let owner: UserID
+        let day: Int
+        let from: UserID
+        let kind: Reaction
+    }
+    /// What was last fetched, for showing offline.
+    struct Social: Codable {
+        var friends: [Profile] = []
+        var week: [FriendStats] = []
+        var allTime: [FriendStats] = []
+        var feed: [Item] = []
+        var reactions: [Reacted] = []
+        var weekStart = 0
+        var updatedAt: Int?
+
+        mutating func hide(_ user: UserID) {
+            week.removeAll { $0.user.id == user }
+            allTime.removeAll { $0.user.id == user }
+            feed.removeAll { $0.owner == user }
+            reactions.removeAll { $0.from == user || $0.owner == user }
+        }
+    }
+
+    var entries: [Entry] = []
+    /// Ids whose current version the server doesn't have yet.
+    var dirty: Set<IOIID> = []
+    var refused: Set<IOIID> = []
+    var needsRestore = false
+    var profile: Profile?
+    var social = Social()
+}

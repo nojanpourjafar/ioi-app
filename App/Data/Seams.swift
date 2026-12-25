@@ -1,0 +1,39 @@
+import IOICore
+import IOIWire
+
+/// How a file must be protected.
+enum FileKind {
+    /// Written while the phone may be locked (entries can arrive from the watch).
+    case state
+    /// Readable only while the phone is unlocked.
+    case sealed
+    /// Sealed, and kept out of backups.
+    case contacts
+}
+
+/// Paths are relative to the app's data folder.
+protocol Disk {
+    /// nil when there is no such file; throws when it exists but cannot be read now.
+    func read(_ path: String) throws -> [UInt8]?
+    /// Atomic: the old file survives a failed write.
+    func write(_ path: String, _ bytes: [UInt8], _ kind: FileKind) throws
+    /// Removes a file or a folder.
+    func remove(_ path: String)
+    func move(_ from: String, to: String) throws
+    func list(_ folder: String) -> [String]
+}
+
+protocol Coder {
+    func encode<T: Encodable>(_ value: T) throws -> [UInt8]
+    func decode<T: Decodable>(_ type: T.Type, from bytes: [UInt8]) -> T?
+}
+
+/// The clock and the things that leave the app without going to the server.
+protocol Device: Sendable {
+    func now() -> Int
+    func utcOffset(at: Int) -> Int
+    func makeID() -> String
+    func sendToWatch(count: Int, lastLoggedAt: Int, day: Int)
+    func notifyNewEntry(_ id: IOIID)
+    func requestNotifications() async -> Bool
+}
