@@ -43,7 +43,8 @@ public actor FakeBackend: Backend {
 
     public func currentUser() -> UserID? { user }
 
-    public func sendCode(email: String) async throws {
+    /// `creating` is ignored: the demo forgets its accounts on restart, so every email may sign in.
+    public func sendCode(email: String, creating: Bool) async throws {
         try reach()
         try await server.sendCode(email)
     }

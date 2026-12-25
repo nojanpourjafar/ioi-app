@@ -27,15 +27,21 @@ async function call(path, { token = ANON_KEY, key = ANON_KEY, method = "POST", b
   return { status: res.status, data: text ? JSON.parse(text) : null };
 }
 
+const admin = (path, body) => call(`/auth/v1/admin/${path}`, { token: SERVICE_ROLE_KEY, key: SERVICE_ROLE_KEY, body });
+
+// What reading the emailed code does, without the email.
+async function emailSignIn(email) {
+  const link = await admin("generate_link", { type: "magiclink", email });
+  assert.equal(link.status, 200);
+  const session = await call("/auth/v1/verify", { body: { type: "magiclink", token_hash: link.data.hashed_token } });
+  assert.equal(session.status, 200);
+  return { id: session.data.user.id, token: session.data.access_token };
+}
+
 async function newUser(name) {
   const email = `${randomUUID()}@example.test`;
-  const password = randomUUID();
-  const made = await call("/auth/v1/admin/users", {
-    token: SERVICE_ROLE_KEY, key: SERVICE_ROLE_KEY, body: { email, password, email_confirm: true },
-  });
-  assert.equal(made.status, 200);
-  const session = await call("/auth/v1/token?grant_type=password", { body: { email, password } });
-  const user = { id: made.data.id, token: session.data.access_token };
+  assert.equal((await admin("users", { email, email_confirm: true })).status, 200);
+  const user = await emailSignIn(email);
   const born = `${new Date().getUTCFullYear() - 16}-01-01`;
   const profile = await rpc(user, "create_profile", { p_name: name, p_birth_date: born });
   assert.equal(profile.status, 204);
@@ -58,6 +64,44 @@ const unblock = (user, other) =>
   call(`/rest/v1/blocks?blocked=eq.${other.id}`, { token: user.token, method: "DELETE" });
 const friendships = (a, b) =>
   sql(`select count(*) from friendships where user_low in ('${a.id}','${b.id}') and user_high in ('${a.id}','${b.id}')`);
+
+test("a password never signs anyone in", async () => {
+  const email = `${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const signUp = await call("/auth/v1/signup", { body: { email, password } });
+  assert.equal(signUp.status, 200);
+  assert.equal(signUp.data.access_token, undefined, "sign-up gives no session");
+  const signIn = () => call("/auth/v1/token?grant_type=password", { body: { email, password } });
+  assert.equal((await signIn()).status, 400);
+
+  // the address's real owner signs in by code: the squatter's password must not work now
+  const owner = await emailSignIn(email);
+  const after = await signIn();
+  assert.equal(after.status, 400);
+  assert.equal(after.data.access_token, undefined);
+  // nor can a signed-in user add one
+  const put = await call("/auth/v1/user", { token: owner.token, method: "PUT", body: { password } });
+  assert.equal(put.status, 200);
+  assert.equal((await signIn()).status, 400);
+  assert.equal(sql(`select encrypted_password from auth.users where id = '${owner.id}'`), "");
+});
+
+test("asking for a code without creating makes no account", async () => {
+  const email = `${randomUUID()}@example.test`;
+  const res = await call("/auth/v1/otp", { body: { email, create_user: false } });
+  assert.equal(res.status, 422);
+  assert.equal(res.data.error_code ?? res.data.code, "otp_disabled");
+  assert.equal(sql(`select count(*) from auth.users where email = '${email}'`), "0");
+});
+
+test("a report keeps the name, and a day's reports are limited even in parallel", async () => {
+  const [a, b] = [await newUser("Nia"), await newUser("Oz")];
+  const report = () => call("/rest/v1/reports", { token: a.token, body: { target: b.id, reason: "spam" } });
+  const results = await Promise.all(Array.from({ length: 60 }, report));
+  assert.equal(results.filter((r) => r.status === 201).length, 50);
+  assert(results.filter((r) => r.status !== 201).every((r) => r.data.message === "too_many_reports"));
+  assert.equal(sql(`select count(*) from reports where target = '${b.id}' and target_name = 'Oz'`), "50");
+});
 
 test("upsert resends are safe and cannot take another user's row", async () => {
   const [a, b] = [await newUser("Ana"), await newUser("Ben")];

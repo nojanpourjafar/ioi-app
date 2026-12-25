@@ -30,7 +30,7 @@ enable_anonymous_sign_ins = false
 [auth.rate_limit]
 email_sent = 30
 sign_in_sign_ups = 30
-token_verifications = 30
+token_verifications = 150
 
 [auth.email]
 # On, so nobody gets a session without reading their email (password sign-up included).

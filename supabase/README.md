@@ -27,6 +27,7 @@ Run the commands from the repository root, with the [Supabase CLI](https://supab
    `{{ .Token }}`: the app asks for that code and has no link to follow.
 5. Under Authentication, in the email provider and sign-in settings, match `config.toml`:
    "Confirm email" on, code length 6, code expiry 600 seconds, anonymous sign-ins off.
+   Sign-in is by emailed code only: a migration blanks any password, so none ever works.
 6. Under Authentication > Rate Limits, raise the emails per hour (30 with custom SMTP) to
    what you expect at launch.
 
@@ -47,6 +48,18 @@ repository: it bypasses every access rule.
 
 Then check sign-up, sign-in and account deletion once with a real email address. CI tests them
 against the local stack only, not against your project or your SMTP sender.
+
+## Safety reports
+
+**Before release, set up an alert: nothing tells you about a new report yet.** The terms
+promise a review within 24 hours. Once you have an email service, add a Database Webhook
+(dashboard, under Database) on inserts into `public.reports` that reaches it. Most email
+services need a small Edge Function in between to build the message; it is not written yet.
+Until then, read the `reports` table every day.
+
+Each report has `target` (the account), `target_name` (its name when reported), `ioi_id` and
+`reason`. To remove an account, delete its user under Authentication > Users; their profile,
+entries, friendships and reactions go with it, and the report stays. They can sign up again.
 
 ## Tests
 

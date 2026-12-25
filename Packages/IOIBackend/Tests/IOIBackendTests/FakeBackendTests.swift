@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 import IOIBackend
 import IOIWire
@@ -23,7 +24,7 @@ private struct World {
 
     func signIn(_ email: String) async throws -> (FakeBackend, UserID) {
         let backend = FakeBackend(server: server)
-        try await backend.sendCode(email: email)
+        try await backend.sendCode(email: email, creating: true)
         let id = try await backend.verify(email: email, code: FakeServer.code)
         return (backend, id)
     }
@@ -61,7 +62,7 @@ final class FakeBackendTests: XCTestCase {
         let backend = FakeBackend(server: world.server)
         let early = await failure { _ = try await backend.verify(email: "a@example.com", code: FakeServer.code) }
         XCTAssertEqual(early, .rejected)
-        try await backend.sendCode(email: "a@example.com")
+        try await backend.sendCode(email: "a@example.com", creating: false)
         let wrong = await failure { _ = try await backend.verify(email: "a@example.com", code: "000000") }
         XCTAssertEqual(wrong, .rejected)
         let signedOut = await failure { _ = try await backend.friends() }
@@ -433,6 +434,47 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(nothing, [])
         await a.setMode(.offline)
         await a.signOut()
+    }
+
+    func testInvisibleNamesAreRefusedAndOrdinaryOnesKept() async throws {
+        let world = World()
+        let (backend, _) = try await world.signIn("new@example.com")
+        for name in ["\u{200B}", "a\u{200B}b", "\u{202E}anA", "\u{2066}Ana", "\u{FEFF}Ana", "\u{200D}\u{200D}", "\u{3164}"] {
+            let error = await failure {
+                _ = try await backend.createProfile(name: name, birthDate: "2000-01-01", systemBand: nil)
+            }
+            XCTAssertEqual(error, .rejected, name.debugDescription)
+        }
+        // A family joined with U+200D, a Persian name with U+200C, and a heart with a variation selector.
+        for name in ["\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}", "\u{645}\u{6CC}\u{200C}\u{646}", "\u{2764}\u{FE0F}", "José 李"] {
+            let (other, _) = try await world.signIn("\(UUID().uuidString)@example.com")
+            let made = try await other.createProfile(name: name, birthDate: "2000-01-01", systemBand: nil)
+            XCTAssertEqual(made.name, name)
+        }
+    }
+
+    func testReportsKeepTheNameAndAreLimited() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (_, bID) = try await world.user("Ben")
+        for _ in 0..<50 {
+            try await a.report(bID, entry: nil, reason: .spam)
+        }
+        let flood = await failure { try await a.report(bID, entry: nil, reason: .spam) }
+        XCTAssertEqual(flood, .rejected)
+        let names = await world.server.reports.map(\.targetName)
+        XCTAssertEqual(names, Array(repeating: "Ben", count: 50))
+        world.clock.now = noon + 86400
+        try await a.report(bID, entry: nil, reason: .spam)
+    }
+
+    func testBlockingKeepsOnlyANameAlreadyKnown() async throws {
+        let world = World()
+        let (a, _) = try await world.user("Ana")
+        let (_, bID) = try await world.user("Ben")
+        try await a.block(bID)  // never linked
+        let blocked = try await a.blocked()
+        XCTAssertEqual(blocked, [Profile(id: bID, name: "Someone")])
     }
 
     func testDemoWorldIsBelievableAndDeterministic() async throws {

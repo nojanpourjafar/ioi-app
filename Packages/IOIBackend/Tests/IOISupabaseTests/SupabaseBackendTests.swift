@@ -71,7 +71,7 @@ final class SupabaseBackendTests: XCTestCase {
         let local = Entry(id: entryID, occurredAt: 1_798_113_600, loggedAt: 1_798_113_604, utcOffset: 0,
                           source: .heartRate, approached: .yes, gotContact: .yes, selfieFile: canary, posted: true)
 
-        try await backend.sendCode(email: "ana@example.com")
+        try await backend.sendCode(email: "ana@example.com", creating: true)
         _ = try await backend.verify(email: "ana@example.com", code: "123456")
         _ = try await backend.createProfile(name: "Ana", birthDate: "2000-01-01", systemBand: .adult)
         _ = try await backend.myProfile()
@@ -135,6 +135,61 @@ final class SupabaseBackendTests: XCTestCase {
             return object.reduce(into: []) { $0.formUnion(keys($1.value)); $0.insert($1.key) }
         }
         return (value as? [Any])?.reduce(into: []) { $0.formUnion(keys($1)) } ?? []
+    }
+
+    func testAnUnknownEmailWithoutCreatingIsNotAnError() async throws {
+        let recorder = Recorder()
+        let backend = backend(recorder)
+        recorder.answer(status: 422, body: #"{"error_code":"otp_disabled","msg":"Signups not allowed for otp"}"#)
+        try await backend.sendCode(email: "new@example.com", creating: false)
+        let sent = String(decoding: recorder.requests.last?.httpBody ?? Data(), as: UTF8.self)
+        XCTAssertTrue(sent.contains(#""create_user":false"#), sent)
+        do {
+            try await backend.sendCode(email: "new@example.com", creating: true)
+            XCTFail("sign-ups off must not look like success")
+        } catch {
+            XCTAssertEqual(error as? BackendError, .rejected)
+        }
+        recorder.answer(status: 500, body: "{}")
+        do {
+            try await backend.sendCode(email: "new@example.com", creating: false)
+            XCTFail("a server error was swallowed")
+        } catch {
+            XCTAssertNil(error as? BackendError)
+        }
+    }
+
+    /// The server caps a response at 1000 rows.
+    func testFeedAndReactionsReadEveryPage() async throws {
+        let id = "22222222-2222-4222-8222-222222222222"
+        let fetch: SupabaseBackend.Fetch = { request in
+            let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)!.queryItems ?? []
+            let offset = query.first { $0.name == "offset" }?.value.flatMap(Int.init) ?? 0
+            let numbers = offset == 0 ? 0..<1000 : 1000..<1001
+            let body: String
+            switch request.url!.path {
+            case "/rest/v1/iois":
+                body = numbers.map {
+                    #"{"id":"e\#($0)","owner":"\#(id)","occurred_at":\#($0 + 1),"logged_at":1,"utc_offset":0,"approached":false,"posted":true}"#
+                }.joined(separator: ",")
+            case "/rest/v1/reactions":
+                body = numbers.map { #"{"owner":"\#(id)","day":\#($0),"from_user":"\#(id)","kind":"fire"}"# }
+                    .joined(separator: ",")
+            default:
+                return Recorder().fetch(request)
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                           headerFields: ["Content-Type": "application/json"])!
+            return (Data("[\(body)]".utf8), response)
+        }
+        let backend = SupabaseBackend(url: URL(string: "https://project.example.com")!,
+                                      publishableKey: "sb_publishable_test", storage: MemoryStorage(), fetch: fetch)
+        _ = try await backend.verify(email: "ana@example.com", code: "123456")
+        let feed = try await backend.feed(fromDay: 0)
+        XCTAssertEqual(feed.count, 1001)
+        XCTAssertEqual(feed.first?.entry.id.raw, "e1000", "newest first")
+        let reactions = try await backend.reactions(fromDay: 0)
+        XCTAssertEqual(reactions.count, 1001)
     }
 
     func testServerErrorsMapToBackendError() async throws {

@@ -35,7 +35,9 @@ public enum BackendError: Error, Equatable, Sendable {
 /// Everything the app can ask of the server. Days are `dayNumber` values.
 public protocol Backend: Sendable {
     func currentUser() async -> UserID?
-    func sendCode(email: String) async throws
+    /// `creating: false` signs in an existing account only. An unknown email is not an error,
+    /// so the answer does not reveal who has an account.
+    func sendCode(email: String, creating: Bool) async throws
     func verify(email: String, code: String) async throws -> UserID
     func signOut() async throws
     func deleteAccount() async throws

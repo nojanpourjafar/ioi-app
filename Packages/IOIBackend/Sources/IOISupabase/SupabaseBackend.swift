@@ -15,6 +15,15 @@ public struct SupabaseBackend: Backend {
     /// Every request goes through this one function.
     public typealias Fetch = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
+    /// Ephemeral, so no answer or token is ever cached on disk.
+    private static let session = URLSession(configuration: .ephemeral)
+
+    private static let live: Fetch = { request in
+        var request = request
+        request.timeoutInterval = 15 // the default 60 s stalls the upload queue on dead Wi-Fi
+        return try await session.data(for: request)
+    }
+
     private let auth: AuthClient
     private let db: PostgrestClient
     private let functions: FunctionsClient
@@ -28,7 +37,8 @@ public struct SupabaseBackend: Backend {
     #endif
 
     public init(url: URL, publishableKey: String, storage: any AuthLocalStorage,
-                fetch: @escaping Fetch = { try await URLSession.shared.data(for: $0) }) {
+                fetch: Fetch? = nil) {
+        let fetch = fetch ?? Self.live
         let headers = ["apikey": publishableKey]
         let auth = AuthClient(url: url.appendingPathComponent("auth/v1"), headers: headers,
                               flowType: .implicit, localStorage: storage, logger: nil, fetch: fetch)
@@ -110,8 +120,14 @@ public struct SupabaseBackend: Backend {
         (try? me()).map { UserID(raw: $0) }
     }
 
-    public func sendCode(email: String) async throws {
-        try await signingIn { try await auth.signInWithOTP(email: email) }
+    public func sendCode(email: String, creating: Bool) async throws {
+        try await signingIn {
+            do {
+                try await auth.signInWithOTP(email: email, shouldCreateUser: creating)
+            } catch let AuthError.api(_, code, _, _) where code == .otpDisabled && !creating {
+                // No such account: answer as if the code had been sent.
+            }
+        }
     }
 
     public func verify(email: String, code: String) async throws -> UserID {
@@ -192,21 +208,26 @@ public struct SupabaseBackend: Backend {
         try await write { db.from("iois").delete(returning: .minimal).eq("id", value: id.raw) }
     }
 
-    public func myEntries(fromDay: Int) async throws -> [SharedIOI] {
-        let id = try me()
-        // The server returns at most 1000 rows at a time.
+    /// The server returns at most 1000 rows at a time, so read until a short page.
+    /// The query must have a total order.
+    private func pages<T: Decodable & Sendable>(_ query: () -> PostgrestTransformBuilder) async throws -> [T] {
         let size = 1000
-        var all: [SharedIOI] = []
+        var all: [T] = []
         while true {
             let start = all.count
-            let found: [Row] = try await value {
-                db.from("iois").select(Self.columns).eq("owner", value: id).gte("day", value: fromDay)
-                    .order("occurred_at", ascending: true).order("id", ascending: true)
-                    .range(from: start, to: start + size - 1)
-            }
-            all += found.map(\.entry)
+            let found: [T] = try await value { query().range(from: start, to: start + size - 1) }
+            all += found
             if found.count < size { return all }
         }
+    }
+
+    public func myEntries(fromDay: Int) async throws -> [SharedIOI] {
+        let id = try me()
+        let found: [Row] = try await pages {
+            db.from("iois").select(Self.columns).eq("owner", value: id).gte("day", value: fromDay)
+                .order("occurred_at", ascending: true).order("id", ascending: true)
+        }
+        return found.map(\.entry)
     }
 
     // MARK: Friends
@@ -255,11 +276,13 @@ public struct SupabaseBackend: Backend {
 
     public func feed(fromDay: Int) async throws -> [FeedItem] {
         let id = try me()
-        let found: [Row] = try await value {
+        // Read oldest first, so an entry posted between two pages cannot shift a row onto both.
+        let found: [Row] = try await pages {
             db.from("iois").select(Self.columns).neq("owner", value: id).eq("posted", value: true)
-                .gte("day", value: fromDay).order("occurred_at", ascending: false)
+                .gte("day", value: fromDay)
+                .order("occurred_at", ascending: true).order("id", ascending: true)
         }
-        return found.map { FeedItem(owner: $0.owner, entry: $0.entry) }
+        return found.reversed().map { FeedItem(owner: $0.owner, entry: $0.entry) }
     }
 
     private struct StatsRow: Decodable {
@@ -302,9 +325,10 @@ public struct SupabaseBackend: Backend {
 
     public func reactions(fromDay: Int) async throws -> [RecapReaction] {
         _ = try me()
-        let found: [ReactionRow] = try await value {
+        let found: [ReactionRow] = try await pages {
             db.from("reactions").select("owner,day,from_user,kind").gte("day", value: fromDay)
-                .order("day", ascending: true)
+                .order("day", ascending: true).order("owner", ascending: true)
+                .order("from_user", ascending: true)
         }
         return found.map { RecapReaction(owner: $0.owner, day: $0.day, from: $0.from_user, kind: $0.kind) }
     }

@@ -13,6 +13,8 @@ public actor FakeServer {
         public let reporter, target: UserID
         public let entry: IOIID?
         public let reason: ReportReason
+        /// The name at the time of the report, so a later rename does not hide it.
+        public let targetName: String
     }
 
     private struct Person {
@@ -41,7 +43,8 @@ public actor FakeServer {
     private var rows: [IOIID: (owner: UserID, entry: SharedIOI)] = [:]
     private var friendships: [Set<UserID>: AgeBand] = [:]
     private var pending: Set<Link> = []
-    private var blocks: Set<Link> = []  // blocker -> blocked
+    private var blocks: [Link: String] = [:]  // blocker -> blocked, and the name the blocker knew
+    private var reportTimes: [UserID: [Int]] = [:]
     private var invites: [String: Invite] = [:]  // a used invite is removed
     private var failedRedeems: [UserID: [Int]] = [:]
     private var reactionRows: [ReactionKey: Reaction] = [:]
@@ -80,7 +83,7 @@ public actor FakeServer {
         rows = rows.filter { $0.value.owner != me }
         friendships = friendships.filter { !$0.key.contains(me) }
         pending = pending.filter { $0.from != me && $0.to != me }
-        blocks = blocks.filter { $0.from != me && $0.to != me }
+        blocks = blocks.filter { $0.key.from != me && $0.key.to != me }
         invites = invites.filter { $0.value.owner != me }
         failedRedeems[me] = nil
         reactionRows = reactionRows.filter { $0.key.owner != me && $0.key.from != me }
@@ -163,6 +166,7 @@ public actor FakeServer {
         guard people[me] == nil,
               (1...24).contains(trimmed.unicodeScalars.count),
               trimmed.unicodeScalars.allSatisfy({ $0.properties.generalCategory != .control }),
+              Self.isVisibleName(trimmed),
               let birth = Self.parseDate(birthDate), birth >= 19_000_101,
               let band = band(bornOn: birth), systemBand == nil || systemBand == band
         else { throw BackendError.rejected }
@@ -170,10 +174,27 @@ public actor FakeServer {
         return Profile(id: me, name: trimmed)
     }
 
+    /// Mirrors the `profiles_name_visible` constraint. Joiners (U+200C, U+200D) stay
+    /// allowed: emoji and several scripts need them.
+    private static func isVisibleName(_ name: String) -> Bool {
+        let banned: [ClosedRange<UInt32>] = [0x200B...0x200B, 0x202A...0x202E, 0x2060...0x2069, 0xFEFF...0xFEFF]
+        let blank: [ClosedRange<UInt32>] = [
+            0x09...0x0D, 0x20...0x20, 0x85...0x85, 0xA0...0xA0, 0xAD...0xAD, 0x34F...0x34F, 0x61C...0x61C,
+            0x115F...0x1160, 0x1680...0x1680, 0x17B4...0x17B5, 0x180E...0x180E, 0x2000...0x200F,
+            0x2028...0x2029, 0x202F...0x202F, 0x205F...0x206F, 0x2800...0x2800, 0x3000...0x3000,
+            0x3164...0x3164, 0xFE00...0xFE0F, 0xFFA0...0xFFA0,
+        ]
+        func within(_ ranges: [ClosedRange<UInt32>], _ scalar: Unicode.Scalar) -> Bool {
+            ranges.contains { $0.contains(scalar.value) }
+        }
+        return !name.unicodeScalars.contains { within(banned, $0) }
+            && name.unicodeScalars.contains { !within(blank, $0) }
+    }
+
     // MARK: Access
 
     private func isBlocked(_ a: UserID, _ b: UserID) -> Bool {
-        blocks.contains(Link(from: a, to: b)) || blocks.contains(Link(from: b, to: a))
+        blocks[Link(from: a, to: b)] != nil || blocks[Link(from: b, to: a)] != nil
     }
 
     private func canRead(_ me: UserID, _ owner: UserID) -> Bool {
@@ -356,8 +377,12 @@ public actor FakeServer {
 
     func block(_ me: UserID, _ user: UserID) throws {
         try requireProfile(me)
-        guard user != me, people[user] != nil else { throw BackendError.rejected }
-        blocks.insert(Link(from: me, to: user))
+        guard user != me, let person = people[user] else { throw BackendError.rejected }
+        // Only a name the blocker could already see is kept, as it is now.
+        let asked = pending.contains(Link(from: user, to: me)) && band(user) == band(me)
+        if blocks[Link(from: me, to: user)] == nil {
+            blocks[Link(from: me, to: user)] = canRead(me, user) || asked ? person.name : "Someone"
+        }
         friendships[[me, user]] = nil
         pending.remove(Link(from: me, to: user))
         pending.remove(Link(from: user, to: me))
@@ -365,18 +390,24 @@ public actor FakeServer {
 
     func unblock(_ me: UserID, _ user: UserID) throws {
         try check(me)
-        blocks.remove(Link(from: me, to: user))
+        blocks[Link(from: me, to: user)] = nil
     }
 
     func blocked(_ me: UserID) throws -> [Profile] {
         try check(me)
-        return profiles(blocks.filter { $0.from == me }.map(\.to))
+        return blocks.filter { $0.key.from == me }
+            .map { Profile(id: $0.key.to, name: $0.value) }
+            .sorted { ($0.name, $0.id.raw) < ($1.name, $1.id.raw) }
     }
 
     func report(_ me: UserID, _ user: UserID, entry: IOIID?, reason: ReportReason) throws {
         try requireProfile(me)
         // Like the database, this does not check that the entry belongs to the person.
-        guard user != me, people[user] != nil else { throw BackendError.rejected }
-        reports.append(Report(reporter: me, target: user, entry: entry, reason: reason))
+        guard user != me, let person = people[user] else { throw BackendError.rejected }
+        let time = now()
+        let recent = (reportTimes[me] ?? []).filter { $0 > time - 86400 }
+        guard recent.count < 50 else { throw BackendError.rejected }
+        reportTimes[me] = recent + [time]
+        reports.append(Report(reporter: me, target: user, entry: entry, reason: reason, targetName: person.name))
     }
 }

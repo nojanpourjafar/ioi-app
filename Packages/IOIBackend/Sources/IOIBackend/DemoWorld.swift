@@ -33,7 +33,7 @@ public struct DemoWorld: Sendable {
         for (index, person) in weeks.enumerated() {
             let backend = FakeBackend(server: server)
             let email = person.name.lowercased() + "@example.com"
-            try await backend.sendCode(email: email)
+            try await backend.sendCode(email: email, creating: true)
             ids.append(try await backend.verify(email: email, code: FakeServer.code))
             _ = try await backend.createProfile(name: person.name, birthDate: "2000-03-05", systemBand: nil)
             for (ago, (count, approached)) in zip((0...6).reversed(), person.days) {
@@ -64,7 +64,7 @@ public struct DemoWorld: Sendable {
         }
 
         let casey = FakeBackend(server: server)
-        try await casey.sendCode(email: "casey@example.com")
+        try await casey.sendCode(email: "casey@example.com", creating: true)
         _ = try await casey.verify(email: "casey@example.com", code: FakeServer.code)
         _ = try await casey.createProfile(name: "Casey", birthDate: "2000-03-05", systemBand: nil)
         try await casey.redeemInvite(code: me.createInvite())

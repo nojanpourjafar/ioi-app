@@ -61,8 +61,14 @@ private struct Stack {
         return try XCTUnwrap(nil as String?, "no email arrived for \(email)")
     }
 
+    func mailCount(to email: String) async throws -> Int {
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        let found: Found = try await get("api/v1/search", query: [URLQueryItem(name: "query", value: "to:\"\(email)\"")])
+        return found.messages.count
+    }
+
     func signIn(_ backend: SupabaseBackend, _ email: String) async throws -> UserID {
-        try await backend.sendCode(email: email)
+        try await backend.sendCode(email: email, creating: true)
         let code = try await code(for: email)
         let wrong = code == "000000" ? "111111" : "000000"
         await assertRejected("a wrong code") { _ = try await backend.verify(email: email, code: wrong) }
@@ -100,6 +106,12 @@ final class LocalStackTests: XCTestCase {
     func testAWholeAccountLifeOnARealServer() async throws {
         let stack = try Stack()
         let a = stack.backend(), b = stack.backend(), teen = stack.backend(), child = stack.backend()
+
+        // Signing in to an account that does not exist sends nothing and says nothing.
+        let stranger = address()
+        try await a.sendCode(email: stranger, creating: false)
+        let sent = try await stack.mailCount(to: stranger)
+        XCTAssertEqual(sent, 0)
 
         // Sign up.
         let emailA = address()
@@ -178,6 +190,12 @@ final class LocalStackTests: XCTestCase {
         try await a.removeFriend(ben.id)
         let removed = try await b.friends()
         XCTAssertEqual(removed, [])
+
+        // Blocking someone never linked reveals no name.
+        try await b.block(idA)
+        let unknown = try await b.blocked()
+        XCTAssertEqual(unknown, [Profile(id: idA, name: "Someone")])
+        try await b.unblock(idA)
 
         // Under 14 is refused.
         _ = try await stack.signIn(child, address())
