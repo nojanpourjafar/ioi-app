@@ -164,11 +164,14 @@ private struct HomeView: View {
             .accessibilityIdentifier("log")
     }
 
-    private var countText: some View {
-        Text("\(model.count) today")
-            .privacySensitive()
-            .accessibilityLabel("\(model.count) \(model.count == 1 ? "IOI" : "IOIs") today")
-            .accessibilityIdentifier("count")
+    /// Not said before the phone has been heard from: "0 today" would call the day empty.
+    @ViewBuilder private var countText: some View {
+        if !model.awaitingPhone {
+            Text("\(model.count) today")
+                .privacySensitive()
+                .accessibilityLabel("\(model.count) \(model.count == 1 ? "IOI" : "IOIs") today")
+                .accessibilityIdentifier("count")
+        }
     }
 
     @ViewBuilder private var syncText: some View {

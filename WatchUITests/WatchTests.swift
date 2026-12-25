@@ -41,6 +41,7 @@ final class WatchTests: XCTestCase {
     func testFirstLaunch() {
         launch("-firstLaunch")
         XCTAssertTrue(app.staticTexts["Open the iPhone app once to sync."].exists)
+        XCTAssertFalse(app.staticTexts["count"].exists)
         screenshot("watch-first-launch")
         log.tap()
         expect("confirmation", "Logged")
