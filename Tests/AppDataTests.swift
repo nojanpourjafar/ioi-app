@@ -967,4 +967,134 @@ final class AppDataTests: XCTestCase {
         let again = await phone.launch()
         XCTAssertFalse(again.checkBirthDate("2000-01-01"))
     }
+
+    func testASessionTheServerEndedShowsSignedOutAndKeepsEntries() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.networkDown = true
+        let id = logged(model.log())
+        phone.backend.networkDown = false
+        phone.backend.revoked = true
+        await model.refresh()
+        XCTAssertEqual(model.account, .signedOut)
+        XCTAssertFalse(model.offline)
+        phone.backend.revoked = false
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.map(\.id), [id])
+    }
+
+    // MARK: - Years of data
+
+    /// `days` days of ten entries, the last one ending an hour before now, as another phone left them.
+    private func history(_ phone: Phone, days: Int) -> [IOIID: SharedIOI] {
+        var all: [IOIID: SharedIOI] = [:]
+        for day in 0..<days {
+            for n in 0..<10 {
+                let at = phone.device.time - 3600 - day * 86400 - n * 60
+                let id = IOIID(raw: "h\(day)-\(n)")
+                all[id] = SharedIOI(id: id, occurredAt: at, loggedAt: at, utcOffset: 0, approached: n == 0, posted: false)
+            }
+        }
+        return all
+    }
+
+    func testTwoYearsOfEntriesStayInStepWithEveryChange() async throws {
+        let phone = Phone()
+        phone.backend.server[UserID(raw: "alice")] = history(phone, days: 730)
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.count, 7300)
+        XCTAssertTrue(zip(model.entries, model.entries.dropFirst()).allSatisfy { $0.occurredAt > $1.occurredAt })
+        XCTAssertEqual(model.todayEntries.count, 10)
+        XCTAssertEqual(model.braveWeeks, 105)
+        // The list is kept between reads; each kind of change must show in the next one.
+        model.delete(IOIID(raw: "h0-0"))
+        XCTAssertEqual(model.entries.count, 7299)
+        XCTAssertEqual(model.entries.first?.id.raw, "h0-1")
+        XCTAssertTrue(model.answer(IOIID(raw: "h0-1"), approached: .no))
+        XCTAssertEqual(model.entries.first?.approached, .no)
+        let id = logged(model.log())
+        XCTAssertEqual(model.entries.first?.id, id)
+        XCTAssertEqual(model.todayEntries.count, 10)
+        // Past 04:00, and then in a zone where it is not yet.
+        phone.device.time += 16 * 3600
+        XCTAssertTrue(model.todayEntries.isEmpty)
+        phone.device.offset = -5 * 3600
+        XCTAssertEqual(model.todayEntries.count, 10)
+        try await model.signOut()
+        XCTAssertTrue(model.entries.isEmpty)
+        try await phone.signIn(model, "carol")
+        XCTAssertTrue(model.entries.isEmpty)
+    }
+
+    func testMonthsOfflineUploadEachEntryOnce() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.networkDown = true
+        for _ in 0..<90 {
+            phone.device.time += 86400
+            for _ in 0..<3 {
+                phone.device.time += 60
+                _ = logged(model.log())
+            }
+        }
+        await model.upload()
+        model = await phone.launch()
+        XCTAssertEqual(model.sync.pending, 270)
+        phone.backend.networkDown = false
+        await model.refresh()
+        await model.upload()
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 270)
+        XCTAssertEqual(phone.backend.upserts.count, 270)
+    }
+
+    // Only the last 100 are confirmed at once; the watch sends the rest again.
+    func testALongQueueFromTheWatchIsConfirmedInTheEnd() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        var waiting: [String: [UInt8]] = [:]
+        for n in 0..<250 {
+            waiting["w\(n)"] = try phone.watchEntry("w\(n)", at: phone.device.time - n * 9000)
+        }
+        phone.device.time += 1
+        for _ in 0..<3 {
+            for bytes in waiting.values { model.receive(bytes) }
+            for key in phone.device.confirmed { waiting[key] = nil }
+        }
+        XCTAssertTrue(waiting.isEmpty)
+        XCTAssertEqual(model.entries.count, 250)
+    }
+
+    func testFriendsDataIsSavedApartFromTheLog() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let bob = Profile(id: UserID(raw: "bob"), name: "Bob")
+        phone.backend.friendList = [bob]
+        phone.backend.statList = [FriendStats(user: bob, iois: 1, approaches: 1, days: [20811], approachDays: [20811])]
+        await model.refreshSocial()
+        let social = phone.disk.files["accounts/alice/social"]
+        XCTAssertNotNil(social)
+        _ = logged(model.log())
+        await model.upload()
+        XCTAssertEqual(phone.disk.files["accounts/alice/social"], social)
+        phone.backend.networkDown = true
+        model = await phone.launch()
+        XCTAssertEqual(model.friends, [bob])
+        XCTAssertEqual(model.allTime.first?.braveWeeks, 1)
+        // Blocked while nothing can be saved: the old copy must not bring them back.
+        phone.backend.networkDown = false
+        phone.backend.friendList = []
+        phone.backend.statList = []
+        phone.disk.full = true
+        try await model.block(bob.id)
+        phone.disk.full = false
+        phone.backend.networkDown = true
+        model = await phone.launch()
+        XCTAssertTrue(model.friends.isEmpty)
+        XCTAssertTrue(model.allTime.isEmpty)
+    }
 }

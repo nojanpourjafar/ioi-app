@@ -75,7 +75,7 @@ struct PhoneIndex: Codable {
     }
 }
 
-/// One account's `state` file.
+/// One account's `state` file, with `social` in a file beside it.
 struct AccountState: Codable {
     struct Item: Codable {
         let owner: UserID
@@ -112,4 +112,7 @@ struct AccountState: Codable {
     var needsRestore = false
     var profile: Profile?
     var social = Social()
+
+    /// Not `social`: it is saved on its own.
+    enum CodingKeys: String, CodingKey { case entries, dirty, refused, needsRestore, profile }
 }

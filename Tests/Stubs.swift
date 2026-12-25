@@ -15,6 +15,8 @@ final class StubBackend: Backend {
     var offline = false
     /// Calls fail as they do with no connection.
     var networkDown = false
+    /// The server has ended the session; the next answer says so and drops it.
+    var revoked = false
     /// The server deletes the account, then the answer never arrives.
     var deletionAnswerLost = false
     /// Calls starting with one of these fail.
@@ -70,7 +72,11 @@ final class StubBackend: Backend {
         if deletionAnswerLost { throw Offline() }
         user = nil
     }
-    func myProfile() async throws -> Profile? { try call("myProfile"); return profiles[try me()] }
+    func myProfile() async throws -> Profile? {
+        try call("myProfile")
+        if revoked { user = nil }
+        return profiles[try me()]
+    }
     func createProfile(name: String, birthDate: String, systemBand: AgeBand?) async throws -> Profile {
         try call("createProfile \(name) \(birthDate)")
         if profiles[try me()] != nil { throw BackendError.rejected }
@@ -169,7 +175,8 @@ final class StubDevice: Device, @unchecked Sendable {
     var unnotified: [IOIID] = []
 
     func now() -> Int { time }
-    func utcOffset(at: Int) -> Int { 0 }
+    var offset = 0
+    func utcOffset(at: Int) -> Int { offset }
     func makeID() -> String {
         ids += 1
         return "id-\(ids)"

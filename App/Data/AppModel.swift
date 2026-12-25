@@ -16,6 +16,8 @@ final class AppModel {
 
     private var index = PhoneIndex()
     private var state = AccountState()
+    /// `entries`, and the list it was made from: a screen reads it several times, each a sort of years of logs.
+    @ObservationIgnored private var sorted: (from: [Entry], live: [Entry]) = ([], [])
     @ObservationIgnored private var indexLoaded = false
     @ObservationIgnored private var loadedFolder: String?
     @ObservationIgnored private var switching = false
@@ -83,10 +85,18 @@ final class AppModel {
 
     /// Newest first.
     var entries: [Entry] {
-        hidden ? [] : state.entries.filter { !$0.deleted }.sorted { $0.occurredAt > $1.occurredAt }
+        if hidden { return [] }
+        let all = state.entries
+        // Instant while the list is untouched, so it can't go stale.
+        if sorted.from != all { sorted = (all, all.filter { !$0.deleted }.sorted { $0.occurredAt > $1.occurredAt }) }
+        return sorted.live
     }
 
-    var todayEntries: [Entry] { entries.filter { day(of: $0) == today } }
+    var todayEntries: [Entry] {
+        // Once: it asks for the time zone.
+        let today = today
+        return entries.filter { day(of: $0) == today }
+    }
 
     func day(of entry: Entry) -> Int { dayNumber(at: entry.occurredAt, utcOffset: entry.utcOffset) }
 
@@ -369,7 +379,8 @@ final class AppModel {
             }
             profileChecked = true
             offline = false
-            change { $0.profile = profile }
+            // Writing the whole log takes long after years of it; a failed save is still retried here.
+            if state.profile != profile || saveFailed { change { $0.profile = profile } }
             if index.underAge {
                 // A sign-in with no profile is all an under-14 can have left behind. Accounts with one stay.
                 keepUnderAgeAccount(profile == nil)
@@ -379,6 +390,10 @@ final class AppModel {
                     return
                 }
             }
+        } catch BackendError.signedOut {
+            // The server has ended this session: show the signed-out screen now.
+            await reconcile()
+            return
         } catch {
             offline = true
         }
@@ -553,24 +568,30 @@ final class AppModel {
             let complete = friends != nil && week != nil && allTime != nil && feed != nil && reactions != nil
                 && requests != nil && blocked != nil
             offline = !complete
-            change {
-                if let friends { $0.social.friends = friends }
+            changeSocial {
+                if let friends { $0.friends = friends }
                 if let week {
-                    $0.social.week = week
-                    $0.social.weekStart = monday
+                    $0.week = week.map(cached)
+                    $0.weekStart = monday
                 }
-                if let allTime { $0.social.allTime = allTime }
-                if let feed { $0.social.feed = feed.map { .init(owner: $0.owner, entry: $0.entry) } }
+                if let allTime { $0.allTime = allTime.map(cached) }
+                if let feed { $0.feed = feed.map { .init(owner: $0.owner, entry: $0.entry) } }
                 if let reactions {
-                    $0.social.reactions = reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) }
+                    $0.reactions = reactions.map { .init(owner: $0.owner, day: $0.day, from: $0.from, kind: $0.kind) }
                 }
                 // A first load counts once it has what Friends shows.
-                if complete || ($0.social.updatedAt == nil && friends != nil && feed != nil) {
-                    $0.social.updatedAt = device.now()
+                if complete || ($0.updatedAt == nil && friends != nil && feed != nil) {
+                    $0.updatedAt = device.now()
                 }
             }
             return
         }
+    }
+
+    /// Without the logged days: nothing reads them, and they double the file.
+    private func cached(_ stats: FriendStats) -> FriendStats {
+        FriendStats(user: stats.user, iois: stats.iois, approaches: stats.approaches, days: [],
+                    approachDays: stats.approachDays)
     }
 
     func createInvite() async throws -> String {
@@ -620,7 +641,7 @@ final class AppModel {
         }
         for entry in entries {
             try await backend.report(user, entry: entry, reason: reason)
-            change { $0.social.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
+            changeSocial { $0.feed.removeAll { $0.owner == user && $0.entry.id == entry } }
             socialVersion += 1
         }
         await refreshSocial()
@@ -631,18 +652,18 @@ final class AppModel {
         try await backend.react(owner: owner, day: day, with: reaction)
         guard me == user else { return }
         socialVersion += 1
-        change {
-            $0.social.reactions.removeAll { $0.owner == owner && $0.day == day && $0.from == user }
-            if let reaction { $0.social.reactions.append(.init(owner: owner, day: day, from: user, kind: reaction)) }
+        changeSocial {
+            $0.reactions.removeAll { $0.owner == owner && $0.day == day && $0.from == user }
+            if let reaction { $0.reactions.append(.init(owner: owner, day: day, from: user, kind: reaction)) }
         }
     }
 
     private func hide(_ user: UserID) {
         socialVersion += 1
         requests.removeAll { $0.id == user }
-        change {
-            $0.social.hide(user)
-            $0.social.friends.removeAll { $0.id == user }
+        changeSocial {
+            $0.hide(user)
+            $0.friends.removeAll { $0.id == user }
         }
     }
 
@@ -828,6 +849,7 @@ final class AppModel {
                     // New or damaged: the server may still have entries.
                     state = AccountState(needsRestore: true)
                 }
+                state.social = try read(AccountState.Social.self, "\(folder)/social") ?? .init()
                 loadedFolder = folder
             }
             return true
@@ -857,6 +879,15 @@ final class AppModel {
         guard load() else { return false }
         body(&state)
         return write(state, to: folder)
+    }
+
+    /// Friends' data has its own file, so that logging doesn't rewrite it.
+    private func changeSocial(_ body: (inout AccountState.Social) -> Void) {
+        guard load() else { return }
+        body(&state.social)
+        let path = "\(folder)/social"
+        // It can be fetched again; an old copy must not come back, say with someone since blocked.
+        do { try disk.write(path, coder.encode(state.social), .state) } catch { disk.remove(path) }
     }
 
     private func write(_ state: AccountState, to folder: String) -> Bool {
