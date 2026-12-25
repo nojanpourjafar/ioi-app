@@ -59,6 +59,8 @@ struct Onboarding: View {
                 Text("Your day,").font(.number)
                 Text("played back.").font(.numberQuiet)
             }
+            // A wrapped title pushes both buttons off a small phone at large text.
+            .lineLimit(1).minimumScaleFactor(0.7)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
@@ -187,7 +189,7 @@ private struct BirthDateStep: View {
         let calendar = Calendar(identifier: .gregorian)
         let parts = DateComponents(calendar: calendar, year: year, month: month, day: day)
         guard parts.isValidDate else {
-            error = "That date doesn't exist."
+            error = "That date doesn't exist. Check the day and month."
             return
         }
         let text = String(format: "%04d-%02d-%02d", year, month, day)
@@ -279,6 +281,7 @@ private struct EmailStep: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("emailField")
                 .onTapGesture { typing = true }
+                .onAppear { typing = true }
                 .padding(.top, 12)
             ErrorText(text: error)
         } footer: {
@@ -329,8 +332,14 @@ private struct CodeStep: View {
                 .textContentType(.oneTimeCode)
                 .focused($typing)
                 .field(failed: error != nil)
+                // The sixth digit, typed or filled from Mail, is enough. Never cut: a paste may have
+                // spaces, and App Review's code is longer.
+                .onChange(of: code) { _, new in
+                    if new.filter(\.isNumber).count == 6 && !busy { verify() }
+                }
                 .accessibilityIdentifier("codeField")
                 .onTapGesture { typing = true }
+                .onAppear { typing = true }
                 .padding(.top, 12)
             ErrorText(text: error)
         } footer: {
@@ -362,9 +371,13 @@ private struct CodeStep: View {
                 try await model.verify(email: email, code: code)
                 // With a profile the app has already moved on.
                 if model.account == .needsProfile { next() }
-                if model.account == .loading { error = "Couldn't load your account. Check your connection." }
-            } catch {
+                if model.account == .loading { error = "Couldn't load your account. Check your connection, then tap Verify." }
+            } catch BackendError.rejected {
                 self.error = "That code didn't match. Check it, or send a new one."
+            } catch AccountError.underAge {
+                // The stop screen takes over.
+            } catch {
+                self.error = "Couldn't connect. Check your connection, then tap Verify."
             }
             busy = false
         }
@@ -390,8 +403,9 @@ private struct NameStep: View {
                 .field(failed: error != nil)
                 .accessibilityIdentifier("nameField")
                 .onTapGesture { typing = true }
+                .onAppear { typing = true }
                 .padding(.top, 12)
-            Muted("Shown to accepted friends only.", font: .footnote)
+            Muted("Friends see this. So does anyone you send a friend request.", font: .footnote)
             ErrorText(text: error)
         } footer: {
             finishButton
@@ -424,7 +438,7 @@ private struct NameStep: View {
             } catch AccountError.underAge {
                 // The stop screen takes over.
             } catch {
-                self.error = "Couldn't reach \(appName). Try again."
+                self.error = "Couldn't connect. Check your connection and try again."
             }
             busy = false
         }
