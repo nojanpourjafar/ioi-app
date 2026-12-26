@@ -61,6 +61,8 @@ struct FriendsScreen: View {
                         .buttonStyle(.app(model.requests.isEmpty ? .secondary : .quiet))
                 }
                 if feed.isEmpty && !off {
+                    // What a friend's recap will look like.
+                    DayLine(marks: exampleMarks, label: "Example day")
                     Heading("Recaps from friends land here", font: .title)
                     Muted("Only people you accept can see yours.")
                     if model.friends.isEmpty && model.hasSentInvite {
@@ -114,6 +116,12 @@ struct FriendsScreen: View {
         .weekCover($week)
         .fullScreenCover(item: $playing) { playback in
             FriendRecapCover(playback: playback) { playing = nil }
+        }
+    }
+
+    private var exampleMarks: [DayMark] {
+        [(10, false), (13, true), (18, false), (21, true)].map {
+            DayMark(occurredAt: $0.0 * 3600, utcOffset: 0, approached: $0.1, late: false)
         }
     }
 
