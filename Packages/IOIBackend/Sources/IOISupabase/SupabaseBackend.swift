@@ -109,7 +109,10 @@ public struct SupabaseBackend: Backend {
 
     private func write(refusal: (String) -> Bool = SupabaseBackend.refusesCall,
                        _ query: () throws -> PostgrestBuilder) async throws {
-        try await run(refusal: refusal) { _ = try await query().execute() }
+        try await run(refusal: refusal) {
+            // A saved write answers with nothing. A body means something else answered, such as a sign-in page.
+            guard try await query().execute().data.isEmpty else { throw URLError(.cannotParseResponse) }
+        }
     }
 
     /// For functions that answer `false` instead of raising.

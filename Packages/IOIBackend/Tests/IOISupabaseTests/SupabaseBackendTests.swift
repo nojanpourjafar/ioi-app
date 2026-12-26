@@ -69,7 +69,9 @@ private final class Recorder: @unchecked Sendable {
         case "/rest/v1/rpc/redeem_invite", "/rest/v1/rpc/answer_request": return "true"
         case "/rest/v1/rpc/my_band": return #""18+""#
         case "/rest/v1/profiles": return #"[{"id":"11111111-1111-4111-8111-111111111111","name":"Ana"}]"#
-        default: return request.httpMethod == "GET" || request.url!.path.contains("/rpc/") ? "[]" : "{}"
+        case "/rest/v1/rpc/requests", "/rest/v1/rpc/stats", "/rest/v1/rpc/blocked_profiles": return "[]"
+        // A write answers with no body.
+        default: return request.httpMethod == "GET" ? "[]" : request.url!.path.hasPrefix("/rest/") ? "" : "{}"
         }
     }
 }
@@ -334,6 +336,17 @@ final class SupabaseBackendTests: XCTestCase {
         let error = await thrown { try await backend.deleteAccount() }
         XCTAssertNotNil(error)
         XCTAssertNil(error as? BackendError)
+    }
+
+    func testAPageInPlaceOfAWriteKeepsItQueued() async throws {
+        let recorder = Recorder()
+        let (backend, _) = try await signedIn(recorder)
+        recorder.answer(status: 200, body: "<html>Sign in to the Wi-Fi</html>")
+        for call in [{ try await backend.upsert(queued) }, { try await backend.delete(entryID) },
+                     { try await backend.block(other) }] {
+            let error = await thrown(call)
+            XCTAssertTrue(error is URLError, String(describing: error))
+        }
     }
 
     /// The server caps a response at 1000 rows.
