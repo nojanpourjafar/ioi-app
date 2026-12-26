@@ -40,7 +40,8 @@ struct Onboarding: View {
                     case .consent: ConsentStep(agreed: $agreed, open: { page = $0 }, back: { step = .birth }) {
                         // Someone who already verified their email only lacks a profile. Offline, that
                         // isn't known yet, and they must not be sent for a second code.
-                        step = model.account == .signedOut ? .email : .name
+                        // Reached by Back from a restored code screen, there is no birth date yet.
+                        step = model.account == .signedOut ? .email : birthDate.isEmpty ? .birth : .name
                     }
                     case .email: EmailStep(email: $email, creating: creating,
                                            back: { step = creating ? .consent : .intro },
