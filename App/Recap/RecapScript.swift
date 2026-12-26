@@ -378,12 +378,17 @@ struct RecapScript: Sendable {
 
     /// Marks on the full-day line, at least 20 apart so a busy hour stays countable.
     static func spread(_ beats: [Beat]) -> [Double] {
-        var x = beats.map { 196 + ($0.hour - 12) * wide }
-        for i in x.indices.dropFirst() { x[i] = max(x[i], x[i - 1] + 20) }
-        var limit = 369.0
+        spaced(beats.map { 196 + ($0.hour - 12) * wide }, by: 20, endingBy: 369)
+    }
+
+    /// Places in order, each pushed at least `gap` past the one before, then pulled back inside `end`.
+    static func spaced(_ places: [Double], by gap: Double, endingBy end: Double) -> [Double] {
+        var x = places
+        for i in x.indices.dropFirst() { x[i] = max(x[i], x[i - 1] + gap) }
+        var limit = end
         for i in x.indices.reversed() {
             x[i] = min(x[i], limit)
-            limit = x[i] - 20
+            limit = x[i] - gap
         }
         return x
     }

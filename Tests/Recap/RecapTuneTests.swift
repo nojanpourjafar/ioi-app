@@ -60,6 +60,22 @@ final class RecapTuneTests: XCTestCase {
                        ["Thu 24 Dec", "A quiet one.", "The seven days before"])
     }
 
+    func testABusyWeekStaysCountableOnAQuietNight() {
+        for count in [3, 20] {
+            let mine = (0..<count).map { index in
+                RecapDated(day: 20810, entry: RecapEntry(id: "\(index)", occurredAt: 20810 * 86400 + 43_200 + index,
+                                                         utcOffset: 0, approached: false, late: false))
+            }
+            let script = RecapScript(quiet: 20811, date: "Thu 24 Dec", name: "sam.k", mine: mine)
+            let x = script.frame(at: script.total).items.compactMap {
+                if case .mark(let mark) = $0 { mark.x } else { nil }
+            }
+            XCTAssertEqual(x.count, count)
+            XCTAssertTrue(zip(x, x.dropFirst()).allSatisfy { $1 - $0 > 15 })
+            XCTAssertTrue(x.allSatisfy { $0 > 31.9 && $0 < 361.1 })
+        }
+    }
+
     func testAWeekIsSilent() throws {
         let entry = RecapEntry(id: "a", occurredAt: 20808 * 86400 + 43_200, utcOffset: 0,
                                approached: true, late: false)

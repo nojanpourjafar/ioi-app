@@ -117,7 +117,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 
 **Sound.** Made in code, no sound files. As each mark lands, one soft note from C major pentatonic, higher the later in the day (ten steps from 04:00), so a day always sounds the same; an approach is a chord. One C chord resolves on the end card. Ambient audio session: the Ring/Silent switch silences it and other apps' music keeps playing. A tap to skip plays the closing chord; nothing plays over VoiceOver on opening. The saved video carries the same tune; last week's replay is silent.
 
-**Quiet night.** A past day with nothing on it, reached by the same "Play yesterday" button, once there is an earlier entry. One dark still card: the date, "A quiet one.", and the seven days before as marks on one line. Only Close. No count, streak, praise, push, post, share or notification.
+**Quiet night.** A past day with nothing on it, reached by the same "Play yesterday" button, once there is an earlier entry. One dark still card: the date, "A quiet one.", and the seven days before as marks on one line, spaced like the end card's (closer past 17, so all stay on it). Only Close. No count, streak, praise, push, post, share or notification.
 
 **Reduce Motion.** Opens on the end card with buttons. Replay uses the same timeline with every movement snapped to its end and a .2 s cross-fade per beat (none between consecutive approaches).
 

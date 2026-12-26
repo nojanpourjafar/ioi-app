@@ -31,8 +31,12 @@ extension RecapScript {
             .text(RecapText(string: "A quiet one.", x: 24, top: 232, size: 72, ink: .ink, opacity: p)),
             .rect(RecapRect(x: 24, y: 469, width: 345, height: 2, ink: .line, opacity: p)),
         ]
-        for mark in quiet.before {
-            items.append(.mark(RecapMark(x: 32 + mark.at * 329, y: 470, diameter: 14, border: 3, ink: .muted,
+        // Apart, or a busy week piles into a blob. Closer when there are too many for the line.
+        let week = quiet.before.sorted { $0.at < $1.at }
+        let places = Self.spaced(week.map { 32 + $0.at * 329 },
+                                 by: min(20, 329 / Double(max(1, week.count - 1))), endingBy: 361)
+        for (mark, x) in zip(week, places) {
+            items.append(.mark(RecapMark(x: x, y: 470, diameter: 14, border: 3, ink: .muted,
                                          fill: mark.approached ? .muted : nil, dotted: mark.late, opacity: p)))
         }
         if !quiet.before.isEmpty {
