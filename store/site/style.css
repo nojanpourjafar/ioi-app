@@ -37,7 +37,9 @@ a[href=""],.button:not([href=""])+.soon{display:none}
 .lead{font-size:1.75rem;line-height:1.3;font-family:Display,system-ui,sans-serif;font-weight:300}
 .notice{background:var(--surface);border-radius:12px;padding:16px;color:var(--muted);margin-top:24px}
 .notice strong{color:var(--ink)}
-.hero video{width:100%;max-width:300px;justify-self:center}
+.hero figure{width:100%;max-width:300px;justify-self:center}
+.hero video{width:100%}
+figcaption{margin-top:12px;font-size:.8125rem;color:var(--muted)}
 .day line{stroke:var(--line);stroke-width:2}
 .day .ring{fill:var(--base);stroke:var(--ink);stroke-width:3}
 .day .went{fill:var(--accent)}
