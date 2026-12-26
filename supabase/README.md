@@ -300,8 +300,18 @@ select p.id, p.name, u.email from friendships f
 | Wrong age, such as an adult among teens | Save the friend list above, then remove the person for good. Changing the date doesn't hold: a dishonest app can clear the flag. |
 | Remove the person for good | `update auth.users set banned_until = now() + interval '100 years' where id = 'TARGET';` then `delete from profiles where id = 'TARGET';` |
 
-A report is one person's word: anyone can send one, true or not. Look for evidence (the name,
-other reports from unrelated people) before removing anyone.
+A report is one person's word: anyone can send one, true or not. Look for evidence before removing
+anyone, and count different `reporter` values, not rows: one person can report ten entries.
+
+**Not sure? Close it in a way you can undo.** Unless someone may be in danger, do this first:
+
+```sql
+update auth.users set banned_until = now() + interval '100 years' where id = 'TARGET';
+update iois set posted = false where owner = 'TARGET';
+```
+
+Email them the reason at `target_email`. Delete the profile only after 14 days without a good answer.
+To let them back in, set `banned_until = null`. Until then friends still see their name and counts.
 
 **They deleted the account first** (`name_now` is empty): under
 [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), **Add user** with the
@@ -311,6 +321,18 @@ have already signed up again with that address, use that account's id for the wh
 The first three don't stop them doing it again. The last removes their entries, friendships,
 reactions and card ticks, and that email address can't sign in again (a different address still can). If a
 child or anyone else may be in danger, contact the police first and keep the data.
+
+**Someone writes to you instead** (a parent, or a person who already blocked or removed them). The same
+24 hours apply, and nothing alerts you, so read the support inbox every day. Find the account, then
+do the same as above with its `id` as `TARGET`:
+
+```sql
+select u.id, p.name, u.email from auth.users u left join profiles p on p.id = u.id
+  where u.email = 'ADDRESS' or p.name ilike 'NAME';
+```
+
+Names aren't unique, so make sure it is the right person before you act. If the child is **under 14**,
+delete the user under **Authentication > Users** and don't ban them: they can join when they are 14.
 
 3. Close the report, even when you did nothing: `update reports set resolved_at = now() where id = 123;`
 
