@@ -195,7 +195,7 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 - [ ] **Camera.** On Today tap **Finish** on an entry, then **Yes, I did**, **No**, **Take selfie**. It asks for the camera once and uses the front one. The selfie is **not** in the Photos app.
 - [ ] **Save the video.** Tap **Play your day**, and at the end **Share > Save Video**. Allow adding to Photos. The video is in Photos, plays, and has no selfie or contact in it.
 - [ ] **VoiceOver** (the screen reader) on the iPhone: ask Siri to "turn on VoiceOver". Swipe right to move, double-tap to press. Log one entry and finish it: every button says what it does, and nothing traps you. Then "Hey Siri, turn off VoiceOver".
-- [ ] **VoiceOver** on the Watch: **Settings > Accessibility > VoiceOver**. Log and **Undo** within 10 seconds: both are read out. Turn it off.
+- [ ] **VoiceOver** on the Watch: **Settings > Accessibility > VoiceOver**. Log and **Undo**: both are read out. With VoiceOver on, Undo stays for 30 seconds instead of 10. Turn it off.
 
 For any failure write down: which check, date and time, iOS and watchOS versions, what you did, what each screen said, and take screenshots.
 
@@ -209,7 +209,7 @@ Add it first (see **For the widget** in section 3).
 
 ### Invite links
 
-Needs a real server ([server guide](../supabase/README.md)) and two accounts in the same age group. On the first phone open **Friends > Invite a friend > Share invite code** (**Share invite link** once there is an invite page) and send it in Messages to the second. Make a new code each time: one works once. Note whether the `ioi://` link can be tapped at all, and try it in any other chat app you use.
+Skip this with only one iPhone: it takes two. Needs a real server ([server guide](../supabase/README.md)) and two accounts in the same age group. On the first phone open **Friends > Invite a friend > Share invite code** (**Share invite link** once there is an invite page) and send it in Messages to the second. Make a new code each time: one works once. Note whether the `ioi://` link can be tapped at all, and try it in any other chat app you use.
 
 | Second phone | Tap the link | Expected |
 |---|---|---|
@@ -221,7 +221,7 @@ If `INVITE_PAGE` is set in `project.yml`, the message carries a web address inst
 
 ### Two people, two phones
 
-Also needs a real server. Call the phones A and B, each signed in with its own email, both 18 or over (or both 14 to 17). A free Apple Account installs on 3 devices, so both phones and one Watch fit.
+Skip this with only one iPhone. Also needs a real server. Call the phones A and B, each signed in with its own email, both 18 or over (or both 14 to 17). A free Apple Account installs on 3 devices, so both phones and one Watch fit.
 
 - [ ] **Invite.** A shares a code. B types it under **Friends > I have a code** and taps **Add friend**. B sees "Request sent".
 - [ ] **Accept.** A opens **Friends**, taps **1 friend request**, then **Accept**. Each sees the other under **Your friends**.
