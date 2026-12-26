@@ -83,12 +83,13 @@ struct FollowUpScreen: View {
 
     /// The moment being asked about at the top, the question beside its answers.
     @ViewBuilder private func moment(_ entry: Entry, _ count: Int, of total: Int) -> some View {
-        // At accessibility sizes and on small phones the question and answers need the room.
-        if textSize.isAccessibilitySize || short {
+        // At accessibility sizes the question and answers need the room, and so does a rating on a small phone.
+        if textSize.isAccessibilitySize || (short && count == 2 && model.awkwardness(entry.id) != nil && model.canEdit(entry)) {
             progress(entry, count, of: total)
         } else {
             Progress(entry: entry, count: count, total: total, close: close, timed: false)
-            EntryMoment(entry: entry)
+            // A small phone has room for the time but not the line.
+            EntryMoment(entry: entry, line: !short)
         }
     }
 
@@ -201,6 +202,7 @@ struct Progress: View {
 private struct EntryMoment: View {
     @Environment(AppModel.self) private var model
     let entry: Entry
+    var line = true
 
     var body: some View {
         let day = model.day(of: entry)
@@ -211,8 +213,10 @@ private struct EntryMoment: View {
                 Muted(name + (entry.source == .phone ? "" : " · from your watch"))
             }
             .accessibilityElement(children: .combine)
-            DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark), axis: true, label: name)
-                .padding(.top, 16)
+            if line {
+                DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark), axis: true, label: name)
+                    .padding(.top, 16)
+            }
         }
     }
 }

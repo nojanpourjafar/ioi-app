@@ -59,7 +59,7 @@ Tabs: Today, Friends, Board, You.
 - Back is a chevron at top left. Close is at top right on the logging and follow-up screens, and a quiet button at the bottom of a sheet. A tab is headed with its own name (Today shows the app's).
 - An empty list says so in muted text under the line that explains what it holds.
 - The answers and the main action sit at the bottom, in thumb reach. **Today** always pins Log an IOI, with Add an earlier one at the end of the list; Play your day sits above the list, and only the newest unfinished row has a bordered Finish. Older ones sit under "Still to finish".
-- **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. At accessibility sizes only the progress header stays above, with the time in it.
+- **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. A small phone (under 715 pt) drops the line and keeps the time. At accessibility sizes, and on a small phone's contact question with a rating, only the progress header stays above, with the time in it.
 - **Board:** rank in title (28) muted, points in head (44). Segments underline sits on the divider.
 - Screens about the account (a deletion not confirmed, a save that failed) say it in the one notice box, with the way out under it. Nothing that failed to save is called logged.
 - Every day line is at least 44 pt tall, and nothing is called empty before it has loaded.
