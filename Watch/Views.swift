@@ -137,6 +137,10 @@ private struct HomeView: View {
                     .privacySensitive()
             }
             if let refusal = model.refusal {
+                // Else a first launch is one grey sentence, and looks stuck.
+                Text("IOI")
+                    .font(Theme.display(44, relativeTo: .largeTitle))
+                    .accessibilityHidden(true)
                 Text(refusal.message)
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
