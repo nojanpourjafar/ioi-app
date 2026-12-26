@@ -511,7 +511,7 @@ final class AppModel {
     func tellWatch() {
         tellWidget()
         // Nor does the Watch: zeros would replace the count it has.
-        guard indexLoaded else { return }
+        guard indexLoaded, hidden || loadedFolder == folder else { return }
         device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today,
                            saved: index.confirmed ?? [])
     }

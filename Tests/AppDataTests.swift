@@ -98,6 +98,19 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.upserts.map { $0.1.id }, [id])
     }
 
+    func testTheWatchHearsNoCountWhileTheAccountsFileCantBeRead() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        await model.upload()
+        phone.disk.locked = ["accounts/alice/state"]
+        let before = phone.device.watch.count
+        let locked = await phone.launch()
+        locked.tellWatch()
+        XCTAssertEqual(phone.device.watch.count, before)
+    }
+
     func testTheEveningNoteIsOffUntilAskedForAndOnlyForADayWithAnEntry() async throws {
         let phone = Phone()
         let model = await phone.launch()
