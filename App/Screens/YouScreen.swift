@@ -261,6 +261,8 @@ private struct SelfieThumbnail: View {
             let size = CGSize(width: width, height: width * full.size.height / full.size.width)
             image = await full.byPreparingThumbnail(ofSize: size)
         }
+        // Hundreds of pictures scrolled past would otherwise all stay in memory.
+        .onDisappear { image = nil }
     }
 }
 
