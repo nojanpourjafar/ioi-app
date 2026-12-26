@@ -97,7 +97,10 @@ enum LegalPage: String, Identifiable {
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
                 // Its rules of dashes are wider than a phone and wrap.
                 .map { $0.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-                    .filter { !$0.hasPrefix("---") }.joined(separator: "\n") }
+                    .filter { !$0.hasPrefix("---") }.joined(separator: "\n")
+                    // And its lines are broken for a terminal: join each paragraph, but not to its heading.
+                    .replacingOccurrences(of: "(?<!\n|PREAMBLE|DEFINITIONS|CONDITIONS|TERMINATION|DISCLAIMER) *\n(?!\n)",
+                                          with: " ", options: .regularExpression) }
                 ?? "Sofia Sans Extra Condensed, SIL Open Font License 1.1."]
         }
     }
