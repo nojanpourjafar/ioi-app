@@ -47,10 +47,17 @@ public struct SupabaseBackend: Backend {
             request.setValue("Bearer \(try await auth.session.accessToken)", forHTTPHeaderField: "Authorization")
             return try await fetch(request)
         }
+        // A phone with a slow clock takes an expired token for a good one, so renew it once.
+        let renewing: Fetch = { request in
+            let answer = try await signedIn(request)
+            guard (answer.1 as? HTTPURLResponse)?.statusCode == 401 else { return answer }
+            _ = try await auth.refreshSession()
+            return try await signedIn(request)
+        }
         self.auth = auth
         // The app retries by itself, so the library does not.
         db = PostgrestClient(url: url.appendingPathComponent("rest/v1"), headers: headers,
-                             fetch: signedIn, retryEnabled: false)
+                             fetch: renewing, retryEnabled: false)
         functions = FunctionsClient(url: url.appendingPathComponent("functions/v1"), headers: headers,
                                     fetch: signedIn)
     }

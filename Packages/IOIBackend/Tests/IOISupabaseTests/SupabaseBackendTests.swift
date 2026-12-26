@@ -366,6 +366,31 @@ final class SupabaseBackendTests: XCTestCase {
         }
     }
 
+    /// The phone's clock is slow, so only the server knows the token has expired.
+    func testARefusedTokenIsRenewedOnce() async throws {
+        let renewed = Flag()
+        let recorder = Recorder()
+        let backend = SupabaseBackend(url: URL(string: "https://project.example.com")!,
+                                      publishableKey: "sb_publishable_test", storage: MemoryStorage(),
+                                      fetch: { request in
+                                          if request.url!.path == "/auth/v1/token" {
+                                              renewed.set()
+                                              var verify = request
+                                              verify.url = URL(string: "https://project.example.com/auth/v1/verify")
+                                              return recorder.fetch(verify)
+                                          }
+                                          if request.url!.path == "/rest/v1/iois" && !renewed.isSet {
+                                              let response = HTTPURLResponse(url: request.url!, statusCode: 401,
+                                                                             httpVersion: nil, headerFields: nil)!
+                                              return (Data(#"{"code":"PGRST301","message":"JWT expired"}"#.utf8), response)
+                                          }
+                                          return recorder.fetch(request)
+                                      })
+        _ = try await backend.verify(email: "ana@example.com", code: "123456")
+        try await backend.upsert(queued)
+        XCTAssertTrue(renewed.isSet)
+    }
+
     /// The server caps a response at 1000 rows.
     func testFeedAndReactionsReadEveryPage() async throws {
         let id = "22222222-2222-4222-8222-222222222222"
