@@ -56,6 +56,7 @@ jobs:
       - name: Build the iPhone app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM"
       - name: Test the iPhone app
+        id: tests
         timeout-minutes: 35
         env:
           SHARD: ${{ matrix.shard }}
@@ -68,13 +69,11 @@ jobs:
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" "${only[@]}" $TIMEOUTS -resultBundlePath results/ios.xcresult
       - name: Export screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          xcrun xcresulttool export attachments --path results/ios.xcresult --output-path screenshots
-          python3 scripts/rename-screenshots.py screenshots
-          ls screenshots/*.png
+        id: shots
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: bash scripts/ci-screenshots.sh results/ios.xcresult ${{ steps.tests.outcome }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
           name: screenshots-ios-${{ matrix.shard }}
           path: screenshots
@@ -102,6 +101,7 @@ jobs:
       - name: Build the Watch app and its tests
         run: bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM"
       - name: Test the Watch app
+        id: tests
         timeout-minutes: 25
         # Three tries, because the watch simulator sometimes fails to launch an app.
         run: |
@@ -109,13 +109,11 @@ jobs:
           bash scripts/ci-warm.sh
           bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM" -retry-tests-on-failure -test-iterations 3 $TIMEOUTS -resultBundlePath results/watch.xcresult
       - name: Export screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          xcrun xcresulttool export attachments --path results/watch.xcresult --output-path screenshots
-          python3 scripts/rename-screenshots.py screenshots
-          ls screenshots/*.png
+        id: shots
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: bash scripts/ci-screenshots.sh results/watch.xcresult ${{ steps.tests.outcome }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
           name: screenshots-watch
           path: screenshots
@@ -152,18 +150,17 @@ jobs:
           bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release SERVER_URL=https://ci.invalid SERVER_KEY=sb_publishable_made_up_for_ci
           bash scripts/check-demo.sh build/release/Build/Products/Release-iphonesimulator/IOIApp.app absent
       - name: Test on an iPhone SE
+        id: tests
         run: |
           SIM=$(xcrun simctl create SE "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOIUITests/AppTests/testDemoScript -only-testing:IOIUITests/AppTests/testOnboarding $TIMEOUTS -resultBundlePath results/se.xcresult
       - name: Export screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          xcrun xcresulttool export attachments --path results/se.xcresult --output-path screenshots
-          python3 scripts/rename-screenshots.py screenshots
-          ls screenshots/*.png
+        id: shots
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: bash scripts/ci-screenshots.sh results/se.xcresult ${{ steps.tests.outcome }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
           name: screenshots-se
           path: screenshots
@@ -194,19 +191,18 @@ jobs:
           bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -derivedDataPath build/development
           plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
       - name: Test the heart-rate prompt
+        id: tests
         timeout-minutes: 25
         run: |
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-warm.sh
           bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -derivedDataPath build/development -only-testing:IOIWatchUITests/WatchTests/testHeartPromptYes -only-testing:IOIWatchUITests/WatchTests/testHeartPromptNo -retry-tests-on-failure -test-iterations 3 $TIMEOUTS -resultBundlePath results/heart.xcresult
       - name: Export screenshots
-        if: ${{ !cancelled() }}
-        run: |
-          xcrun xcresulttool export attachments --path results/heart.xcresult --output-path screenshots
-          python3 scripts/rename-screenshots.py screenshots
-          ls screenshots/*.png
+        id: shots
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        run: bash scripts/ci-screenshots.sh results/heart.xcresult ${{ steps.tests.outcome }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
           name: screenshots-heart
           path: screenshots
