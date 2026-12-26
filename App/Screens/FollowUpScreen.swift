@@ -429,11 +429,8 @@ private struct SelfieStep: View {
                     let photo = await camera.capture()
                     busy = false
                     // Past the lock, `next` says so: trying again could never work.
-                    if let photo, model.setSelfie(entry.id, jpeg: photo) || !model.canEdit(entry) {
-                        next()
-                    } else {
-                        failed = true
-                    }
+                    let saved = photo.map { model.setSelfie(entry.id, jpeg: $0) } ?? false
+                    if saved || !model.canEdit(entry) { next() } else { failed = true }
                 }
             }
             .buttonStyle(.app())
