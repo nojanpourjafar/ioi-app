@@ -340,6 +340,8 @@ private struct PromptView: View {
                 .handGestureShortcut(.primaryAction)
         }
         .multilineTextAlignment(.center)
+        // It stays up for two minutes, so Always On blurs it from anyone nearby.
+        .privacySensitive()
     }
 }
 #endif
