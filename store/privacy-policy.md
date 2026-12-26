@@ -32,7 +32,7 @@ You can log with Siri, Shortcuts, the Action button, or the app's Lock Screen, C
 ## Who sees what
 - Accepted friends see your name, counts and score, including entries you have not posted. Counts are by day, so friends can tell which days have entries and approaches. This includes days from before you became friends.
 - A friend who checks your counts often can work out roughly when you logged or approached, even if you never post.
-- When you post a day, friends see each posted entry: its time, time zone, when you logged it and whether you approached. Friends you add later see it too. To take a day back, play its recap and tap Stop sharing, or delete the entry. Someone may have seen it already, and a friend's phone may show it until it next updates.
+- When you post a day, friends see each posted entry: its time, time zone, when you logged it and whether you approached. Friends you add later see it too. To take back today or yesterday, play the recap and tap Stop sharing. For any day, you can delete the entries. Someone may have seen it already, and a friend's phone may show it until it next updates.
 - The friend you react to sees your reaction. Friends you both have can receive it too.
 - Each week you and each friend have a shared card. If you tick it, your friend sees that only once they have ticked it too. Removing or blocking a friend deletes the ticks you two made and your reactions to each other.
 - Someone you send a friend request to, by using their invite code, sees your name.
