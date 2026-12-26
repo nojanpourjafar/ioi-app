@@ -1,6 +1,6 @@
 # IOI
 
-You know when someone smiles at you and you think of hello an hour later? This app is for that.
+You know when someone smiles at you, and you only think of saying hello an hour later? This app is for that.
 
 Tap your Apple Watch when it happens. Your iPhone asks "Did you approach?", which means did you say hello. Then play your whole day back like a tiny movie, and share it with friends if you like.
 
