@@ -123,6 +123,14 @@ final class RecapWeekTests: XCTestCase {
         }
     }
 
+    func testRowsScrolledAwayDoNotFlyBackOverTheTitle() throws {
+        let feed = (10..<24).map { friend("friend\($0)", day: monday) }
+        let script = try XCTUnwrap(replay(feed: feed)).screen
+        let items = script.frame(at: script.pull + 0.3).items
+        XCTAssertFalse(texts(items).contains("friend10"))
+        XCTAssertEqual(marks(script, at: script.total).count, 14)
+    }
+
     func testReduceMotionTurnsPages() throws {
         let feed = (10..<20).map { friend("friend\($0)", day: monday) }
         let script = try XCTUnwrap(replay(feed: feed)).screen

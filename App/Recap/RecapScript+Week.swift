@@ -149,7 +149,9 @@ extension RecapScript {
                 // A row that has moved up under the title is gone until the end card.
                 let above = rm ? (k >= page * Self.onScreen ? 1.0 : 0)
                     : Self.ramp(filmTop - (Self.rowsTop - 24), 24)
-                let opacity = Self.mix(above * ease(age, 0.3), 1, settle)
+                // Rows that had scrolled away come back late, once the title has left.
+                let back = rm ? settle : Self.ramp(t - pull - 0.35, 0.35)
+                let opacity = Self.mix(above * ease(age, 0.3), 1, back)
                 if opacity <= 0 { continue }
                 let y = Self.mix(filmTop + 32, first + Double(k) * spacing, settle)
                 let size = Self.mix(16, min(14, max(3, spacing * 0.6)), settle)
