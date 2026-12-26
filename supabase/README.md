@@ -317,7 +317,8 @@ update iois set posted = false where owner = 'TARGET';
 ```
 
 Email them the reason at `target_email`. Delete the profile only after 14 days without a good answer.
-To let them back in, set `banned_until = null`. Until then friends still see their name and counts.
+To let them back in, set `banned_until = null`. A ban works at once: they see nobody and nobody sees them, though their friendships stay in the
+database and come back if you lift it.
 
 **They deleted the account first** (`name_now` is empty): under
 [Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), **Add user** with the
