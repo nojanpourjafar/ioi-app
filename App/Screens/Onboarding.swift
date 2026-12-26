@@ -36,18 +36,19 @@ struct Onboarding: View {
                     switch step {
                     case .intro: intro
                     case .birth: BirthDateStep(back: { step = .intro }) { birthDate = $0; step = .consent }
-                    case .consent: ConsentStep(open: { page = $0 }) {
+                    case .consent: ConsentStep(open: { page = $0 }, back: { step = .birth }) {
                         // Someone who already verified their email only lacks a profile. Offline, that
                         // isn't known yet, and they must not be sent for a second code.
                         step = model.account == .signedOut ? .email : .name
                     }
-                    case .email: EmailStep(email: $email, creating: creating, back: { step = .intro }) { step = .code }
+                    case .email: EmailStep(email: $email, creating: creating,
+                                           back: { step = creating ? .consent : .intro }) { step = .code }
                     case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
                                          setUp: setUp) {
                         // "I have an account" skipped the age and consent screens.
                         step = birthDate.isEmpty ? .birth : .name
                     }
-                    case .name: NameStep(birthDate: birthDate)
+                    case .name: NameStep(birthDate: birthDate, back: { step = .birth })
                     }
                 }
             }
@@ -256,6 +257,7 @@ private struct BirthDateStep: View {
 
 private struct ConsentStep: View {
     let open: (LegalPage) -> Void
+    let back: () -> Void
     let next: () -> Void
     @State private var agreed = false
 
@@ -297,6 +299,7 @@ private struct ConsentStep: View {
             .accessibilityValue(agreed ? "Ticked" : "Not ticked")
             .accessibilityIdentifier("agree")
             Button("Continue", action: next).buttonStyle(.app()).disabled(!agreed)
+            Button("Back", action: back).buttonStyle(.app(.quiet))
         }
     }
 
@@ -342,8 +345,7 @@ private struct EmailStep: View {
             Button(busy ? "Sending…" : "Send code", action: send)
                 .buttonStyle(.app())
                 .disabled(busy || !email.contains("@"))
-            // Signing in is the one way here with nothing to lose by leaving, and it was a dead end.
-            if !creating { Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy) }
+            Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy)
         }
     }
 
@@ -482,6 +484,7 @@ private struct CodeStep: View {
 private struct NameStep: View {
     @Environment(AppModel.self) private var model
     let birthDate: String
+    let back: () -> Void
     @State private var name = ""
     @State private var busy = false
     @State private var error: String?
@@ -504,6 +507,8 @@ private struct NameStep: View {
             ErrorText(text: problem)
         } footer: {
             finishButton
+            // The date can still be corrected until the account is set up.
+            Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy)
         }
     }
 
