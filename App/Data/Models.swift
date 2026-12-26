@@ -20,6 +20,14 @@ enum LogResult: Equatable {
     case unavailable
 }
 
+enum UnpostResult: Equatable {
+    /// The server has it: friends no longer get the day.
+    case done
+    /// Saved on this phone, still to be sent.
+    case waiting
+    case unsaved
+}
+
 enum ContactResult: Equatable { case saved, invalid, unavailable }
 
 struct SyncStatus: Equatable {

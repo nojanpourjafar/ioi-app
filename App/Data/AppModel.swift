@@ -385,6 +385,30 @@ final class AppModel {
         await upload()
     }
 
+    /// Whether friends have been shown anything from that day.
+    func isPosted(day: Int) -> Bool { entries.contains { $0.posted && self.day(of: $0) == day } }
+
+    /// Takes a posted day back from friends and keeps its entries.
+    func unpostDay(_ day: Int) async -> UnpostResult {
+        guard !hidden, load() else { return .unsaved }
+        let user = me
+        let ids = Set(state.entries.filter { !$0.deleted && $0.posted && self.day(of: $0) == day }.map(\.id))
+        let before = state
+        let saved = change { state in
+            for i in state.entries.indices where ids.contains(state.entries[i].id) {
+                state.entries[i].posted = false
+                state.dirty.insert(state.entries[i].id)
+            }
+        }
+        // Unsaved, a relaunch would bring the post back: leave it showing as posted, to try again.
+        guard saved else {
+            state = before
+            return .unsaved
+        }
+        await upload()
+        return me == user && ids.isDisjoint(with: state.dirty) ? .done : .waiting
+    }
+
     /// One entry, or deletion of one, sent by the watch. It is confirmed to the watch only once saved
     /// (or refused for good); until then the watch keeps it and sends it again.
     func receive(_ bytes: [UInt8]) {

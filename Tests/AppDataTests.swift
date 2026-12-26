@@ -511,6 +511,63 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(model.contact(id))
     }
 
+    func testStoppingSharingKeepsTheEntriesAndSurvivesBeingOffline() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        let day = model.today
+        await model.postDay(day)
+        XCTAssertTrue(model.isPosted(day: day))
+        phone.backend.networkDown = true
+        var result = await model.unpostDay(day)
+        XCTAssertEqual(result, .waiting)
+        XCTAssertFalse(model.isPosted(day: day))
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, true)
+        // Killed before it could connect.
+        phone.backend.networkDown = false
+        model = await phone.launch()
+        await model.upload()
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, false)
+        XCTAssertEqual(model.entries.map(\.id), [id])
+        await model.postDay(day)
+        result = await model.unpostDay(day)
+        XCTAssertEqual(result, .done)
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, false)
+    }
+
+    func testAnUnsavedStopSharingStaysPosted() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        await model.postDay(model.today)
+        phone.disk.full = true
+        let result = await model.unpostDay(model.today)
+        XCTAssertEqual(result, .unsaved)
+        XCTAssertTrue(model.isPosted(day: model.today))
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, true)
+    }
+
+    func testStoppingSharingWhileThePostIsStillUploading() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        await model.upload()
+        let day = model.today
+        var stopping: Task<UnpostResult, Never>?
+        phone.backend.duringUpsert = {
+            phone.backend.duringUpsert = nil
+            stopping = Task { await model.unpostDay(day) }
+            while model.isPosted(day: day) { await Task.yield() }
+        }
+        await model.postDay(day)
+        let result = await stopping?.value
+        XCTAssertEqual(result, .done)
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, false)
+    }
+
     func testReportingARecapHidesEveryEntryAndCanBeRetried() async throws {
         let phone = Phone()
         let model = await phone.launch()
