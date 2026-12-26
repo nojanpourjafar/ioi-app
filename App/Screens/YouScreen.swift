@@ -268,6 +268,8 @@ private struct BlockedScreen: View {
     @Environment(AppModel.self) private var model
     @State private var error: String?
     @State private var loaded = false
+    /// A second tap would be refused and look like a failure.
+    @State private var busy: Set<UserID> = []
 
     var body: some View {
         Page {
@@ -279,6 +281,13 @@ private struct BlockedScreen: View {
                 } else {
                     Muted(model.sync.offline ? "Couldn't load the list. Check your connection." : "Nobody is blocked.")
                         .padding(.top, 12)
+                    if model.sync.offline {
+                        Button("Try again") {
+                            loaded = false
+                            Task { await load() }
+                        }
+                        .buttonStyle(.app(.secondary))
+                    }
                 }
             }
             ErrorText(text: error)
@@ -287,6 +296,7 @@ private struct BlockedScreen: View {
                     Line {
                         Text(person.name).frame(maxWidth: .infinity, alignment: .leading)
                         Button("Unblock") {
+                            guard busy.insert(person.id).inserted else { return }
                             error = nil
                             Task {
                                 do {
@@ -295,9 +305,11 @@ private struct BlockedScreen: View {
                                 } catch {
                                     self.error = "That didn't go through. Try again."
                                 }
+                                busy.remove(person.id)
                             }
                         }
                         .buttonStyle(.app(.secondary, compact: true))
+                        .disabled(busy.contains(person.id))
                         .accessibilityLabel("Unblock \(person.name)")
                     }
                 }
@@ -305,10 +317,13 @@ private struct BlockedScreen: View {
             if !model.blocked.isEmpty { Muted("Unblocking doesn't make you friends again.", font: .footnote) }
         } footer: {
         }
-        .task {
-            await model.refreshSocial()
-            loaded = true
-        }
+        .motion(model.blocked.map(\.id.raw))
+        .task { await load() }
+    }
+
+    private func load() async {
+        await model.refreshSocial()
+        loaded = true
     }
 }
 
