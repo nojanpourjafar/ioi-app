@@ -154,8 +154,6 @@ struct TodayScreen: View {
             parts.append("Couldn't upload. It stays on this iPhone")
         } else if model.sync.offline && model.sync.waiting.contains(entry.id) {
             parts.append("Waiting to upload")
-        } else if let contact = model.contact(entry.id) {
-            parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this iPhone")
         } else if entry.approached == .no {
             parts.append("Didn't approach")
         } else if entry.approached == .yes && model.step(entry) != nil {
