@@ -69,7 +69,7 @@ final class RecapScriptTests: XCTestCase {
             let strongest = lit.compactMap { item -> Double? in
                 if case .text(let text) = item, text.size >= 28 { text.opacity } else { nil }
             }
-            XCTAssertGreaterThan(strongest.max() ?? 0, 0.3, "at \(t)")
+            XCTAssertGreaterThan(strongest.max() ?? 0, 0.2, "at \(t)")
         }
     }
 
@@ -82,6 +82,13 @@ final class RecapScriptTests: XCTestCase {
         }
         XCTAssertEqual(try XCTUnwrap(clock(beat.start + beat.travel * 0.4)), 0, accuracy: 1e-9)
         XCTAssertEqual(try XCTUnwrap(clock(beat.land)), 1, accuracy: 1e-9)
+    }
+
+    func testTheLastClockIsGoneBeforeTheFigureIsSolid() throws {
+        let script = try RecapDays.script(RecapDays.one)
+        let lit = try XCTUnwrap(script.frame(at: script.pull + 0.31).flood).items
+        XCTAssertFalse(texts(lit).contains("18:40"))
+        XCTAssertTrue(texts(lit).contains("1"))
     }
 
     func testQuietDay() throws {

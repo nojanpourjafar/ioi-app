@@ -342,7 +342,7 @@ struct RecapScript: Sendable {
                 }
             } else {
                 // The last words leave as the card arrives, so the light is never empty.
-                let fade = 1 - ease(t - pull, 0.4) { $0 }
+                let fade = 1 - ease(t - pull, 0.3) { $0 }
                 if let cur, fade > 0 { words(cur, fade: fade) }
                 let p = ease(t - pull, 0.7, Self.io)
                 line(max(-48, x(0)), min(Self.width + 48, x(24)), y)
