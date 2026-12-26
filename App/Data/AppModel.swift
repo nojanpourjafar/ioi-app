@@ -549,7 +549,9 @@ final class AppModel {
             guard await device.requestNotifications() else { return false }
         }
         guard me == user else { return false }
-        return change { $0.evening = on ? true : nil }
+        // A full phone is not a refusal: the screens read false as notifications off.
+        change { $0.evening = on ? true : nil }
+        return true
     }
 
     /// A day with nothing left on it has no film to announce. Called before the deletion is saved, so a

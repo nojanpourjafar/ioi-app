@@ -73,6 +73,16 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(phone.device.evening[today + 1])
     }
 
+    func testAFullPhoneIsNotTakenForNotificationsBeingOff() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.disk.full = true
+        let done = await model.setEveningNote(true)
+        XCTAssertTrue(done)
+        XCTAssertTrue(model.sync.saveFailed)
+    }
+
     func testNoEveningNoteAfterHalfPastEightOrWithNotificationsOff() async throws {
         let phone = Phone()
         let model = await phone.launch()
