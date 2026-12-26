@@ -299,7 +299,9 @@ final class AppTests: XCTestCase {
         tap("I have an account")
         tap("Send code")
         type("123456", into: "codeField")
-        type("newname", into: "nameField")
+        // The name typed before is still there, so typing it again would double it.
+        see(app.textFields["nameField"])
+        XCTAssertEqual(app.textFields["nameField"].value as? String, "newname")
         tap("Finish setup")
         see(app.buttons["Log an IOI"])
         tap("Friends")
