@@ -127,6 +127,8 @@ struct RecapCover: View {
     private func post() {
         Task {
             await model.postDay(day)
+            // Taken back while it was being sent: that has its own message.
+            guard model.isSharing(day: day) else { return }
             let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
             message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting,
                                          unsaved: model.sync.saveFailed)
