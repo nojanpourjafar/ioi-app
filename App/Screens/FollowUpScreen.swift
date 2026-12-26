@@ -111,7 +111,7 @@ struct FollowUpScreen: View {
             // Only this step is certain: "Not this time" ends it.
             moment(entry, 1, of: 1)
         } footer: {
-            question("Did you approach?", "An approach adds 3 points, however it goes.")
+            question("Did you approach?", "Either answer is fine. A no from them ends it.")
             Button("Yes, I did") {
                 move(to: .gotContact, if: model.answer(id, approached: .yes))
             }
