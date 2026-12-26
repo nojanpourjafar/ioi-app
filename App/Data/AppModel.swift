@@ -188,7 +188,7 @@ final class AppModel {
                 return FriendRecap(owner: profile, day: day, entries: entries.sorted { $0.occurredAt < $1.occurredAt },
                                    reactions: reactions.map(\.kind), mine: reactions.first { $0.from == me }?.kind)
             }
-        }.sorted { ($1.day, $0.owner.name) < ($0.day, $1.owner.name) }
+        }.sorted { ($1.day, $0.owner.name, $0.owner.id.raw) < ($0.day, $1.owner.name, $1.owner.id.raw) }
     }
 
     /// This week's card with a friend, and who is known to have done it. None with someone reported.

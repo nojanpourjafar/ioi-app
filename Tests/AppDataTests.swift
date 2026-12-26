@@ -2010,6 +2010,20 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.entries.count, 250)
     }
 
+    func testFriendsWithOneNameKeepOneOrderInTheFeed() async throws {
+        let phone = Phone()
+        let ids = (10..<22).map { UserID(raw: "friend-\($0)") }
+        phone.backend.friendList = ids.map { Profile(id: $0, name: "Sam") }
+        phone.backend.feedList = ids.map {
+            FeedItem(owner: $0, entry: SharedIOI(id: IOIID(raw: "of-\($0.raw)"), occurredAt: phone.device.time,
+                                                 loggedAt: phone.device.time, utcOffset: 0, approached: false, posted: true))
+        }
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        await model.refreshSocial()
+        XCTAssertEqual(model.feed.map(\.owner.id), ids)
+    }
+
     func testFriendsDataIsSavedApartFromTheLog() async throws {
         let phone = Phone()
         var model = await phone.launch()
