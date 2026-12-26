@@ -365,6 +365,9 @@ final class SupabaseBackendTests: XCTestCase {
             let error = await upsert()
             XCTAssertEqual(error as? BackendError, .rejected, code)
         }
+        recorder.answer(status: 425, body: #"{"code":"PT425","message":"future_time"}"#)
+        let early = await upsert()
+        XCTAssertEqual(early as? BackendError, .notYet)
         // Everything else on an entry is retried, so nothing queued is dropped.
         for (status, body) in [(503, ""), (409, #"{"code":"23503","message":"no profile yet"}"#),
                                (401, #"{"code":"PGRST301","message":"JWT expired"}"#),

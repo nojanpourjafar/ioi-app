@@ -250,7 +250,7 @@ select is((select day from iois where id = '10000000-0000-0000-0001-000000000012
 
 select pg_temp.login('2');
 select lives_ok($$ select pg_temp.log('2', 1, false, -540) $$, '9 minutes ahead is accepted');
-select throws_ok($$ select pg_temp.log('2', 2, false, -660) $$, 'PT422', 'future_time', '11 minutes ahead is refused');
+select throws_ok($$ select pg_temp.log('2', 2, false, -660) $$, 'PT425', 'future_time', '11 minutes ahead is refused');
 select throws_ok($$ insert into iois (id, occurred_at, logged_at, utc_offset) values (gen_random_uuid(), 100000, 100000, 60000) $$, 'PT422', 'bad_offset', 'offset out of range');
 reset role;
 insert into iois (id, owner, occurred_at, logged_at, utc_offset) values

@@ -307,7 +307,12 @@ func everyRefusal(on stage: any Stage) async throws {
     try await a.upsert(entry(tenth, at: noon - 540, posted: false))
     let mine = try await a.myEntries(fromDay: day)
     XCTAssertEqual(mine.map(\.occurredAt), (0..<10).reversed().map { noon - $0 * 60 }, "oldest first")
-    await assertRejected("a time in the future") { try await a.upsert(entry(fresh(), at: now + 3600)) }
+    do {
+        try await a.upsert(entry(fresh(), at: now + 3600))
+        XCTFail("a time in the future was accepted")
+    } catch {
+        XCTAssertEqual(error as? BackendError, .notYet)
+    }
     await assertRejected("an offset no place has") { try await a.upsert(entry(fresh(), offset: 15 * 3600)) }
 
     // Invites: at most twenty open, each used once.

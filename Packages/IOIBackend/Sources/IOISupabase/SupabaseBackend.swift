@@ -76,6 +76,8 @@ public struct SupabaseBackend: Backend {
             return try await body()
         } catch let error as PostgrestError where refusal(error.code ?? "") {
             throw BackendError.rejected
+        } catch let error as PostgrestError where error.code == "PT425" {
+            throw BackendError.notYet
         } catch AuthError.sessionMissing {
             throw BackendError.signedOut
         } catch let AuthError.api(_, _, _, response) where [400, 401, 403, 404].contains(response.statusCode) {

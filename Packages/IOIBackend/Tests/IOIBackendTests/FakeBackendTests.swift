@@ -540,8 +540,11 @@ final class FakeBackendTests: XCTestCase {
         let (b, _) = try await world.user("Ben")
         try await a.upsert(ioi("soon", at: noon + 600))
         try await a.upsert(ioi("old", at: day))
-        let bad = [ioi("future", at: noon + 601), ioi("logged", logged: noon + 601),
-                   ioi("east", offset: 15 * 3600), ioi("west", offset: -13 * 3600)]
+        for entry in [ioi("future", at: noon + 601), ioi("logged", logged: noon + 601)] {
+            let early = await failure { try await a.upsert(entry) }
+            XCTAssertEqual(early, .notYet, entry.id.raw)
+        }
+        let bad = [ioi("east", offset: 15 * 3600), ioi("west", offset: -13 * 3600)]
         for entry in bad {
             let refused = await failure { try await a.upsert(entry) }
             XCTAssertEqual(refused, .rejected, entry.id.raw)

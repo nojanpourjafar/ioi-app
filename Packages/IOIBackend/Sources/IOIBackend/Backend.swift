@@ -54,6 +54,8 @@ public enum BackendError: Error, Equatable, Sendable {
     /// The server refused this for good. Retrying cannot help; any other error can be retried.
     case rejected
     case signedOut
+    /// An entry timed after the server's clock. It is accepted once that time has come.
+    case notYet
 }
 
 /// Everything the app can ask of the server. Days are `dayNumber` values.

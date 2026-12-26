@@ -260,9 +260,9 @@ public actor FakeServer {
         // Only new ids are checked against the clock and the daily cap.
         let latest = now() + 600
         let day = Self.day(of: entry)
-        guard !(deleted[me]?.contains(entry.id) ?? false),
-              entry.occurredAt <= latest, entry.loggedAt <= latest,
-              (-12 * 3600...14 * 3600).contains(entry.utcOffset),
+        guard !(deleted[me]?.contains(entry.id) ?? false) else { throw BackendError.rejected }
+        guard entry.occurredAt <= latest, entry.loggedAt <= latest else { throw BackendError.notYet }
+        guard               (-12 * 3600...14 * 3600).contains(entry.utcOffset),
               mine(me).filter({ Self.day(of: $0) == day }).count < 10
         else { throw BackendError.rejected }
         rows[entry.id] = (me, entry)

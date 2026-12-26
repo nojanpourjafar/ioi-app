@@ -58,6 +58,22 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.backend.upserts.contains { $0.1.posted })
     }
 
+    func testAnEntryTheServerCallsTooEarlyWaitsAndGoesLater() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.tooEarly = true
+        let id = logged(model.log())
+        await model.upload()
+        XCTAssertEqual(model.sync.waiting, [id])
+        XCTAssertEqual(model.sync.refused, [])
+        XCTAssertFalse(model.sync.offline)
+        phone.backend.tooEarly = false
+        await model.upload()
+        XCTAssertEqual(model.sync.waiting, [])
+        XCTAssertEqual(phone.backend.upserts.map { $0.1.id }, [id])
+    }
+
     func testTheEveningNoteIsOffUntilAskedForAndOnlyForADayWithAnEntry() async throws {
         let phone = Phone()
         let model = await phone.launch()

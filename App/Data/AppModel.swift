@@ -1072,6 +1072,9 @@ final class AppModel {
                 refused = true
             } catch BackendError.signedOut {
                 return
+            } catch BackendError.notYet {
+                // The phone's clock was ahead. It stays waiting and goes once the time has come.
+                continue
             } catch where isOffline(error) {
                 // Every other entry would wait out the same timeout.
                 failed = true

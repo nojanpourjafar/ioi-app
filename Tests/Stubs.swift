@@ -25,6 +25,7 @@ final class StubBackend: Backend {
     /// Runs once, while the feed is being fetched, before it answers with what it had.
     var duringFeed: (@MainActor @Sendable () async throws -> Void)?
     var rejected: Set<IOIID> = []
+    var tooEarly = false
     var upserts: [(UserID, SharedIOI)] = []
     var deletes: [IOIID] = []
     var friendList: [Profile] = []
@@ -114,6 +115,7 @@ final class StubBackend: Backend {
         try call("upsert \(String(reflecting: entry))")
         let user = try me()
         await duringUpsert?()
+        if tooEarly { throw BackendError.notYet }
         if rejected.contains(entry.id) { throw BackendError.rejected }
         upserts.append((user, entry))
         server[user, default: [:]][entry.id] = entry
