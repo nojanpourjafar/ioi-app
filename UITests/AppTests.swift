@@ -500,6 +500,9 @@ final class AppTests: XCTestCase {
         expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: eveningSwitch)
         waitForExpectations(timeout: 5)
         shot("you")
+        tap("Sign out other devices")
+        tap("Sign them out")
+        see(text("Other devices are signed out. One already open can last up to an hour."))
         for (row, name) in [("Saved contacts", "contacts"), ("Selfies", "selfies"), ("Your entries", "entries"),
                             ("Blocked people", "blocked")] {
             open(row)
@@ -673,7 +676,7 @@ final class AppTests: XCTestCase {
         tap("You")
         see(eveningSwitch)
         XCTAssertEqual(eveningSwitch.value as? String, "1")
-        open("Sign out")
+        tap("Sign out")
         tap("Yes, sign out")
         see(app.buttons["Set up IOI"])
     }

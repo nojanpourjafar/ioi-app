@@ -11,6 +11,8 @@ struct YouScreen: View {
     @State var page: LegalPage?
     @State var deleting = false
     @State var signingOut = false
+    @State var signingOutOthers = false
+    @State var done: String?
     @State var error: String?
     @State var noteRefused = false
     let open: (Route) -> Void
@@ -66,6 +68,14 @@ struct YouScreen: View {
                     button("Community rules") { page = .rules }
                     button("Contact", "How to reach us") { page = .contact }
                     button("Acknowledgements") { page = .licences }
+                    button("Sign out other devices", arrow: false) { signingOutOthers = true }
+                        .confirmationDialog("Sign out other devices?", isPresented: $signingOutOthers,
+                                            titleVisibility: .visible) {
+                            Button("Sign them out") { signOutOthers() }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("This iPhone stays signed in.")
+                        }
                     button("Sign out", arrow: false) { signingOut = true }
                         .confirmationDialog("Sign out?", isPresented: $signingOut, titleVisibility: .visible) {
                             Button("Yes, sign out") {
@@ -84,6 +94,7 @@ struct YouScreen: View {
                 }
                 // Further off, or it reads as more that friends can see.
                 .padding(.top, 48)
+                if let done { Muted(done, font: .footnote) }
                 ErrorText(text: error)
             } footer: {
             }
@@ -91,6 +102,21 @@ struct YouScreen: View {
         }
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
+    }
+
+    private func signOutOthers() {
+        error = nil
+        done = nil
+        Task {
+            do {
+                try await model.signOutOthers()
+                let said = "Other devices are signed out. One already open can last up to an hour."
+                done = said
+                announceResult(said)
+            } catch {
+                self.error = "Couldn't sign out other devices. Check your connection and try again."
+            }
+        }
     }
 
     private var signOutMessage: String {
