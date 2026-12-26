@@ -224,7 +224,9 @@ jobs:
       - name: Build the heart-rate version
         run: |
           bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -configuration Development -destination "platform=watchOS Simulator,id=$SIM" -derivedDataPath build/development
-          plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist | grep -E 'NSHealthShare|workout-processing'
+          plist=$(plutil -p build/development/Build/Products/Development-watchsimulator/IOIWatch.app/Info.plist)
+          grep NSHealthShare <<<"$plist"
+          grep workout-processing <<<"$plist"
       - name: Test the heart-rate prompt
         id: tests
         timeout-minutes: 25
