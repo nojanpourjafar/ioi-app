@@ -249,7 +249,7 @@ The thresholds are provisional. A missing prompt is a useful result, not necessa
 
 | # | Test and steps | Expected | Also write down if it fails |
 |---|---|---|---|
-| 8 | **Permissions.** Tap Start session and allow Health and Motion. | A running timer and "Catch on". If you refuse, a message says it is off and why. | The exact message |
+| 8 | **Permissions.** Tap Start session and allow Health and Motion. | A running timer and "Catch on". After a minute without a reading it says "No heart rate". If you refuse, a message says it is off and why. | The exact message |
 | 9 | **No prompt while moving.** After 4 minutes of a session, walk briskly or climb stairs. | No question. | What you were doing when it asked |
 | 10 | **Prompt.** Sit still for at least 5 minutes, then raise your pulse without moving your wrist (hard leg squeeze for about a minute). | A buzz and "Catch an IOI?" if your pulse rose by about 15 quickly (well under a minute) and stayed up for at least a minute. **Yes, log it** saves an entry timed when the watch asked, about a minute after the jump. | Resting and peak heart rate from the Health app |
 | 11 | **Prompt expiry and cooldown.** Ignore a prompt for 2 minutes, then repeat test 10 within 15 minutes. | It disappears, and no second prompt comes. | Times of both |
