@@ -382,6 +382,7 @@ final class AppTests: XCTestCase {
         launch("friends")
         tap("Friends")
         see(app.buttons["Play Sam's recap"].firstMatch)
+        see(app.buttons["Sam, You both did this week's card"])
         shot("feed")
         tap("Fire")
         tap(more("Sam"))
@@ -404,6 +405,9 @@ final class AppTests: XCTestCase {
         shot("report-reasons")
         tap("Harassment or bullying")
         gone(app.buttons["Harassment or bullying"])
+        // Nothing asks the two to do something together after that, though Sam is still a friend.
+        gone(app.buttons["Sam, You both did this week's card"])
+        XCTAssertFalse(app.buttons["Sam, This week's card"].exists)
         // Sam's newest recap is now yesterday's.
         tap("Play Sam's recap")
         see(starting("Recap: 3 IOIs,"))
@@ -439,12 +443,20 @@ final class AppTests: XCTestCase {
         XCTAssertFalse(app.buttons["Report or block Casey"].exists, "unblocking must not restore the friendship")
         tap("Invite")
         see(app.staticTexts["inviteCode"])
+        let code = app.staticTexts["inviteCode"].frame
+        XCTAssertGreaterThan(code.width, code.height * 1.5, "the code is on one line")
         shot("invite")
         tap("Enter a friend's code")
-        type("NOSUCHCODE", into: "codeField")
+        type("ABC", into: "codeField")
+        tap("Add friend")
+        see(text("A code is 10 letters and numbers. Check it and try again."))
+        shot("invite-mistyped")
+        type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "ZZZZZZZZZZ", into: "codeField")
         tap("Add friend")
         see(text("This invite can't be used."))
-        shot("invite-error")
+        see(starting("A code works once"))
+        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
+        shot("invite-refused")
         tap("Cancel")
 
         tap("Board")
@@ -841,23 +853,6 @@ final class AppTests: XCTestCase {
         see(text("Request sent. Friends appear here once they accept."))
         see(app.buttons["I have a code"])
         shot("invite-signup-waiting")
-    }
-
-    func testInviteCodeThatFails() {
-        launch("friends")
-        tap("Friends")
-        tap("Invite")
-        tap("Enter a friend's code")
-        type("ABC", into: "codeField")
-        tap("Add friend")
-        see(text("A code is 10 letters and numbers. Check it and try again."))
-        shot("invite-mistyped")
-        type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "ZZZZZZZZZZ", into: "codeField")
-        tap("Add friend")
-        see(text("This invite can't be used."))
-        see(starting("A code works once"))
-        XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
-        shot("invite-refused")
     }
 
     func testUnderFourteenWithSignInIsStopped() {
