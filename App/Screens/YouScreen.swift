@@ -236,6 +236,10 @@ private struct ContactsScreen: View {
                                         titleVisibility: .visible) {
                         Button("Delete all", role: .destructive) {
                             model.deleteAllContacts()
+                            // Spoken only if they are really gone: the list just empties.
+                            if !model.entries.contains(where: { model.contact($0.id) != nil }) {
+                                announceResult("Contacts deleted")
+                            }
                         }
                         Button("Keep them", role: .cancel) {}
                     }
@@ -337,7 +341,7 @@ private struct BlockedScreen: View {
                             Task {
                                 do {
                                     try await model.unblock(person.id)
-                                    AccessibilityNotification.Announcement("Unblocked \(person.name)").post()
+                                    announceResult("Unblocked \(person.name)")
                                 } catch {
                                     self.error = "That didn't go through. Try again."
                                 }
