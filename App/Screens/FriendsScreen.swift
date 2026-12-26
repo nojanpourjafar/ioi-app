@@ -134,7 +134,7 @@ struct FriendsScreen: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("\(recap.entries.count)").figure(.head, tabular: false)
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(recap.entries.count == 1 ? "IOI" : "IOIs")
                     if approaches > 0 { Muted(counted(approaches, "approach", "approaches"), font: .footnote) }
                 }
