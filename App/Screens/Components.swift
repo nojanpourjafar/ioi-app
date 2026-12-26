@@ -293,22 +293,26 @@ extension SharedIOI {
     }
 }
 
-/// "Today", "Yesterday" or "Sat 19 Dec" for a `dayNumber`.
+/// "Today", "Yesterday" or "Sat 19 Dec" for a `dayNumber`, with the year once the date could be this year's too.
 func dayName(_ day: Int, today: Int) -> String {
     switch today - day {
     case 0: "Today"
     case 1: "Yesterday"
+    case 300...: "\(shortDate(day)) \(yearFormat.string(from: Date(timeIntervalSince1970: Double(day * 86400))))"
     default: shortDate(day)
     }
 }
 
-private let shortDateFormat: DateFormatter = {
+private let shortDateFormat = dateFormat("EEE d MMM")
+private let yearFormat = dateFormat("yyyy")
+
+private func dateFormat(_ pattern: String) -> DateFormatter {
     let format = DateFormatter()
     format.locale = Locale(identifier: "en_US_POSIX")
     format.timeZone = TimeZone(secondsFromGMT: 0)
-    format.dateFormat = "EEE d MMM"
+    format.dateFormat = pattern
     return format
-}()
+}
 
 func shortDate(_ day: Int) -> String {
     shortDateFormat.string(from: Date(timeIntervalSince1970: Double(day * 86400)))

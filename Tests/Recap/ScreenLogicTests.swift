@@ -51,4 +51,10 @@ final class ScreenLogicTests: XCTestCase {
         let entry = Entry(id: one, occurredAt: 0, loggedAt: 0, utcOffset: 0, source: .phone)
         XCTAssertNotEqual(Route.log(.unavailable).id, Route.log(.logged(entry)).id)
     }
+
+    func testADayFromLastYearSaysItsYear() {
+        XCTAssertEqual(dayName(20441, today: 20442), "Yesterday")
+        XCTAssertEqual(dayName(20441, today: 20470), "Fri 19 Dec")
+        XCTAssertEqual(dayName(20441, today: 20806), "Fri 19 Dec 2025")
+    }
 }
