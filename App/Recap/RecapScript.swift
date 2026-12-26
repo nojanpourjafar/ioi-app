@@ -79,7 +79,7 @@ struct RecapScript: Sendable {
     }
 
     static let width = 393.0, height = 699.0
-    static let about = "IOI: a glance or a smile. Mine, played back."
+    static let about = "IOI: a look or a smile. Mine, played back."
     /// The lowest thing on the end card: the hour labels under its line.
     private static let cardBottom = 645.0
     private static let intro = 1.6, pullBack = 1.2, minHold = 2.8
