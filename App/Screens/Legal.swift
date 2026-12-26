@@ -90,7 +90,7 @@ enum LegalPage: String, Identifiable {
              "Don't approach where it isn't safe or welcome. Under 18, don't approach adults. 18 or over, don't approach anyone under 18.",
              "No bullying, sexual content, hate or fake age.",
              "See a problem? Report or block. Reporting a person, not just a recap, also blocks them. In danger, call emergency services.",
-             "There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts."]
+             "There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts. If we closed your account and you think that was wrong, write to \(supportEmail)."]
         case .contact:
             ["Write to \(supportEmail). Reports are read within 24 hours."]
         case .licences:

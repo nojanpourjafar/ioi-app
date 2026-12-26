@@ -12,7 +12,7 @@ Effective [DATE]. These are an agreement between you and [COMPANY NAME]. By crea
 5. No bullying, sexual content, hate or fake age.
 6. See a problem? Report or block. Reporting a person, not just a recap, also blocks them. In danger, call emergency services.
 
-There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts.
+There is no tolerance for objectionable content or abusive users. We review reports within 24 hours and may remove content or close accounts. If we closed your account and you think that was wrong, write to [SUPPORT EMAIL].
 
 ## Terms
 - You must be 14 or older. If you are under 18, a parent or guardian should agree to these terms with you.
