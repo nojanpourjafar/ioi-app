@@ -42,13 +42,14 @@ struct Onboarding: View {
                         step = model.account == .signedOut ? .email : .name
                     }
                     case .email: EmailStep(email: $email, creating: creating,
-                                           back: { step = creating ? .consent : .intro }) { step = .code }
+                                           back: { step = creating ? .consent : .intro },
+                                           contact: { page = .contact }) { step = .code }
                     case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
-                                         setUp: setUp) {
+                                         setUp: setUp, contact: { page = .contact }) {
                         // "I have an account" skipped the age and consent screens.
                         step = birthDate.isEmpty ? .birth : .name
                     }
-                    case .name: NameStep(birthDate: birthDate, back: { step = .birth })
+                    case .name: NameStep(birthDate: birthDate, back: { step = .birth }, contact: { page = .contact })
                     }
                 }
             }
@@ -338,6 +339,7 @@ private struct EmailStep: View {
     @Binding var email: String
     let creating: Bool
     let back: () -> Void
+    let contact: () -> Void
     let next: () -> Void
     @State private var busy = false
     @State private var error: String?
@@ -366,6 +368,8 @@ private struct EmailStep: View {
                 .buttonStyle(.app())
                 .disabled(busy || !email.contains("@"))
             Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy)
+            // A closed account and a mistyped address fail alike, so both get a way to ask.
+            if error != nil { Button("Contact", action: contact).buttonStyle(.app(.quiet)) }
         }
     }
 
@@ -394,6 +398,7 @@ private struct CodeStep: View {
     let creating: Bool
     let changeEmail: () -> Void
     let setUp: () -> Void
+    let contact: () -> Void
     let next: () -> Void
     @State private var code = ""
     /// This email's code was right. An account still loading may be one signed in to before "Change email".
@@ -454,7 +459,7 @@ private struct CodeStep: View {
                         resent = note
                         AccessibilityNotification.Announcement(note).post()
                     } catch {
-                        self.error = "Couldn't send a code. Wait a minute, then try again."
+                        self.error = "Couldn't send a code. Check your connection, or wait a minute, then try again."
                     }
                     resending = false
                 }
@@ -466,6 +471,7 @@ private struct CodeStep: View {
             if !creating {
                 Button("Set up a new account", action: setUp).buttonStyle(.app(.quiet)).disabled(busy)
             }
+            if error != nil { Button("Contact", action: contact).buttonStyle(.app(.quiet)) }
         }
     }
 
@@ -505,6 +511,7 @@ private struct NameStep: View {
     @Environment(AppModel.self) private var model
     let birthDate: String
     let back: () -> Void
+    let contact: () -> Void
     @State private var name = ""
     @State private var busy = false
     @State private var error: String?
@@ -529,6 +536,7 @@ private struct NameStep: View {
             finishButton
             // The date can still be corrected until the account is set up.
             Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy)
+            if error != nil { Button("Contact", action: contact).buttonStyle(.app(.quiet)) }
         }
     }
 
@@ -559,7 +567,7 @@ private struct NameStep: View {
                 try await model.createProfile(name: trimmed, birthDate: birthDate, systemBand: band)
                 _ = await model.requestNotifications()
             } catch BackendError.rejected {
-                error = "That name can't be used, or the birth date doesn't match. Try another name."
+                error = "That name can't be used, or the birth date doesn't match. Try another name, or go back and check the date."
             } catch BackendError.signedOut {
                 await model.refresh()
             } catch AccountError.underAge {
