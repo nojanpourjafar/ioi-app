@@ -217,10 +217,12 @@ PG="$(brew --prefix libpq)/bin"
 DB='paste-the-connection-string'
 mkdir -p ~/ioi-backups && cd ~/ioi-backups
 "$PG/pg_dump" "$DB" --data-only -t auth.users -t auth.identities -t 'public.*' -t 'private.*' -f backup.sql &&
-  openssl enc -aes-256-cbc -pbkdf2 -in backup.sql -out "$(date +%F).enc" && rm backup.sql
+  openssl enc -aes-256-cbc -pbkdf2 -in backup.sql -out "$(date +%F).enc"
+rm -f backup.sql
 ```
 
-The file holds email addresses and birth dates. Keep it encrypted, never in this repository, and
+`openssl` asks for a password twice. If it says they didn't match, run the block again. The file holds
+email addresses and birth dates. Keep it encrypted, never in this repository, and
 delete copies older than four weeks (they still contain people who have since deleted their account).
 
 **To restore:** do steps 1 to 6 on a new project, set up the report alert again, then:
@@ -228,7 +230,8 @@ delete copies older than four weeks (they still contain people who have since de
 ```sh
 openssl enc -d -aes-256-cbc -pbkdf2 -in 2027-01-31.enc -out backup.sql
 "$PG/psql" "$DB" -v ON_ERROR_STOP=1 --single-transaction -c 'set session_replication_role = replica' \
-  -c 'truncate private.blocked_words, private.report_alert' -f backup.sql && rm backup.sql
+  -c 'truncate private.blocked_words, private.report_alert' -f backup.sql
+rm -f backup.sql
 ```
 
 `DB` is now the new project's string. A new project has a new address and key, so **the app has to
