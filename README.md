@@ -1,8 +1,8 @@
 # IOI
 
-You know when someone smiles at you, and you only think of saying hello an hour later? This app is for that.
+IOI is an iPhone and Apple Watch app for people 14 and up who want to be a little braver about saying hello. [Run it on your Mac](#run-it) without a server.
 
-Tap your Apple Watch when it happens. Your iPhone asks "Did you approach?", which means did you say hello. Then play your whole day back like a tiny movie, and share it with friends if you like.
+You know when someone smiles at you, and you only think of saying hello an hour later? Tap your Apple Watch when it happens. Your iPhone asks "Did you approach?", which means did you say hello. Then play your whole day back like a tiny movie, and share it with friends if you like.
 
 ![Five iPhone screens: today's count, the approach question, the recap, the friends feed and the leaderboard](docs/images/iphone.png)
 
@@ -15,6 +15,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 - **Note one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
 - **Say hello, or don't.** A no is fine.
 - **Watch your day.** A short recap you can post to friends or save as a video.
+- **Change your mind.** Take back today's or yesterday's post with Stop sharing, or remove a selfie and keep the entry.
 - **Do the card.** Each week you and each friend get the same small kind thing to do, like thanking someone by name. Your tick shows only once you've both done it.
 - **Your week, with friends.** 1 point for noticing, 3 more if you approached. The board resets every Monday, so a bad week doesn't matter.
 
