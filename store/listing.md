@@ -25,7 +25,7 @@ It is a small private log for people who are a bit shy. An IOI is a look or a sm
 • Add friends you know with a one-time invite code, cheer on the days they post and play your week back.
 • Get a small weekly card with each friend, like thanking someone by name. Skip it if you want.
 
-Your points are about what you did: 1 for noticing and 3 more for walking over, however it goes. A weekly board shows yours next to your friends'. Nobody you meet is rated or named.
+Your points are about what you did: 1 for noticing and 3 more for walking over, however it goes. A weekly board shows yours next to your friends'. Nobody you meet is rated, or shown to anyone else.
 
 An entry is your own note. It does not prove what anyone else was thinking. Maybe they were reading the sign behind you.
 
