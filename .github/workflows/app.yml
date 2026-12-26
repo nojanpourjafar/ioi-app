@@ -39,7 +39,28 @@ defaults:
     shell: bash
 # GitHub runs at most 5 macOS jobs at once on a free account. The tests use all 5.
 jobs:
+  # A push to main of a commit that already passed (a fast-forward of next) needs no Mac.
+  tested:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      done: ${{ steps.tested.outputs.done }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-tested.sh
+
   iphone-tests:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.done != 'true' }}
     runs-on: macos-26
     timeout-minutes: 50
     strategy:
@@ -90,6 +111,8 @@ jobs:
           if-no-files-found: ignore
 
   watch-tests:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.done != 'true' }}
     runs-on: macos-26
     timeout-minutes: 50
     steps:
@@ -130,6 +153,8 @@ jobs:
           if-no-files-found: ignore
 
   store-build:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.done != 'true' }}
     runs-on: macos-26
     timeout-minutes: 55
     steps:
@@ -182,6 +207,8 @@ jobs:
 
   # What only the Development configuration has: the heart-rate prompt and walk-by.
   development-build:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.done != 'true' }}
     runs-on: macos-26
     timeout-minutes: 55
     steps:

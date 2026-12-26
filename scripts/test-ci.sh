@@ -33,6 +33,23 @@ shots broken failure 0 ""
 shots empty failure 0 ""
 shots empty success 1 ""
 shots missing success 1 ""
+# ci-tested.sh: only a passing run of this commit, by this repository itself, counts.
+run() { # sha, conclusion, event, repository
+  echo "{\"head_sha\":\"$1\",\"conclusion\":\"$2\",\"event\":\"$3\",\"head_repository\":{\"full_name\":\"$4\"},\"html_url\":\"u\"}"
+}
+fake gh '[ -f runs ] || exit 1; cat runs'
+tested() { # wanted output, runs...
+  local want=$1; shift
+  : > output
+  if [ $# = 0 ]; then rm -f runs; else (IFS=,; echo "{\"workflow_runs\":[$*]}") > runs; fi
+  GH_TOKEN=x GITHUB_REPOSITORY=o/r GITHUB_SHA=abc bash "$here/ci-tested.sh" > out 2>&1 || die "tested: failed"
+  [ "$(cat output)" = "$want" ] || die "tested $*: output '$(cat output)', wanted '$want'"
+}
+tested done=true "$(run abc success workflow_dispatch o/r)"
+tested done=true "$(run abc failure push o/r)" "$(run abc success push o/r)"
+tested "" "$(run abc success pull_request o/r)" "$(run abc success push fork/r)" \
+  "$(run def success push o/r)" "$(run abc cancelled push o/r)"
+tested ""
 # ci-boot.sh: the stand-in refuses to boot the first $FAILS times.
 fake sleep ':'
 fake jq 'cat > /dev/null; [ "$7" = Phone ] && echo U1'
