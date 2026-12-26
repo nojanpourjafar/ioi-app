@@ -58,7 +58,7 @@ For a lawyer (from news and law firm summaries, or not read):
 - [ ] 5. Set up a support email.
 - [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`. A store build stops while `Legal.swift` has any.
 - [ ] 7. Lawyer: privacy policy, terms, teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
-- [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect.
+- [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect. First remove "Not on the App Store yet" from `store/site/index.html` (the notice and the page description).
 - [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
 - [ ] 9. Create the Supabase project and an email (SMTP) provider. Apply the migrations and the `delete-account` function. Paste the code email template. Confirm the `purge-old-reports` job runs.
 - [ ] 10. Set `SERVER_URL` and `SERVER_KEY`, and make the build you submit with **For the App Store** ticked (`docs/testflight.md`).
