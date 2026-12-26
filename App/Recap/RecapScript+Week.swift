@@ -155,8 +155,9 @@ extension RecapScript {
                 if opacity <= 0 { continue }
                 let y = Self.mix(filmTop + 32, first + Double(k) * spacing, settle)
                 let size = Self.mix(16, min(14, max(3, spacing * 0.6)), settle)
+                // A name of 24 emoji is wider than the card.
                 text(row.label, 24, y - Self.mix(30, 26, settle), 13,
-                     opacity * (spacing >= 34 ? 1 : 1 - settle), display: false)
+                     opacity * (spacing >= 34 ? 1 : 1 - settle), display: false, maxWidth: 345)
                 items.append(.rect(RecapRect(x: 24, y: y - 1, width: 345, height: 2,
                                              ink: lit ? .base : .line, opacity: opacity * (lit ? 0.5 : 1))))
                 let grown = Self.pop(ease(age, 0.35) { $0 })

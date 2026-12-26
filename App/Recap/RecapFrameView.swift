@@ -131,10 +131,10 @@ struct RecapFrameView: View {
             text.display ? (0.9, 0.9, 0.3) : (1.45, 0.952, 0.241)
         let baseline = top + size * (box + ascender - descender) / 2
         var fit: CGFloat = 1, x = CGFloat(text.x)
-        if text.trailing {
+        if text.trailing || text.maxWidth != nil {
             let width = resolved.measure(in: room).width
             if let limit = text.maxWidth { fit = min(1, CGFloat(limit) / width) }
-            x -= width * fit
+            if text.trailing { x -= width * fit }
         }
 
         var layer = context

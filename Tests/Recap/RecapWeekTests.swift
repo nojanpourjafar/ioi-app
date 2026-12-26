@@ -140,6 +140,15 @@ final class RecapWeekTests: XCTestCase {
         XCTAssertEqual(texts(frame.items).filter { $0.hasPrefix("friend") }, ["friend17"])
     }
 
+    func testALongNameInARowShrinksToTheCard() throws {
+        let name = String(repeating: "🧑‍🚀", count: 24)
+        let script = try XCTUnwrap(replay(feed: [friend(name, day: monday)])).screen
+        let row = script.frame(at: script.pull).items.compactMap { item -> RecapText? in
+            if case .text(let text) = item, text.string == name { text } else { nil }
+        }
+        XCTAssertEqual(try XCTUnwrap(row.first).maxWidth, 345)
+    }
+
     // MARK: Samples
 
     private func replay(mine: [SharedIOI] = [], feed: [FriendRecap] = [],

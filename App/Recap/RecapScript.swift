@@ -27,7 +27,7 @@ struct RecapText: Equatable, Sendable {
     var tracking = -0.01
     /// Figures of equal width, for a clock that is running.
     var tabular = false
-    /// Trailing text wider than this shrinks to fit.
+    /// Text wider than this shrinks to fit.
     var maxWidth: Double?
 }
 
