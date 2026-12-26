@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(4);
+select plan(5);
 
 select is(
   (select count(*)::int from cron.job
@@ -24,6 +24,14 @@ select is(
      and database = current_database()),
   1,
   'run records older than a week are deleted daily');
+
+select is(
+  (select count(*)::int from cron.job
+   where jobname = 'purge-redeemed-codes' and active and schedule = '47 3 * * *'
+     and command = 'delete from private.redeemed_codes where expires_at <= now()'
+     and database = current_database()),
+  1,
+  'expired used codes are deleted daily');
 
 select * from finish();
 rollback;

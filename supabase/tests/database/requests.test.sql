@@ -77,6 +77,11 @@ reset role;
 select is_empty($$ select * from friend_requests $$, 'and nothing is asked again');
 delete from auth.users where id = pg_temp.u('1');
 select is_empty($$ select * from private.redeemed_codes $$, 'deleting the account removes it');
+insert into private.redeemed_codes (user_id, code, inviter, expires_at) values
+  (pg_temp.u('2'), 'OLD', pg_temp.u('3'), now() - interval '1 second'),
+  (pg_temp.u('2'), 'LIVE', pg_temp.u('3'), now() + interval '1 day');
+do $$ begin execute (select command from cron.job where jobname = 'purge-redeemed-codes'); end $$;
+select results_eq($$ select code from private.redeemed_codes $$, array['LIVE'], 'the daily job removes expired codes only');
 
 select * from finish();
 rollback;
