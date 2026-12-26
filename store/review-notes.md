@@ -8,7 +8,7 @@ IOI is a journal that helps shy people get used to saying a kind hello. A user n
 
 Ages: the app's minimum is 14. The store rating is 16+ by our choice. Date of birth is asked first. Under 14 cannot continue, which locks this install (reinstall to try another date). The entered birth date sets the age group. This build has no Declared Age Range entitlement. The server keeps 14-17 and 18+ apart.
 
-Sign in (no inbox needed): 1. Tap "I have an account". 2. Enter [REVIEW EMAIL], tap "Send code". 3. Type [REVIEW CODE] in the code field (longer than 6 digits, expected), tap "Verify". Everyone else gets a 6-digit code by email; only this account has a password. It has entries, two test friends with posted days (to try reactions, report and block) and one waiting friend request. Please try Delete account last.
+Sign in (no inbox needed): 1. Tap "I have an account". 2. Enter [REVIEW EMAIL], tap "Send code". 3. Type [REVIEW CODE] in the code field (longer than 6 digits, expected), tap "Verify". Everyone else gets a 6-digit code by email. Only this account has a password. It has entries, two test friends with posted days (to try reactions, report and block) and one waiting friend request. Please try Delete account last.
 
 Logging:
 - "Log an IOI" on iPhone. "Add an earlier one" (up to 48 hours back).
