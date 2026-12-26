@@ -245,6 +245,12 @@ private struct DoneStep: View {
         let count = still ? total : shown
         let day = model.day(of: entry)
         Page(centred: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Huge already, so large text takes the smaller face.
+                Text(entry.mark.clock).figure(textSize.isAccessibilitySize ? .number : .hero, tabular: false)
+                if entry.approached == .yes { Heading("Said hello") }
+            }
+            .accessibilityElement(children: .combine)
             score(count)
             DayLine(marks: marks(day, filled: entry.approached == .yes && count > 1, landed: landed || still),
                     axis: true, label: dayName(day, today: model.today), highlight: entry.mark.time)
@@ -289,18 +295,13 @@ private struct DoneStep: View {
     }
 
     private func score(_ count: Int) -> some View {
-        let layout = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading))
-            : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 12))
-        return layout {
-            Text("+\(count)").figure(.hero, tabular: false)
-                .foregroundStyle(entry.approached == .yes ? Color.flare : Color.ink)
-                .contentTransition(.numericText(value: Double(count)))
-            // The word goes with the figure on screen, which is still climbing.
-            Text(count == 1 ? "point" : "points").font(.title)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(counted(total, "point"))
+        Text("+\(count) \(count == 1 ? "point" : "points")")
+            .font(.title)
+            .monospacedDigit()
+            .foregroundStyle(entry.approached == .yes ? Color.flare : Color.ink)
+            .contentTransition(.numericText(value: Double(count)))
+            // The total, not the figure on screen, which may still be climbing.
+            .accessibilityLabel(counted(total, "point"))
     }
 
     /// The day's marks: this one is absent until it lands, and a ring until the points pass 1.
