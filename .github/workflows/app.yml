@@ -14,6 +14,10 @@ on:
         description: Also record the app preview video
         type: boolean
         default: false
+      older_systems:
+        description: Also test on iOS 18 and watchOS 11
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -307,4 +311,54 @@ jobs:
         with:
           name: app-preview-raw
           path: preview/raw
+          if-no-files-found: ignore
+
+  # The oldest systems the app claims, as near as the runners have them. macos-15 has them installed.
+  older-systems:
+    needs: watch-tests
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.older_systems }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci-setup.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/packages
+          key: packages-${{ runner.os }}-xcode26.3-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
+      - run: bash scripts/ci-boot.sh iOS-18-6 "iPhone SE (3rd generation)"
+      - name: Test on iOS 18
+        timeout-minutes: 30
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOITests -only-testing:IOIUITests/AppTests/testDemoScript -only-testing:IOIUITests/AppTests/testOnboarding -only-testing:IOIUITests/AppTests/testInviteLink $TIMEOUTS -resultBundlePath results/ios18.xcresult
+          # The tests stand in for the watch link and notifications; a plain launch uses the real ones.
+          id=$(awk '$1 == "BUNDLE_ID:" { print $2 }' project.yml)
+          xcrun simctl terminate "$SIM" "$id" || true
+          pid=$(xcrun simctl launch "$SIM" "$id" | awk '{print $2}')
+          sleep 15
+          kill -0 "$pid"
+          xcrun simctl shutdown "$SIM"
+      - run: bash scripts/ci-boot.sh watchOS-11-5 "Apple Watch SE (40mm) (2nd generation)"
+      - name: Test on watchOS 11
+        timeout-minutes: 20
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          bash scripts/ci-xcodebuild.sh build-for-testing -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM"
+          bash scripts/ci-warm.sh
+          bash scripts/ci-xcodebuild.sh test-without-building -project IOI.xcodeproj -scheme IOIWatch -destination "platform=watchOS Simulator,id=$SIM" -only-testing:IOIWatchUITests/WatchTests/testHomeLogAndUndo -only-testing:IOIWatchUITests/WatchTests/testWatchFaceTapLogs -retry-tests-on-failure -test-iterations 3 $TIMEOUTS -resultBundlePath results/watch11.xcresult
+          id=$(awk '$1 == "BUNDLE_ID:" { print $2 }' project.yml)
+          xcrun simctl terminate "$SIM" "$id.watchkitapp" || true
+          pid=$(xcrun simctl launch "$SIM" "$id.watchkitapp" | awk '{print $2}')
+          sleep 15
+          kill -0 "$pid"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-older
+          path: results
           if-no-files-found: ignore
