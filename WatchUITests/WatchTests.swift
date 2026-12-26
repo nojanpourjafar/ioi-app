@@ -17,6 +17,10 @@ final class WatchTests: XCTestCase {
 
     private var log: XCUIElement { app.buttons["log"] }
 
+    private var dayLine: XCUIElement {
+        app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Today: '")).firstMatch
+    }
+
     private func expect(_ identifier: String, _ label: String) {
         // Two for a moment while one screen replaces another.
         let text = app.staticTexts[identifier].firstMatch
@@ -61,6 +65,7 @@ final class WatchTests: XCTestCase {
     func testHomeLogAndUndo() {
         launch()
         expect("count", "0 IOIs today")
+        XCTAssertFalse(dayLine.exists, "an empty day has no line")
         screenshot("watch-home")
         log.tap()
         expect("confirmation", "Logged")
@@ -187,6 +192,7 @@ final class WatchTests: XCTestCase {
         tap("ok")
         expect("count", "1 IOI today")
         expect("sync", "Will sync")
+        XCTAssertTrue(dayLine.exists)
         screenshot("watch-unsynced")
 
         app.terminate()
