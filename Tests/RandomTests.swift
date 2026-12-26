@@ -32,6 +32,19 @@ final class RandomTests: XCTestCase {
         }
     }
 
+    /// The same again while the clock jumps by up to a year either way, the phone changes time zone
+    /// and files are found empty or cut off.
+    func testRandomClockZonesAndDamage() async throws {
+        for seed in 1...150 {
+            let run = TroubleRun(seed: UInt64(seed), wild: true)
+            try await run.play(steps: 120)
+            if let failure = run.failure {
+                XCTFail("seed \(seed): \(failure)\n" + run.steps.suffix(60).joined(separator: "\n"))
+                return
+            }
+        }
+    }
+
     func testRandomDays() async throws {
         for seed in 1...40 {
             print("RandomTests seed \(seed)")
@@ -164,10 +177,14 @@ final class RandomTests: XCTestCase {
 private final class World {
     let memory = MemoryDisk()
     let clock = StubDevice()
-    lazy var server: FakeServer = { let clock = self.clock; return FakeServer(now: { clock.time }) }()
+    lazy var server = FakeServer(now: { self.clock.time - self.ahead })
+    /// How far the phone's clock is from the true time.
+    nonisolated(unsafe) var ahead = 0
     lazy var session = FakeBackend(server: server)
     /// Notifications waiting or shown.
     var notes: Set<IOIID> = []
+    /// Seconds east of UTC where the phone is.
+    var offset = 0
 }
 
 /// One launch's disk, server and device. Once killed, nothing it does has any effect.
@@ -229,7 +246,8 @@ private final class Life: Disk, Device, @unchecked Sendable {
     func list(_ folder: String) -> [String] { memory.list(folder) }
 
     func now() -> Int { clock.time }
-    func utcOffset(at: Int) -> Int { 0 }
+    @MainActor func offset() -> Int { world.offset }
+    func utcOffset(at: Int) -> Int { MainActor.assumeIsolated { offset() } }
     func makeID() -> String { clock.makeID() }
     func sendToWatch(count: Int, lastLoggedAt: Int, day: Int, saved: [String]) {
         if !dead { clock.sendToWatch(count: count, lastLoggedAt: lastLoggedAt, day: day, saved: saved) }
@@ -383,8 +401,56 @@ private final class TroubleRun {
     /// When an account was last asked to be deleted: older watch entries may be dropped.
     private var wipedAt = 0
 
-    init(seed: UInt64) {
+    private let wild: Bool
+    /// Clock, zone and files have their own numbers, so the plain runs play as before.
+    private var other: UInt64
+
+    private func rare(_ below: Int) -> Int {
+        other = other &* 6364136223846793005 &+ 1442695040888963407
+        return Int((other >> 33) % UInt64(below))
+    }
+
+    /// One thing the world does to a phone, before the next step.
+    private func trouble() async {
+        switch rare(20) {
+        case 0:
+            let jump = [3600, 86400, 365 * 86400][rare(3)] * (rare(2) == 0 ? 1 : -1)
+            steps.append("  clock \(jump)")
+            world.clock.time += jump
+            world.ahead += jump
+        case 1:
+            world.offset = [-12, -5, 0, 3, 14][rare(5)] * 3600
+            steps.append("  zone \(world.offset)")
+        case 2:
+            // Only what can be had again: friends' data, and a state file with nothing left to send.
+            await heal()
+            guard let user = await world.session.currentUser(), model.sync.pending == 0, model.sync.refused.isEmpty,
+                  onWatch.isEmpty, !model.isAgeHeld else { return }
+            let name = ["state", "social"][rare(2)]
+            let path = "accounts/\(user.raw)/\(name)"
+            guard let bytes = world.memory.files[path] else { return }
+            let before = model.entries
+            let photos = before.filter { model.selfiePath($0).map { world.memory.files[$0] != nil } ?? false }
+            steps.append("  damaged \(name)")
+            world.memory.files[path] = rare(2) == 0 ? [] : Array(bytes.prefix(1))
+            await launch()
+            await model.upload()
+            await model.upload()
+            guard name == "state", myName != nil else { return }
+            let after = model.entries
+            for entry in before where !after.contains(where: { $0.id == entry.id }) { fail("\(entry.id.raw) lost with the state file") }
+            for entry in photos where after.first(where: { $0.id == entry.id })?.selfieFile != entry.selfieFile {
+                fail("\(entry.id.raw) lost its photo with the state file")
+            }
+        default:
+            break
+        }
+    }
+
+    init(seed: UInt64, wild: Bool = false) {
         state = seed
+        other = seed &+ 99
+        self.wild = wild
         life = Life(world)
         line = Line(world.session, life)
         model = AppModel(backend: line, disk: life, coder: coder, device: life)
@@ -493,6 +559,10 @@ private final class TroubleRun {
             guard let entry else { return }
             steps.append("  selfie \(entry.id.raw)")
             model.setSelfie(entry.id, jpeg: Array("secret".utf8))
+        case 7...10 where wild:
+            // The watch dates an entry, and the phone tells by that date whose it is: a jumping clock
+            // leaves no way to know, so this run logs on the phone only.
+            record("log", model.log())
         case 7, 8:
             let id = "watch-\(world.clock.makeID())"
             let new = Entry(id: IOIID(raw: id), occurredAt: world.clock.time, loggedAt: world.clock.time,
@@ -501,7 +571,9 @@ private final class TroubleRun {
             fromWatch.append(new)
             deliver(new)
         case 9:
-            if !fromWatch.isEmpty { deliver(fromWatch[next(fromWatch.count)]) }
+            guard !fromWatch.isEmpty else { return }
+            let again = fromWatch[next(fromWatch.count)]
+            deliver(again)
         case 10:
             // Deleted on the watch.
             guard !fromWatch.isEmpty else { return }
@@ -588,7 +660,8 @@ private final class TroubleRun {
         for id in world.notes where !here.contains(id.raw) && !onWatch.contains(id.raw) && saved { fail("notification for \(id.raw), which is not shown") }
         // One already shown stays when the note is turned off, but not for a day with nothing left.
         if !saved { unsavedDays.formUnion(entries.map { model.day(of: $0) }) }
-        for (day, at) in world.clock.evening where saved && !unsavedDays.contains(day) {
+        // A note set before the clock jumped by days waits where it was put.
+        for (day, at) in world.clock.evening where saved && !unsavedDays.contains(day) && (!wild || abs(day - model.today) <= 1) {
             if at > world.clock.time && !model.eveningNote { fail("evening note still to come, turned off") }
             if !entries.contains(where: { model.day(of: $0) == day }) { fail("evening note for day \(day), with nothing on it") }
         }
@@ -618,6 +691,7 @@ private final class TroubleRun {
         for step in 0..<count where failure == nil {
             world.clock.time += next(9) == 0 ? 3600 * (1 + next(30)) : 31 + next(900)
             let signedOut = model.account == .signedOut
+            if wild { await trouble() }
             line.calls = 0
             var account = false
             switch next(30) {
@@ -753,6 +827,9 @@ private final class TroubleRun {
 
         // Everything back: the phone and the server agree, and nothing is sent again and again.
         steps.append("end")
+        // The clock is put right. What was logged while it ran ahead has yet to happen for the server.
+        world.clock.time -= world.ahead
+        world.ahead = 0
         await heal()
         await model.systemAnswered(.adult)
         for name in ["a", "b"] where failure == nil {
@@ -764,12 +841,12 @@ private final class TroubleRun {
             check()
             line.calls = 0
             await model.upload()
-            if line.calls != 0 || model.sync.pending != 0 {
+            if line.calls > model.sync.pending || !model.sync.waiting.isSubset(of: model.early) {
                 fail("\(name): still sending, \(model.sync.pending) waiting")
             }
             let server = try await line.myEntries(fromDay: 0).map(\.id.raw)
-            let phone = model.entries.map(\.id).filter { !model.sync.refused.contains($0) }.map(\.raw)
-            if Set(server) != Set(phone) {
+            let phone = model.entries.map(\.id).filter { !model.sync.refused.contains($0) && !model.early.contains($0) }.map(\.raw)
+            if Set(server).subtracting(model.early.map(\.raw)) != Set(phone) {
                 fail("\(name): only on the server \(Set(server).subtracting(phone)), only here \(Set(phone).subtracting(server))")
             }
             let named = Set(model.entries.compactMap { model.selfiePath($0) })
