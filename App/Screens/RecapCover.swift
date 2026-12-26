@@ -59,6 +59,7 @@ struct RecapCover: View {
     @State var exporting: Task<Void, Never>?
     @State var written = 0.0
     @State var message: String?
+    @State var selfies: [IOIID: Image] = [:]
 
     var body: some View {
         if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) ?? quiet {
@@ -76,6 +77,7 @@ struct RecapCover: View {
                 .id(script.summary)
                 // A tapped notification can replace this screen without Close.
                 .onDisappear { exporting?.cancel() }
+                .task(id: selfieFiles) { await loadSelfies(selfieFiles) }
                 .overlay {
                     if exporting != nil { preparing }
                 }
@@ -114,14 +116,23 @@ struct RecapCover: View {
         if case .ready(let profile) = model.account { profile.name } else { "" }
     }
 
-    private var selfies: [IOIID: Image] {
+    private var selfieFiles: [IOIID: URL] {
+        var files: [IOIID: URL] = [:]
+        for entry in model.entries where model.day(of: entry) == day { files[entry.id] = model.selfieURL(entry) }
+        return files
+    }
+
+    /// Small copies, decoded off the main thread: a full-size one costs 6 MB, and its decode stalls the film.
+    private func loadSelfies(_ files: [IOIID: URL]) async {
         var images: [IOIID: Image] = [:]
-        for entry in model.entries where model.day(of: entry) == day {
-            if let url = model.selfieURL(entry), let image = UIImage(contentsOfFile: url.path) {
-                images[entry.id] = Image(uiImage: image)
-            }
+        for (id, url) in files {
+            guard let full = UIImage(contentsOfFile: url.path), full.size.width > 0, full.size.height > 0 else { continue }
+            // The short side still has three pixels for each point of the frame on the largest iPhone.
+            let scale = min(1, 512 / min(full.size.width, full.size.height))
+            let size = CGSize(width: full.size.width * scale, height: full.size.height * scale)
+            if let small = await full.byPreparingThumbnail(ofSize: size) { images[id] = Image(uiImage: small) }
         }
-        return images
+        selfies = images
     }
 
     private func post() {
