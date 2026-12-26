@@ -34,6 +34,8 @@
 	<true/>
 	<key>WKBackgroundModes</key>
 	<array>
+		<!-- Haptics during a workout session need audio too. -->
+		<string>audio</string>
 		<string>workout-processing</string>
 	</array>
 	<key>WKCompanionAppBundleIdentifier</key>
