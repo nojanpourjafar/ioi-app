@@ -441,7 +441,8 @@ final class AppModel {
             return .unsaved
         }
         await upload()
-        return me == user && ids.isDisjoint(with: state.dirty) ? .done : .waiting
+        // One the server never took has nothing to hide.
+        return me == user && ids.subtracting(early).isDisjoint(with: state.dirty) ? .done : .waiting
     }
 
     /// One entry, or deletion of one, sent by the watch. It is confirmed to the watch only once saved

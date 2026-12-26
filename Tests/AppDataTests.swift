@@ -98,6 +98,25 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.upserts.map { $0.1.id }, [id])
     }
 
+    func testAnEarlyEntryIsNamedAndUnpostingItNeedsNoConnection() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.tooEarly = true
+        let id = logged(model.log())
+        await model.postDay(model.today)
+        XCTAssertEqual(model.early, [id])
+        var result = await model.unpostDay(model.today)
+        XCTAssertEqual(result, .done)
+        // With the answer lost, it is no longer known that the server lacks it.
+        await model.postDay(model.today)
+        phone.backend.tooEarly = false
+        phone.backend.offline = true
+        result = await model.unpostDay(model.today)
+        XCTAssertEqual(result, .waiting)
+        XCTAssertEqual(model.early, [])
+    }
+
     func testTheWatchHearsNoCountWhileTheAccountsFileCantBeRead() async throws {
         let phone = Phone()
         let model = await phone.launch()
