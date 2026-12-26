@@ -567,7 +567,7 @@ private struct NameStep: View {
                 try await model.createProfile(name: trimmed, birthDate: birthDate, systemBand: band)
                 _ = await model.requestNotifications()
             } catch BackendError.rejected {
-                error = "That name can't be used, or the birth date doesn't match. Try another name, or go back and check the date."
+                error = "That name can't be used, or the birth date doesn't match. Try another name."
             } catch BackendError.signedOut {
                 await model.refresh()
             } catch AccountError.underAge {
