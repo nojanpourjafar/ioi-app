@@ -1,3 +1,4 @@
+import AVFoundation
 import Accessibility
 import IOIWire
 import SwiftUI
@@ -108,6 +109,12 @@ struct RecapPlayer: View {
             }
         }
         .onDisappear { sound?.stop() }
+        // Headphones pulled out: the tune must not carry on through the speaker.
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+            .receive(on: DispatchQueue.main)) { note in
+            let reason = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            if reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue { sound?.stop() }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 paused = paused ?? .now
