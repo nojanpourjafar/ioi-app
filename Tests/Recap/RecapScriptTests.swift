@@ -169,6 +169,15 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertTrue(zip(x, x.dropFirst()).allSatisfy { $1 - $0 >= 20 - 1e-9 })
     }
 
+    /// Phone and watch each allow ten a day, so an offline day can arrive with more.
+    func testMoreThanADaysLimitStaysOnTheLine() throws {
+        let script = try RecapDays.script(RecapDays.ten + RecapDays.ten)
+        let x = RecapScript.spread(script.beats)
+        // 23.2 is 04:00 itself.
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(x.first), 23)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(x.last), 369)
+    }
+
     func testNothingToPlay() {
         XCTAssertNil(RecapScript(entries: [], date: "Thu 24 Dec", name: "sam.k"))
     }

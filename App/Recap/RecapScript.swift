@@ -376,9 +376,10 @@ struct RecapScript: Sendable {
 
     // MARK: Maths
 
-    /// Marks on the full-day line, at least 20 apart so a busy hour stays countable.
+    /// Marks on the full-day line, 20 apart so a busy hour stays countable. Closer past 18, so all stay on it.
     static func spread(_ beats: [Beat]) -> [Double] {
-        spaced(beats.map { 196 + ($0.hour - 12) * wide }, by: 20, endingBy: 369)
+        spaced(beats.map { 196 + ($0.hour - 12) * wide },
+               by: min(20, 345 / Double(max(1, beats.count - 1))), endingBy: 369)
     }
 
     /// Places in order, each pushed at least `gap` past the one before, then pulled back inside `end`.
