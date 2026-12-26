@@ -353,6 +353,11 @@ private func storeWeek(_ world: DemoWorld, now: Int) async throws -> FakeBackend
         try await sam.react(owner: me, day: today, with: .fire)
         try await jordan.react(owner: me, day: today, with: .clap)
         try await world.me.react(owner: friend, day: today, with: .respect)
+        // Not posted yet, so the recap ends on Post to friends.
+        for mine in try await world.me.myEntries(fromDay: today) {
+            try await world.me.upsert(SharedIOI(id: mine.id, occurredAt: mine.occurredAt, loggedAt: mine.loggedAt,
+                                                utcOffset: mine.utcOffset, approached: mine.approached, posted: false))
+        }
     }
     return world.me
 }

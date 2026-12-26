@@ -64,16 +64,13 @@ struct RecapCover: View {
         if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) ?? quiet {
             // A week's file is only ever my own, whatever is on screen. A quiet card isn't posted or shared.
             let file: RecapScript? = week != nil ? week?.export : script.quiet == nil ? script : nil
-            VStack(spacing: 0) {
-                RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
-                            onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo ? { post() } : nil,
-                            onShare: file.map { file in { share(file) } },
-                            shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
-                            onClose: { exporting?.cancel(); close() })
-                    // The player is modal. Boxed in, it doesn't hide the bar below from VoiceOver.
-                    .accessibilityElement(children: .contain)
-                if week == nil && model.isPosted(day: day) { postedBar }
-            }
+            RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
+                        onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo ? { post() } : nil,
+                        // Also with no friends left: one added later would see the day.
+                        onUnpost: week == nil && model.isPosted(day: day) ? { unpost() } : nil,
+                        onShare: file.map { file in { share(file) } },
+                        shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
+                        onClose: { exporting?.cancel(); close() })
                 // An entry that arrives from the watch while this is open starts it again, with its own tune.
                 .id(script.summary)
                 // A tapped notification can replace this screen without Close.
@@ -88,20 +85,6 @@ struct RecapCover: View {
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }
-    }
-
-    private var postedBar: some View {
-        VStack(spacing: 8) {
-            Text("Posted. Friends can see this day's times.")
-                .font(.footnote)
-                .multilineTextAlignment(.center)
-            Button("Stop sharing") { unpost() }.buttonStyle(.app(.secondary, compact: true))
-        }
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .foregroundStyle(Color.ink)
-        .background(Color.base.ignoresSafeArea())
     }
 
     /// Covers the player, so nothing underneath can be tapped while the video is made.

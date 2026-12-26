@@ -385,8 +385,11 @@ final class AppModel {
         await upload()
     }
 
-    /// Whether friends have been shown anything from that day.
-    func isPosted(day: Int) -> Bool { entries.contains { $0.posted && self.day(of: $0) == day } }
+    /// Whether all of that day is posted. With an entry added since, there is something to post again.
+    func isPosted(day: Int) -> Bool {
+        let mine = Self.entries(entries, on: day)
+        return !mine.isEmpty && mine.allSatisfy(\.posted)
+    }
 
     /// Takes a posted day back from friends and keeps its entries.
     func unpostDay(_ day: Int) async -> UnpostResult {
