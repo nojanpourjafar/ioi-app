@@ -219,7 +219,7 @@ private struct SelfiesScreen: View {
         let taken = model.entries.filter { $0.selfieFile != nil }
         Page {
             Heading("Selfies")
-            Muted("Only on this iPhone. Delete an entry to delete its selfie.", font: .footnote)
+            Muted("Only on this iPhone. To remove one, open its entry.", font: .footnote)
             if taken.isEmpty { Muted("None yet.").padding(.top, 12) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in

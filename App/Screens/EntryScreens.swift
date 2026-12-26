@@ -290,6 +290,8 @@ private struct DetailScreen: View {
     let close: () -> Void
     let follow: (Step) -> Void
     @State private var deleting = false
+    @State private var removingSelfie = false
+    @State private var selfieError: String?
 
     var body: some View {
         if let entry = model.entries.first(where: { $0.id == id }) {
@@ -326,6 +328,23 @@ private struct DetailScreen: View {
                 // Here for someone who closed the logged screen and hasn't gone over yet.
                 ExpectedScale(entry: entry).padding(.top, 12)
                 SelfieImage(url: model.selfieURL(entry))
+                // Past the 48 hours too: taking a picture away is always allowed.
+                if entry.selfieFile != nil {
+                    Button("Remove selfie") { removingSelfie = true }.buttonStyle(.app(.quiet, compact: true))
+                        .confirmationDialog("Remove this selfie?", isPresented: $removingSelfie,
+                                            titleVisibility: .visible) {
+                            Button("Remove", role: .destructive) {
+                                let removed = model.deleteSelfie(id)
+                                selfieError = removed ? nil
+                                    : "Couldn't remove it. Free some space on this iPhone, then try again."
+                                if removed { announceResult("Selfie removed") }
+                            }
+                            Button("Keep it", role: .cancel) {}
+                        } message: {
+                            Text("The entry stays, and so does your score.")
+                        }
+                }
+                ErrorText(text: selfieError)
             } footer: {
                 Button("Delete entry") { deleting = true }.buttonStyle(.app(.secondary))
                     .confirmationDialog("Delete this entry?", isPresented: $deleting, titleVisibility: .visible) {

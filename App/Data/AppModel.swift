@@ -348,6 +348,24 @@ final class AppModel {
         return true
     }
 
+    /// Takes the selfie and nothing else, from an entry of any age. False, with the selfie kept, when
+    /// that can't be saved.
+    @discardableResult
+    func deleteSelfie(_ id: IOIID) -> Bool {
+        guard let entry = editable(id), let i = state.entries.firstIndex(where: { $0.id == id }) else { return false }
+        let saved = change {
+            $0.entries[i].selfieFile = nil
+            $0.entries[i].selfieAt = nil
+        }
+        // Not left for the next save: the screen would say it was gone, and a kill would bring it back.
+        guard saved else {
+            state.entries[i] = entry
+            return false
+        }
+        removeSelfie(entry)
+        return true
+    }
+
     /// Where the entry's selfie is, relative to the data folder.
     func selfiePath(_ entry: Entry) -> String? {
         hidden ? nil : entry.selfieFile.map { "\(folder)/selfies/\($0)" }

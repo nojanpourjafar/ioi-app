@@ -332,6 +332,26 @@ final class AppTests: XCTestCase {
         shot("onboarding-under-14")
     }
 
+    func testRemovingASelfie() {
+        launch("fresh")
+        tap("Log an IOI")
+        tap("Yes, I did")
+        see(text("Did you get their contact?"))
+        tap("No")
+        see(text("Selfie for the recap?"))
+        tap("Take selfie")
+        see(text("On your line"))
+        tap("Done")
+        tap(app.buttons["entry"].firstMatch)
+        see(app.images["Your selfie"])
+        tap("Remove selfie")
+        shot("selfie-remove-confirm")
+        tap("Remove")
+        gone(app.images["Your selfie"])
+        see(app.buttons["Add selfie"])
+        XCTAssertTrue(app.buttons["Delete entry"].exists, "the entry stays")
+    }
+
     func testEntries() {
         launch("friends", ["-demoFault", "reminder"])
         see(app.buttons["entry"].firstMatch)
