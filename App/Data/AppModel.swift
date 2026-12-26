@@ -1295,13 +1295,29 @@ final class AppModel {
     }
 
     /// Contacts and answers of entries deleted, and contacts of those answered "no", while the file couldn't be written.
+    /// And selfies the app was killed before removing.
     private func purge() {
+        purgeSelfies()
         guard let contacts = contactBook(), let answers = awkwardnessBook() else { return }
         for entry in state.entries {
             if entry.deleted || entry.approached == .no || entry.gotContact == .no, contacts.get(entry.id) != nil {
                 setContact(nil, for: entry.id)
             }
             if entry.deleted, answers.get(entry.id) != nil { setAwkwardness(nil, for: entry.id) }
+        }
+    }
+
+    /// Only those of a known entry that names another or none: a state file that was lost keeps its photos.
+    private func purgeSelfies() {
+        let paths = disk.list("\(folder)/selfies")
+        guard !paths.isEmpty else { return }
+        let named = Dictionary(state.entries.map { ($0.id.raw, $0.deleted ? nil : $0.selfieFile) },
+                               uniquingKeysWith: { a, _ in a })
+        for path in paths {
+            // `list` may answer with paths or bare names. A selfie is "<entry id>-<time>.jpg".
+            guard let name = path.split(separator: "/").last.map(String.init), let dash = name.lastIndex(of: "-"),
+                  let selfie = named[String(name[..<dash])], selfie != name else { continue }
+            disk.remove("\(folder)/selfies/\(name)")
         }
     }
 

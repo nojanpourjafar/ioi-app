@@ -141,6 +141,26 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(notes, 0)
     }
 
+    func testASelfieLeftByAKillIsRemovedLater() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let kept = logged(model.log())
+        phone.device.time += 60
+        let deleted = logged(model.log())
+        XCTAssertTrue(model.setSelfie(kept, jpeg: [1]))
+        XCTAssertTrue(model.setSelfie(deleted, jpeg: [2]))
+        model.delete(deleted)
+        // As after a kill between saving the entries and removing the files.
+        let folder = "accounts/alice/selfies"
+        for name in ["\(kept.raw)-1.jpg", "\(deleted.raw)-1.jpg", "unknown-1.jpg"] {
+            try phone.disk.write("\(folder)/\(name)", [3], .sealed)
+        }
+        await model.upload()
+        let named = model.entries.compactMap { model.selfiePath($0) }
+        XCTAssertEqual(phone.disk.list(folder).sorted(), (named + ["\(folder)/unknown-1.jpg"]).sorted())
+    }
+
     func testPastedNumbersAreCleaned() async throws {
         // As iPhone's Contacts copies them: direction marks around, no-break spaces inside.
         XCTAssertEqual(validContact(.number, "\u{202D}+1\u{A0}(604)\u{A0}555\u{2011}0142\u{202C}"), "+16045550142")
