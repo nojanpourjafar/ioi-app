@@ -11,16 +11,19 @@ All collected data: **linked to the user**, not used for tracking, purpose **App
 | Email Address | sign-in codes |
 | Name | display name shown to friends. Also kept in blocks and safety reports |
 | User ID | account id |
-| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag. Invites, friend requests, friends, blocks, reactions, weekly card ticks (week, card, friend), reports, wrong-code times. After a delete, the entry's random ID and day, for up to 13 months |
+| Contacts | the friend list in the app: friendships, friend requests, blocks, invites. Apple's definition names a "social graph". The phone's address book is never read |
+| Other User Content | entry time, time zone, time logged, approached yes/no, posted flag. Reactions, weekly card ticks (week, card, friend), reports, wrong-code times. After a delete, the entry's random ID and day, for up to 13 months |
 | Other Data Types | birth date, and whether the age range from iOS matches it |
 
-**Not collected** (stays on the device or is never read): contacts the user saves, whether they got one, selfies, how awkward they expected and found an approach, the recap video and its tune, what the widget shows, location, health or heart rate, address book, photo library, diagnostics.
+**Not collected** (stays on the device or is never read): phone numbers and names the user saves as contacts, whether they got one, selfies, how awkward they expected and found an approach, the recap video and its tune, what the widget shows, location, health or heart rate, address book, photo library, diagnostics.
 
 The report alert email holds only a count and a time. The invite web page sends nothing: the code sits after the `#`, which browsers do not send to the server.
 
 Privacy manifests: the app declares UserDefaults (`CA92.1`). The widget and watch code use none of the required reason APIs (searched 25 December 2026). Check the built archive too.
 
-Checked 2026-12-25 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
+The Supabase library (2.56.0, sign-in, database and function parts) sends its own name and version with requests, ships no privacy manifest and uses none of the required reason APIs (source searched 26 December 2026). The host's logs are not crash reports: the app sends none.
+
+Checked 2026-12-26 against [App privacy details](https://developer.apple.com/app-store/app-privacy-details/).
 
 **IP address:** the host's sign-in records and logs can hold it and the device type. It is used only to run and protect the service, not to locate or follow anyone, so no extra data type is listed. Apple says to declare by how you use it. A judgement call (lawyer).
 
