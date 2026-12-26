@@ -34,7 +34,7 @@ The easy way is the [Apple Developer app](https://developer.apple.com/help/accou
 You can also [enrol on the web](https://developer.apple.com/programs/enroll/). Either way use **your own card**, or Apple asks for ID and it drags.
 
 - Apple gives no fixed wait. If there's no confirmation **24 hours** after paying, [contact them](https://developer.apple.com/contact/) with your Enrollment ID.
-- **Under 18?** (or under the age of majority where you live) [You can't enrol](https://developer.apple.com/help/account/membership/program-enrollment/). A parent or guardian has to enrol with their own name, ID and card. It's their account: they accept the agreements, and they either do the steps below or sit with you.
+- **Under 18?** (or under the age of majority where you live) [You can't enrol](https://developer.apple.com/help/account/membership/program-enrollment/). A parent or guardian has to enrol with their own name, ID and card. It's their account: they accept the agreements, and they either do the steps below or sit with you. You need to be 13 or older [to use TestFlight](https://www.apple.com/legal/internet-services/itunes/testflight/us/terms.html), and you add yourself as in [step 8](#8-invite-noah) before step 7.
 
 When it's through, sign in at [App Store Connect](https://appstoreconnect.apple.com) and accept what it asks. Look in **Business** too: you [can't add an app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/) until the latest agreement there is signed.
 
@@ -157,7 +157,7 @@ Green means Apple has it. Apple then processes it and emails you when it's done.
 ## 7. Install it
 
 1. In [App Store Connect](https://appstoreconnect.apple.com): **Apps >** your app **> TestFlight**, then **+** next to **Internal Testing** ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)). Name the group, tick **Enable automatic distribution**, **Create**.
-2. In the group, **Invite Testers**, tick yourself, **Add**. Internal testing doesn't wait for App Review. If the group shows no build once processing is done, add it there with **+** next to Builds.
+2. In the group, **Invite Testers**, tick yourself, **Add**. Account in your parent's name? You aren't in that list until they invite you as in [step 8](#8-invite-noah). Internal testing doesn't wait for App Review. If the group shows no build once processing is done, add it there with **+** next to Builds.
 3. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), open the invite email, tap **View in TestFlight**, **Accept**, then **Install**.
 4. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
 5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button. On the iPhone you can add the **Log an IOI** button to the Lock Screen or Control Center, and the **Today** widget to the Home Screen.
