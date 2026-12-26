@@ -15,7 +15,8 @@ hosted project yet, so if a screen differs, fix this page.
 
 **What it costs.** Supabase and Resend (which sends the emails) both have free plans. The one
 thing you pay for is a **domain name** (roughly 10 to 20 dollars a year) so that codes can reach
-other people. If you own one already, use it.
+other people. If you own one already, use it. [Resend is for people 18 and over](https://resend.com/legal/terms-of-service):
+if you are under 18, a parent creates that account.
 
 **The free limits:**
 
