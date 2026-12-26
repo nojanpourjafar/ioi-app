@@ -20,22 +20,8 @@ struct YouScreen: View {
             Page {
                 Heading("You")
                 if case .ready(let me) = model.account { Heading(me.name, font: .title) }
-                link("Your entries", model.entries.isEmpty ? "None yet" : "\(model.entries.count) logged") { EntriesScreen(open: open) }
                 VStack(alignment: .leading, spacing: 0) {
-                    Heading("Only on your devices", font: .title)
-                    link("Saved contacts", contactsDetail) {
-                        ContactsScreen()
-                    }
-                    link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
-                    if let average = model.awkwardnessAverages {
-                        Line {
-                            TwoLines(title: "Expected \(tenths(average.expected)), was \(tenths(average.was))",
-                                     detail: "Average awkwardness out of 5, over \(average.count) approaches you guessed first")
-                        }
-                    }
-                }
-                .padding(.top, 24)
-                VStack(alignment: .leading, spacing: 0) {
+                    link("Your entries", model.entries.isEmpty ? "None yet" : "\(model.entries.count) logged") { EntriesScreen(open: open) }
                     Line {
                         Toggle(isOn: Binding(get: { model.eveningNote }, set: { on in
                             noteRefused = false
@@ -50,6 +36,19 @@ struct YouScreen: View {
                         .accessibilityIdentifier("eveningRecap")
                     }
                     ErrorText(text: noteRefused ? "Notifications are off in Settings." : nil)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Heading("Only on your devices", font: .title)
+                    link("Saved contacts", contactsDetail) {
+                        ContactsScreen()
+                    }
+                    link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
+                    if let average = model.awkwardnessAverages {
+                        Line {
+                            TwoLines(title: "Expected \(tenths(average.expected)), was \(tenths(average.was))",
+                                     detail: "Average awkwardness out of 5, over \(average.count) approaches you guessed first")
+                        }
+                    }
                 }
                 .padding(.top, 24)
                 VStack(alignment: .leading, spacing: 0) {
@@ -83,7 +82,8 @@ struct YouScreen: View {
                         }
                     button("Delete account", colour: .danger) { deleting = true }
                 }
-                .padding(.top, 24)
+                // Further off, or it reads as more that friends can see.
+                .padding(.top, 48)
                 ErrorText(text: error)
             } footer: {
             }
