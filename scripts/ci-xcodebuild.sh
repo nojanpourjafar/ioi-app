@@ -7,8 +7,13 @@ xcodebuild "$@" ${CI_ARCHS:+"ARCHS=$CI_ARCHS"} \
   ${CI_PACKAGES:+-clonedSourcePackagesDirPath "$CI_PACKAGES"} 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
-  found=$(grep -E "(^|[ :])(error|fatal error): |Test Case '.*' failed \(|exceeded execution time allowance|Restarting after unexpected exit" "$log" |
-    sed "s|$PWD/||g" | awk '!seen[$0]++' | head -n 60)
+  all=$(grep -E "(^|[ :])(error|fatal error): |Test Case '.*' failed \(|exceeded execution time allowance|Restarting after unexpected exit" "$log" |
+    sed "s|$PWD/||g" | awk '!seen[$0]++')
+  # A passing accessibility audit prints "error: audit on" lines too: keep them below the real failures.
+  found=$({ grep -v '^error: audit on ' <<< "$all"; grep '^error: audit on ' <<< "$all"; } | head -n 60)
+  # The run's front page shows this, instead of only the exit code.
+  first=$(head -n 1 <<< "$found")
+  [ -z "$first" ] || echo "::error title=xcodebuild failed::${first//%/%25}"
   {
     echo "### xcodebuild failed (exit $status)"
     echo '````'

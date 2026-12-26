@@ -14,12 +14,13 @@ run() { # status, log text
   : > "$tmp/summary"
   got=0
   PATH="$tmp:$PATH" FAKE_LOG="$tmp/log" FAKE_STATUS="$1" GITHUB_STEP_SUMMARY="$tmp/summary" \
-    bash "$here/ci-xcodebuild.sh" test > /dev/null || got=$?
+    bash "$here/ci-xcodebuild.sh" test > "$tmp/out" || got=$?
   [ "$got" = "$1" ] || { echo "exit status $got, wanted $1"; exit 1; }
 }
 has() { grep -qF -- "$1" "$tmp/summary" || { echo "summary lacks: $1"; cat "$tmp/summary"; exit 1; }; }
 
 run 65 "Compiling
+error: audit on Today: Contrast failed: Board
 $PWD/App/A.swift:3:5: error: cannot find 'x' in scope
 /r/UITests/AppTests.swift:9: error: -[IOIUITests.AppTests testEntries] : missing button
 Test Case '-[IOIUITests.AppTests testEntries]' failed (31.000 seconds).
@@ -27,6 +28,9 @@ Test Case '-[IOIUITests.AppTests testEntries]' failed (31.000 seconds).
 has "App/A.swift:3:5: error: cannot find 'x' in scope"
 has "testEntries] : missing button"
 has "testEntries]' failed (31.000 seconds)"
+has "audit on Today"
+grep -n -e "error:" "$tmp/summary" | head -n 1 | grep -q "App/A.swift" || { echo "audit lines came first"; exit 1; }
+grep -qF "::error title=xcodebuild failed::App/A.swift" "$tmp/out" || { echo "no annotation"; exit 1; }
 
 run 70 "something else went wrong"
 has "something else went wrong"
