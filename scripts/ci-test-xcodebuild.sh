@@ -35,17 +35,28 @@ grep -qF "::error title=xcodebuild failed::App/A.swift" "$tmp/out" || { echo "no
 run 70 "something else went wrong"
 has "something else went wrong"
 
-run 0 "error: printed by a passing run"
+ok="Test Case '-[W.WatchTests testTap]' passed (25.000 seconds)."
+run 0 "error: printed by a passing run
+$ok"
 [ ! -s "$tmp/summary" ] || { echo "a passing run wrote a summary"; exit 1; }
 run 0 "Test Case '-[W.WatchTests testTap]' failed (43.000 seconds).
 Test Case '-[W.WatchTests testTap]' passed (25.000 seconds)."
 has "Passed only on a retry"
 has "testTap]' failed"
 
-CI_ARCHS=arm64 run 0 ""
+# A test run in which nothing passed is a failure; a build is not a test run.
+printf '%s\n' "Executed 0 tests, with 0 failures" > "$tmp/log"
+for action in test test-without-building build; do
+  got=0
+  PATH="$tmp:$PATH" FAKE_LOG="$tmp/log" FAKE_STATUS=0 GITHUB_STEP_SUMMARY="$tmp/summary" \
+    bash "$here/ci-xcodebuild.sh" "$action" > "$tmp/out" || got=$?
+  [ "$got" = "$([ $action = build ] && echo 0 || echo 1)" ] || { echo "$action with no test: exit $got"; exit 1; }
+done
+
+CI_ARCHS=arm64 run 0 "$ok"
 grep -qx 'test ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
-CI_ARCHS= run 0 ""
+CI_ARCHS= run 0 "$ok"
 grep -qx test "$tmp/args" || { echo "added settings without CI_ARCHS"; exit 1; }
-CI_PACKAGES="a b" run 0 ""
+CI_PACKAGES="a b" run 0 "$ok"
 grep -qx 'test -clonedSourcePackagesDirPath a b' "$tmp/args" || { echo "CI_PACKAGES not passed on"; exit 1; }
 echo ok

@@ -7,6 +7,12 @@ log=$(mktemp)
 xcodebuild "$@" ${CI_ARCHS:+"ARCHS=$CI_ARCHS" COMPILER_INDEX_STORE_ENABLE=NO} \
   ${CI_PACKAGES:+-clonedSourcePackagesDirPath "$CI_PACKAGES"} 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
+# xcodebuild passes when the tests asked for are compiled out or skipped, so a test run must pass at least one.
+if [ "$status" -eq 0 ] && [[ " $* " == *" test "* || " $* " == *" test-without-building "* ]] &&
+  ! grep -qE "Test [Cc]ase .* passed" "$log"; then
+  echo "error: xcodebuild succeeded but no test passed: nothing was checked" | tee -a "$log"
+  status=1
+fi
 if [ "$status" -ne 0 ]; then
   all=$(grep -E "(^|[ :])(error|fatal error): |Test Case '.*' failed \(|exceeded execution time allowance|Restarting after unexpected exit" "$log" |
     sed "s|$PWD/||g" | awk '!seen[$0]++')
