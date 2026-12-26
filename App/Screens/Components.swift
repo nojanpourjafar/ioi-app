@@ -253,14 +253,21 @@ struct AwkwardScale: View {
 struct ExpectedScale: View {
     @Environment(AppModel.self) private var model
     let entry: Entry
+    /// Left open past the ten minutes: a tap would otherwise do nothing.
+    @State var closed = false
 
     var body: some View {
-        if model.canGuess(entry) {
+        if closed {
+            Muted("Too late to guess now: it counts in the first 10 minutes.", font: .footnote)
+                .onAppear { announceResult("Too late to guess now") }
+        } else if model.canGuess(entry) {
             let value = model.awkwardness(entry.id)?.expected
             AwkwardScale(question: "Haven't gone over? How awkward would it be?",
                          detail: value == nil ? "Optional. 1 not at all, 5 very. Stays on this iPhone."
                              : "Saved. Finish this from Today afterwards.",
-                         value: value, name: "expected") { model.guess(entry.id, expected: $0) }
+                         value: value, name: "expected") {
+                if !model.guess(entry.id, expected: $0) && !model.canGuess(entry) { closed = true }
+            }
         }
     }
 }
