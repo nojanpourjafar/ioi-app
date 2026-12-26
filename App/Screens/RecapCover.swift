@@ -143,7 +143,12 @@ struct RecapCover: View {
         guard exporting == nil else { return }
         written = 0
         exporting = Task {
-            defer { exporting = nil }
+            // A phone that locks halfway loses the encoder.
+            UIApplication.shared.isIdleTimerDisabled = true
+            defer {
+                exporting = nil
+                UIApplication.shared.isIdleTimerDisabled = false
+            }
             var file: URL?
             do {
                 file = try await RecapExporter.video(script) { written = $0 }
