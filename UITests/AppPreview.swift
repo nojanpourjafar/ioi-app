@@ -45,7 +45,7 @@ final class AppPreview: XCTestCase {
 
         // The two optional questions are cut from the video.
         see(app.staticTexts["Did you get their contact?"])
-        press("Skip")
+        press("No")
         see(app.staticTexts["Selfie for the recap?"])
         hold(1.5)
         mark("selfie")

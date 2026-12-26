@@ -99,9 +99,17 @@ final class AppTests: XCTestCase {
         skipSelfie()
     }
 
+    /// Its buttons ignore touches for a moment, so that a double tap can't post the day.
+    private func skipFilm() {
+        app.tap()
+        Thread.sleep(forTimeInterval: 0.5)
+    }
+
     private func type(_ value: String, into field: String) {
         let element = app.textFields[field]
         see(element)
+        // A step coming in ignores touches for a moment, and typing needs the focus.
+        Thread.sleep(forTimeInterval: 0.5)
         element.tap()
         element.typeText(value)
     }
@@ -178,7 +186,7 @@ final class AppTests: XCTestCase {
         tap("Play your day")
         see(starting("Recap:"))
         shot("recap-playing")
-        app.tap()
+        skipFilm()
         see(app.buttons["Post to friends"])
         shot("recap-end")
         tap("Post to friends")
@@ -417,7 +425,7 @@ final class AppTests: XCTestCase {
         tap("Cancel")
         tap("Play Sam's recap")
         see(starting("Recap: 1 IOI,"))
-        app.tap()
+        skipFilm()
         see(app.buttons["Close"])
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a friend's recap can't be posted")
         shot("friend-recap")
@@ -437,7 +445,7 @@ final class AppTests: XCTestCase {
         // Sam's newest recap is now yesterday's.
         tap("Play Sam's recap")
         see(starting("Recap: 3 IOIs,"))
-        app.tap()
+        skipFilm()
         tap("Close")
         // Leaving and coming back starts the list at the top again.
         tap("Board")
@@ -636,7 +644,7 @@ final class AppTests: XCTestCase {
         tap("Play last week")
         see(starting("Last week, 14 Dec"))
         shot("week-playing")
-        app.tap()
+        skipFilm()
         see(app.buttons["Share my week"])
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a week can't be posted")
         shot("week-end")
@@ -649,7 +657,7 @@ final class AppTests: XCTestCase {
         launch("friends", ["-demoFault", "quietYesterday"])
         tap("Play yesterday")
         see(starting("Recap: a quiet one."))
-        app.tap()
+        skipFilm()
         see(app.buttons["Close"])
         XCTAssertFalse(app.buttons["Post to friends"].exists, "a quiet day can't be posted")
         XCTAssertFalse(app.buttons["Share"].exists, "a quiet day can't be shared")
@@ -743,7 +751,7 @@ final class AppTests: XCTestCase {
 
         tap("Play your day")
         see(starting("Recap:"))
-        app.tap()
+        skipFilm()
         tap("Post to friends")
         see(app.alerts["Not posted yet. It will post once it can connect."])
         XCTAssertFalse(app.alerts["Posted to friends"].exists)
@@ -941,7 +949,7 @@ final class AppTests: XCTestCase {
         tap("Done")
         tap("Play your day")
         see(starting("Recap:"))
-        app.tap()
+        skipFilm()
         see(app.buttons["Post to friends"])
         shot("large-recap-end")
         tap("Close")
