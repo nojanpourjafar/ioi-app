@@ -250,7 +250,8 @@ extension Engine {
                   round.peerCommit == Wire.commitment(z), peerHalfHash == Wire.halfHash(peerHalf)
             else { throw Wire.Bad() }
             links[i].round = nil
-            let yes = z == mine ? round.said : nil
+            // Too late, and the press may already have been called run out.
+            let yes = z == mine ? round.said.flatMap { isInTime($0, at: now) ? $0 : nil } : nil
             try leaveIfTaken(yes, on: i)
             guard let yes else { return }
             bind(yes, on: i)
@@ -263,7 +264,7 @@ extension Engine {
             // An honest answer comes at once. A held one would show a match long after the press, to someone who by
             // then is looking at somebody else.
             guard let match = links[i].match, !match.confirmed, match.peerHalfHash == Wire.halfHash(body),
-                  abs(now.timeIntervalSince(match.press.start)) <= tuning.pressWindow + tuning.roundTimeout
+                  isInTime(match.press, at: now)
             else { throw Wire.Bad() }
             links[i].match!.confirmed = true
             store(Wire.sign(match.z, central: match.half, peripheral: body), press: match.press, at: now)
@@ -271,6 +272,10 @@ extension Engine {
         default:
             throw Wire.Bad()
         }
+    }
+
+    private func isInTime(_ press: Press, at now: Date) -> Bool {
+        abs(now.timeIntervalSince(press.start)) < checkSpan
     }
 
     /// Hang up if this press matched, or bound to another phone, while the round was in flight.

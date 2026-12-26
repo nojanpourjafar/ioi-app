@@ -61,6 +61,8 @@ final class Sim {
     var engines: [Engine]
     var now = t0
     var rssi = -50
+    /// Packets wait in the air while this is true.
+    var stalled = false
     var effects: [[Engine.Effect]]
     var trace: [Sent] = []
     /// What actually arrives for packet number `n`: itself, nothing, something else, or nil to cut the connection.
@@ -147,7 +149,7 @@ final class Sim {
     }
 
     private func drain() {
-        while !queue.isEmpty {
+        while !stalled && !queue.isEmpty {
             let packet = queue.removeFirst()
             let number = trace.count
             trace.append(Sent(time: now.timeIntervalSince(t0), from: packet.from, size: packet.data.count))

@@ -191,6 +191,21 @@ func onlyClosePhonesMatch(rssi: Int, matches: Bool) throws {
     #expect(both.engines[0].pressUntil == nil && !both.effects[0].contains(.pressEnded))
 }
 
+@Test func aCheckStillUnderWayWhenAPressEndsIsWaitedFor() throws {
+    let sim = try Sim()
+    sim.connect(0, 1)
+    sim.press(0)
+    sim.run(18.5)
+    sim.stalled = true
+    sim.press(1)
+    sim.run(2.5)
+    #expect(sim.engines[0].pressUntil == nil && !sim.effects[0].contains(.pressEnded))
+    sim.stalled = false
+    sim.run(6)
+    #expect(sim.matched(0, 1))
+    #expect(!sim.effects[0].contains(.pressEnded))
+}
+
 @Test func switchingOffDuringAPressSaysNothing() throws {
     var phone = try engine(0)
     _ = phone.handle(.press, at: t0)

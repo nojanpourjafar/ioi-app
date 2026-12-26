@@ -22,7 +22,7 @@ public struct Engine {
         /// Peripheral links: nothing to do.
         case close(LinkID, retryAfter: TimeInterval)
         case matched(Match)
-        /// The press ran its time with nothing to show. The same whether nobody was near or they didn't press.
+        /// The press ran its time with nothing to show, and no check still under way can change that. The same whether nobody was near or they didn't press.
         case pressEnded
         case refused(Refusal)
         /// Write atomically over the saved file.
@@ -36,6 +36,8 @@ public struct Engine {
     public private(set) var offAt: Date?
     /// Non-nil while a press is live.
     public private(set) var pressUntil: Date?
+    /// Set from a press until it is safe to say it ran out: a check begun in its last moment can still match.
+    private var unsaid: Date?
     /// The latest press found someone: a match takes it off the hourly count.
     public var pressMatched: Bool { press.map { !saved.presses.contains($0.start) } ?? false }
     /// Newest first.
@@ -114,14 +116,18 @@ public struct Engine {
             now >= end || end.timeIntervalSince(now) > 2 * span
         }
         if let offAt, isOver(offAt, tuning.autoOff) { switchOff() }
-        if let pressUntil, isOver(pressUntil, tuning.pressWindow) {
-            self.pressUntil = nil
+        if let pressUntil, isOver(pressUntil, tuning.pressWindow) { self.pressUntil = nil }
+        if let unsaid, isOver(unsaid, checkSpan) {
+            self.unsaid = nil
             if !pressMatched { effects.append(.pressEnded) }
         }
         let count = saved.matches.count, life = tuning.matchLife
         saved.matches.removeAll { now.timeIntervalSince($0.at) >= life }
         if saved.matches.count != count { dirty = true }
     }
+
+    /// How long after it was made a press can still turn into a match.
+    var checkSpan: TimeInterval { tuning.pressWindow + tuning.roundTimeout }
 
     // MARK: Setup, on and off
 
@@ -161,6 +167,7 @@ public struct Engine {
         closeLinks()
         offAt = nil
         pressUntil = nil
+        unsaid = nil
     }
 
     // MARK: Press
@@ -183,6 +190,7 @@ public struct Engine {
         if let refusal { return effects.append(.refused(refusal)) }
         press = Press(start: now, isPractice: practiceOn)
         pressUntil = now.addingTimeInterval(tuning.pressWindow)
+        unsaid = now.addingTimeInterval(checkSpan)
         saved.presses = recent + [now]
         dirty = true
     }

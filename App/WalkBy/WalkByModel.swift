@@ -164,14 +164,9 @@ final class WalkByModel {
         case let .matched(match):
             matched(match)
         case .pressEnded:
-            // A check that began in the last second can still turn into a match.
-            Task {
-                try? await Task.sleep(for: .seconds(2))
-                guard engine.isOn, engine.pressUntil == nil, !engine.pressMatched else { return }
-                pressRanOut = true
-                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                UIAccessibility.post(notification: .announcement, argument: Self.ranOut)
-            }
+            pressRanOut = true
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            UIAccessibility.post(notification: .announcement, argument: Self.ranOut)
         case let .refused(reason):
             notice = text(for: reason)
             noticeUntil = Date().addingTimeInterval(6)
