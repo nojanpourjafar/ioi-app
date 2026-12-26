@@ -70,7 +70,10 @@ final class StubBackend: Backend {
         }
         user = nil
     }
-    func signOutOthers() async throws { try call("signOutOthers") }
+    func signOutOthers() async throws {
+        try call("signOutOthers")
+        if revoked { throw BackendError.signedOut }
+    }
     func deleteAccount() async throws {
         try call("deleteAccount")
         server[try me()] = nil

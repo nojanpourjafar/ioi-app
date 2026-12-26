@@ -1739,6 +1739,22 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.entries.map(\.id), [id])
     }
 
+    func testSigningOutOthersFromASignedOutDeviceSignsThisOneOut() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        phone.backend.revoked = true
+        do {
+            try await model.signOutOthers()
+            XCTFail("the other devices were not signed out")
+        } catch {}
+        XCTAssertEqual(model.account, .signedOut)
+        phone.backend.revoked = false
+        try await phone.signIn(model)
+        XCTAssertEqual(model.entries.map(\.id), [id])
+    }
+
     // MARK: - Years of data
 
     /// `days` days of ten entries, the last one ending an hour before now, as another phone left them.

@@ -739,7 +739,14 @@ final class AppModel {
         forgetSession()
     }
 
-    func signOutOthers() async throws { try await backend.signOutOthers() }
+    /// A refusal as signed out means this iPhone's session was ended first: it is dropped here too.
+    func signOutOthers() async throws {
+        do { try await backend.signOutOthers() } catch BackendError.signedOut {
+            try? await backend.signOut()
+            await reconcile()
+            throw BackendError.signedOut
+        }
+    }
 
     /// Removes the server data, then this account's data on the phone. Safe to retry.
     func deleteAccount() async throws {
