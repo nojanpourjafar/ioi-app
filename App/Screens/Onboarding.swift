@@ -91,7 +91,7 @@ struct Onboarding: View {
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Muted("An IOI is a look or a smile someone gives you. Log it on your iPhone or watch, then replay your day tonight.")
+            Muted("For shy people. An IOI is a look or a smile you noticed. Say hello only if it feels right. Not a dating app.")
                 .padding(.vertical, 12)
             if model.pendingInvite != nil {
                 Muted("You opened an invite. Set up or sign in first, then decide about adding them.")
@@ -267,7 +267,7 @@ private struct ConsentStep: View {
                 Line { TwoLines(title: "Friends see only if you post", detail: "That day's times").padding(.vertical, 8) }
                 Line { TwoLines(title: "Friends never see", detail: "Contacts, selfies").padding(.vertical, 8) }
             }
-            Text("Only log what happened to you. If you go over and they say no, leave it. Never record, name or describe them.")
+            Text("A look or a smile isn't an invitation, and a no or no reply ends it. Under 18, don't approach adults. 18 or over, never approach anyone under 18. Don't follow, record or describe anyone.")
                 .padding(.top, 12)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) { links }
