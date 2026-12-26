@@ -74,7 +74,8 @@ struct FriendsScreen: View {
                     }
                 }
                 // Its recap has left the list, so there is nowhere nearer to say it.
-                ErrorText(text: taps.failed && !feed.contains { $0.key == taps.failedKey } ? failure : nil)
+                ErrorText(text: taps.failed && !feed.contains { $0.key == taps.failedKey }
+                    ? "That recap isn't available any more." : nil)
                 if !feed.isEmpty {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         ForEach(feed, id: \.key) { recap($0) }
