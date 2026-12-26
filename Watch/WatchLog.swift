@@ -66,6 +66,10 @@ struct WatchLog {
         return phone.signedIn == false ? .signedOut : nil
     }
 
+    /// What the phone said while the app was closed is read only once the link is up, so a refusal before then
+    /// may be out of date.
+    var mustWaitForPhone: Bool { refusal != nil && !transport.isReady }
+
     func count(day: Int) -> Int {
         let today = entries(day: day)
         guard let phone = state.phone, phone.day == day else { return today.filter { !$0.deleted }.count }

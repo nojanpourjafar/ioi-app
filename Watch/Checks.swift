@@ -160,6 +160,12 @@ struct Checks {
         check(add("b", t + 60) == .refused(.underAge), "age is said before signing in")
         phone(signedIn: true)
         check(log.refusal == nil, "signed in again")
+        fake.isReady = false
+        check(!log.mustWaitForPhone, "nothing to wait for when logging is allowed")
+        phone(signedIn: false)
+        check(log.mustWaitForPhone, "a refusal waits until the link has been read")
+        fake.isReady = true
+        check(!log.mustWaitForPhone, "and stands once it has")
     }
 
     static func dayLine() {

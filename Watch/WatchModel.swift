@@ -35,6 +35,8 @@ final class WatchModel {
     private var dismissal: Task<Void, Never>?
     private var loggedShownAt = ContinuousClock.now
     private var noticeShownAt = 0
+    /// A tap on the watch face, held until the link is up.
+    private var faceTapWaiting = false
     private let transport: any Transport
 
     #if HEART_CATCH
@@ -136,12 +138,17 @@ final class WatchModel {
 
     /// The watch face button logs in one tap. It saves here, in the app, and Undo is on the next screen.
     func open(_ url: URL) {
-        if url.host == "log" { record() } else { home() }
+        guard url.host == "log" else { return home() }
+        if log.mustWaitForPhone { faceTapWaiting = true } else { record() }
     }
 
     /// A tap on the watch face can launch the app and log before the link to the phone is up.
     private func linkChanged() {
         log.flush()
+        if faceTapWaiting && transport.isReady {
+            faceTapWaiting = false
+            record()
+        }
         if transport.isReachable, case .logged(let entry, false) = screen { screen = .logged(entry, synced: true) }
     }
 
