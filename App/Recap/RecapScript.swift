@@ -319,6 +319,9 @@ struct RecapScript: Sendable {
                 for (k, beat) in beats.enumerated() {
                     let born = rm ? beat.start : beat.land
                     if t < born { continue }
+                    // Minutes apart, an earlier mark would sit inside the big one like a target.
+                    if let cur, k < i, t >= (rm ? cur.start : cur.land),
+                       abs(x(beat.hour) - x(cur.hour)) < 39 { continue }
                     var d = 18.0
                     if k == i {
                         d = Self.mix(18, 96, Self.pop(ease(t - born, 0.35) { $0 }))

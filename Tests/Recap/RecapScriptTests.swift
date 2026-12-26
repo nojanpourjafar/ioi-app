@@ -91,6 +91,13 @@ final class RecapScriptTests: XCTestCase {
         XCTAssertTrue(texts(lit).contains("1"))
     }
 
+    func testAMarkAMinuteEarlierDoesNotSitInsideTheBigOne() throws {
+        let script = try RecapDays.script([("18:40", false, false), ("18:41", false, false)])
+        // On the line at y 250; the other marks in the frame are along the bottom or are the ripple.
+        let at = marks(script.frame(at: script.beats[1].land + 0.8).items).filter { $0.y == 250 }
+        assertClose(at.map(\.diameter), [96], accuracy: 1e-3)
+    }
+
     func testQuietDay() throws {
         let script = try RecapDays.script(RecapDays.quiet)
         XCTAssertEqual(script.total, 11, accuracy: 1e-9)
