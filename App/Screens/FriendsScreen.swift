@@ -233,7 +233,7 @@ struct FriendsScreen: View {
     }
 
     private func cardButton(_ friend: Profile, done: Bool) -> some View {
-        let detail = done ? "You both did this week's card" : "This week's card"
+        let detail = done ? "You both did it this week" : "Something to do this week"
         return Button { sharing = Person(user: friend) } label: {
             HStack(spacing: 12) {
                 TwoLines(title: friend.name, detail: detail)

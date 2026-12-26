@@ -408,7 +408,7 @@ final class AppTests: XCTestCase {
         launch("friends")
         tap("Friends")
         see(app.buttons["Play Sam's recap"].firstMatch)
-        see(app.buttons["Sam, You both did this week's card"])
+        see(app.buttons["Sam, You both did it this week"])
         shot("feed")
         tap("Fire")
         tap(more("Sam"))
@@ -432,8 +432,8 @@ final class AppTests: XCTestCase {
         tap("Harassment or bullying")
         gone(app.buttons["Harassment or bullying"])
         // Nothing asks the two to do something together after that, though Sam is still a friend.
-        gone(app.buttons["Sam, You both did this week's card"])
-        XCTAssertFalse(app.buttons["Sam, This week's card"].exists)
+        gone(app.buttons["Sam, You both did it this week"])
+        XCTAssertFalse(app.buttons["Sam, Something to do this week"].exists)
         // Sam's newest recap is now yesterday's.
         tap("Play Sam's recap")
         see(starting("Recap: 3 IOIs,"))
@@ -603,17 +603,17 @@ final class AppTests: XCTestCase {
         launch("friends", ["-demoFault", "friendGone"])
         tap("Friends")
         // Done with Sam by both. Jordan has done theirs, which doesn't show until mine.
-        see(app.buttons["Sam, You both did this week's card"])
-        see(app.buttons["Jordan, This week's card"])
-        tap("Jordan, This week's card")
+        see(app.buttons["Sam, You both did it this week"])
+        see(app.buttons["Jordan, Something to do this week"])
+        tap("Jordan, Something to do this week")
         see(app.buttons["I did this"])
         shot("card")
         tap("I did this")
         see(text("You both did it."))
         shot("card-both")
         tap("Close")
-        see(app.buttons["Jordan, You both did this week's card"])
-        tap("Riley, This week's card")
+        see(app.buttons["Jordan, You both did it this week"])
+        tap("Riley, Something to do this week")
         tap("I did this")
         see(text("You did it. If Riley does too, you'll both see that here."))
         shot("card-mine")
@@ -624,7 +624,7 @@ final class AppTests: XCTestCase {
         see(text("This card isn't available any more."))
         shot("card-gone")
         tap("Close")
-        gone(app.buttons["Riley, This week's card"])
+        gone(app.buttons["Riley, Something to do this week"])
         shot("card-rows")
     }
 
@@ -957,7 +957,7 @@ final class AppTests: XCTestCase {
         // A new account has no friend, so the card's large text is checked on the seeded one.
         launch("friends", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         tap("Friends")
-        tap("Riley, This week's card")
+        tap("Riley, Something to do this week")
         see(app.buttons["I did this"])
         shot("large-card")
         app.swipeUp()
@@ -999,7 +999,7 @@ final class AppTests: XCTestCase {
             try audit(tab)
         }
         tap("Friends")
-        tap("Riley, This week's card")
+        tap("Riley, Something to do this week")
         see(app.buttons["I did this"])
         // The system draws a half-height sheet slightly smaller, and the audit reads that as clipped text.
         app.swipeUp()
