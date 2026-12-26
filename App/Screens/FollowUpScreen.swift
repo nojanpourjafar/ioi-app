@@ -15,6 +15,8 @@ struct FollowUpScreen: View {
     @State var erasing: (() -> Void)?
     /// Too short for the time, the line, the question and three answers.
     @State var short = false
+    /// An answer came after the entry's 48 hours.
+    @State var locked = false
 
     init(id: IOIID, start: Step?, close: @escaping () -> Void) {
         self.id = id
@@ -34,7 +36,9 @@ struct FollowUpScreen: View {
                         ContactStep(entry: entry, progress: progress(entry, 3, of: model.canEdit(entry) ? 4 : 3)) {
                             afterContact(entry)
                         }
-                    case .selfie: SelfieStep(entry: entry, progress: selfieProgress(entry)) { step = nil }
+                    case .selfie: SelfieStep(entry: entry, progress: selfieProgress(entry)) {
+                            move(to: nil, if: model.canEdit(entry))
+                        }
                     case nil: DoneStep(entry: entry, close: close)
                     }
                 }
@@ -49,6 +53,7 @@ struct FollowUpScreen: View {
                 Button("Erase contact", role: .destructive) { erase() }
                 Button("Keep it", role: .cancel) {}
             }
+            .lockedAlert($locked, close: close)
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }
@@ -60,6 +65,10 @@ struct FollowUpScreen: View {
 
     private func unlessContact(_ action: @escaping () -> Void) {
         if model.contact(id) == nil { action() } else { erasing = action }
+    }
+
+    private func move(to next: Step?, if open: Bool) {
+        if open { step = next } else { locked = true }
     }
 
     private func progress(_ entry: Entry, _ count: Int, of total: Int) -> Progress {
@@ -99,19 +108,17 @@ struct FollowUpScreen: View {
         } footer: {
             question("Did you approach?", "An approach adds 3 points, however it goes.")
             Button("Yes, I did") {
-                model.answer(id, approached: .yes)
-                step = .gotContact
+                move(to: .gotContact, if: model.answer(id, approached: .yes))
             }
             .buttonStyle(.app(.flare))
             Button("Not this time") {
                 unlessContact {
-                    model.answer(id, approached: .no)
-                    step = nil
+                    move(to: nil, if: model.answer(id, approached: .no))
                 }
             }
             .buttonStyle(.app(.secondary))
             // Not answering now ends it. Finish on Today brings the question back.
-            Button("Skip") { step = nil }.buttonStyle(.app(.secondary))
+            Button("Skip") { move(to: nil, if: model.canEdit(entry)) }.buttonStyle(.app(.secondary))
         }
     }
 
@@ -123,29 +130,37 @@ struct FollowUpScreen: View {
             // Only beside a guess, and on this screen so that it adds no step.
             if let answer = model.awkwardness(entry.id), model.canEdit(entry) {
                 AwkwardScale(question: "How awkward was it?", detail: "Optional. 1 not at all, 5 very.",
-                             value: answer.was, name: "was") { model.rate(entry.id, was: $0) }
+                             value: answer.was, name: "was") {
+                    // A full phone refuses a rating too, which is not the lock.
+                    if !model.rate(entry.id, was: $0) && !model.canEdit(entry) { locked = true }
+                }
                     .padding(.bottom, 12)
             }
             question("Did you get their contact?", "A no is a normal answer. Leave it there.")
             Button("Yes") {
-                model.answer(id, gotContact: .yes)
-                step = .contact
+                move(to: .contact, if: model.answer(id, gotContact: .yes))
             }
             .buttonStyle(.app())
             Button("No") {
                 unlessContact {
-                    model.answer(id, gotContact: .no)
-                    step = .selfie
+                    move(to: .selfie, if: model.answer(id, gotContact: .no))
                 }
             }
             .buttonStyle(.app(.secondary))
-            Button("Skip") { step = .selfie }.buttonStyle(.app(.secondary))
+            Button("Skip") { move(to: .selfie, if: model.canEdit(entry)) }.buttonStyle(.app(.secondary))
         }
     }
 
     private func afterContact(_ entry: Entry) {
         // A contact can be edited after the 48 h lock, a selfie can't be added.
         if model.canEdit(entry) { step = .selfie } else { close() }
+    }
+}
+
+extension View {
+    /// Says why an answer was not taken, then leaves.
+    func lockedAlert(_ locked: Binding<Bool>, close: @escaping () -> Void) -> some View {
+        alert("Answers lock after 48 hours.", isPresented: locked) { Button("OK", action: close) }
     }
 }
 
@@ -417,7 +432,12 @@ private struct SelfieStep: View {
                 Task {
                     let photo = await camera.capture()
                     busy = false
-                    if let photo, model.setSelfie(entry.id, jpeg: photo) { next() } else { failed = true }
+                    // Past the lock, `next` says so: trying again could never work.
+                    if let photo, model.setSelfie(entry.id, jpeg: photo) || !model.canEdit(entry) {
+                        next()
+                    } else {
+                        failed = true
+                    }
                 }
             }
             .buttonStyle(.app())

@@ -104,6 +104,8 @@ private struct LoggedScreen: View {
     @State private var landed = false
     /// Too short for the day line and all three answers.
     @State private var short = false
+    /// Left open past the entry's 48 hours.
+    @State private var locked = false
 
     var body: some View {
         if let entry = model.entries.first(where: { $0.id == id }) {
@@ -156,20 +158,19 @@ private struct LoggedScreen: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilitySortPriority(1)
                 Button("Yes, I did") {
-                    model.answer(id, approached: .yes)
-                    follow(.gotContact)
+                    if model.answer(id, approached: .yes) { follow(.gotContact) } else { locked = true }
                 }
                 .buttonStyle(.app(.flare))
                 .accessibilitySortPriority(1)
                 Button("Not this time") {
-                    model.answer(id, approached: .no)
-                    follow(nil)
+                    if model.answer(id, approached: .no) { follow(nil) } else { locked = true }
                 }
                 .buttonStyle(.app(.secondary))
                 .accessibilitySortPriority(1)
                 Button("Skip", action: close).buttonStyle(.app(.secondary))
                     .accessibilitySortPriority(1)
             }
+            .lockedAlert($locked, close: close)
             .onGeometryChange(for: Bool.self) { $0.size.height < 760 } action: { short = $0 }
             .task(id: timed) {
                 while timed && undoLeft > 0 {
