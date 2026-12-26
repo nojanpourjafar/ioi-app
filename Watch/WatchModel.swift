@@ -66,7 +66,7 @@ final class WatchModel {
             if HeartSession.isFake { clock = { Int(Date().timeIntervalSince1970) } }
             #endif
             offset = { _ in 0 }
-            slowdown = 10
+            slowdown = 30
             // UI tests start as a watch that has synced before, unless they ask for the first launch.
             synced = !arguments.contains("-firstLaunch")
             directory = URL.temporaryDirectory.appendingPathComponent("ui-test")
