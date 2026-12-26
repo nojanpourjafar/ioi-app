@@ -35,6 +35,8 @@ final class WatchModel {
     private var dismissal: Task<Void, Never>?
     private var shownAt = ContinuousClock.now
     private var noticeShownAt = 0
+    /// When Undo or "Not now" last took its screen away.
+    private var answeredAt: ContinuousClock.Instant?
     /// A tap on the watch face, held until the link is up.
     private var faceTapWaiting = false
     private let transport: any Transport
@@ -195,12 +197,19 @@ final class WatchModel {
         return result
     }
 
+    /// The Log button. Home puts it where Undo and "Not now" were, so a double tap on those must not log.
+    func tapLog() {
+        if let answeredAt, WatchLog.isSecondTap(after: answeredAt.duration(to: .now)) { return }
+        record()
+    }
+
     /// `asked` is when the undo was first asked for, if that wasn't now.
     func undo(_ entry: Entry, asked: Int? = nil) {
         if case .logged = screen, isEndOfDoubleTap { return }
         now = clock()
         if log.undo(entry.id, now: asked ?? now, window: undoWindow) {
             WKInterfaceDevice.current().play(.click)
+            answeredAt = .now
             show(.home)
         } else if now - entry.loggedAt > undoWindow {
             show(.home)
@@ -329,6 +338,7 @@ final class WatchModel {
     }
 
     func dismissPrompt() {
+        answeredAt = .now
         heart?.dismiss()
     }
     #endif

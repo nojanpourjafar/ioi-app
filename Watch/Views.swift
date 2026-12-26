@@ -162,7 +162,7 @@ private struct HomeView: View {
     }
 
     private var logButton: some View {
-        Button("Log an IOI") { model.record() }
+        Button("Log an IOI", action: model.tapLog)
             .buttonStyle(LogButtonStyle())
             .handGestureShortcut(.primaryAction)
             .accessibilityIdentifier("log")
@@ -196,7 +196,7 @@ private struct HomeView: View {
                     .lineLimit(1)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 // Log comes straight after the timer, so it is on screen without scrolling.
-                Button("Log an IOI") { model.record() }
+                Button("Log an IOI", action: model.tapLog)
                     .buttonStyle(LogButtonStyle(minHeight: 48))
                     .handGestureShortcut(.primaryAction)
                 Text("Catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
