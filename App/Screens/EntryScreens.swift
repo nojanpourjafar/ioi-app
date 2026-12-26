@@ -53,6 +53,8 @@ struct RouteScreen: View {
         }
         .background(Color.base.ignoresSafeArea())
         .motion(route.id)
+        // A full-screen cover has no VoiceOver close gesture of its own.
+        .accessibilityAction(.escape, close)
         .sensoryFeedback(.impact(weight: .medium), trigger: backdated)
         // VoiceOver and Switch Control start again at the top of the new screen.
         .onChange(of: route.id) { AccessibilityNotification.ScreenChanged().post() }
