@@ -59,6 +59,7 @@ For a lawyer (from news and law firm summaries, or not read):
 - [ ] 10. Set `SERVER_URL` and `SERVER_KEY`, and make the build you submit with **For the App Store** ticked (`docs/testflight.md`).
 - [ ] 11. Test on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in.
 - [ ] 12. In App Store Connect: paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in, upload the images, set price and US storefront, submit.
+- [ ] Before the first real sign-up: in Supabase, Authentication > Audit Logs, turn off writing audit logs to the database, then run `delete from auth.audit_log_entries;`. Otherwise a deleted account's email stays in that table, and the policy says it is gone. Delete a test account and check the table.
 - [ ] 13. Every day after launch: read reports and act within 24 hours.
 - [ ] 14. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
 
