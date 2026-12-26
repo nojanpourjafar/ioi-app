@@ -131,8 +131,8 @@ public struct SupabaseBackend: Backend {
     }
 
     public func verify(email: String, code: String) async throws -> UserID {
-        // Pasted codes can come with spaces.
-        let code = code.filter(\.isNumber)
+        // Pasted codes can come with spaces, and an Arabic or Hindi keyboard types its own digits.
+        let code = code.compactMap(\.wholeNumberValue).map(String.init).joined()
         return try await signingIn {
             // A code is six digits. Longer is a password, which the database keeps for one
             // account only: the one set up for App Review.
