@@ -121,10 +121,10 @@ struct WatchLog {
     mutating func log(id: String, at: Int, now: Int, utcOffset: Int, source: Source) -> LogResult {
         if let refusal { return .refused(refusal) }
         if isTooSoon(at: at, utcOffset: utcOffset) { return .alreadyLogged }
-        if count(day: dayNumber(at: at, utcOffset: utcOffset)) >= 10 { return .dayFull }
+        if count(day: dayNumber(at: at, utcOffset: utcOffset)) >= dailyLimit { return .dayFull }
         let entry = Entry(id: IOIID(raw: id), occurredAt: at, loggedAt: now, utcOffset: utcOffset, source: source)
         var next = state
-        next.recent.removeAll { now - $0.occurredAt > 2 * 86400 }
+        next.recent.removeAll { now - $0.occurredAt > editWindow }
         next.recent.append(entry)
         next.pending.append(entry)
         guard commit(next) else { return .notSaved }
