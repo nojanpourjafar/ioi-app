@@ -137,7 +137,7 @@ extension RecapScript {
                 if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4))) }
             }
             if week.group {
-                let top = Self.mix(Self.rowsTop - 24, first - 56, settle)
+                let top = Self.mix(Self.rowsTop - 24, first - 50, settle)
                 for (day, letter) in ["M", "T", "W", "T", "F", "S", "S"].enumerated() {
                     text(letter, 24 + Double(day) * 345 / 7, top, 13, ease(t - 0.6, 0.3), display: false)
                 }

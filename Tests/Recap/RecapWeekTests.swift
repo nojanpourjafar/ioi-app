@@ -103,6 +103,16 @@ final class RecapWeekTests: XCTestCase {
         XCTAssertTrue(card(0.5).contains("IOI last week"))
     }
 
+    func testEndCardDaysSitClearOfTheNoun() throws {
+        let feed = ["Al", "Bo", "Cy", "Di"].map { friend($0, day: monday) }
+        let script = try XCTUnwrap(replay(mine: [entry(monday, 12, 0)], feed: feed)).screen
+        let days = script.frame(at: script.total).items.compactMap { item -> Double? in
+            if case .text(let text) = item, text.string == "W" { text.top } else { nil }
+        }
+        // The noun's box ends at 244 + 0.9 x 48 = 287; its descenders reach a little lower.
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(days.first), 294)
+    }
+
     func testReduceMotionTurnsPages() throws {
         let feed = (10..<20).map { friend("friend\($0)", day: monday) }
         let script = try XCTUnwrap(replay(feed: feed)).screen
