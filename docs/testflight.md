@@ -29,7 +29,7 @@ The easy way is the [Apple Developer app](https://developer.apple.com/help/accou
 1. Install or update **Apple Developer** from the App Store. Sign the phone in to iCloud and use the same phone from start to finish.
 2. **Account** tab, sign in, **Enroll Now**, **Continue**.
 3. Type your **legal name** (it becomes the seller name on the App Store) and photograph your ID when asked.
-4. Choose **Individual**, agree to the licence, press **Subscribe**. Bought this way it renews every year until you cancel it in Settings.
+4. Choose **Individual** (enrolling a company is [different](https://developer.apple.com/help/account/membership/program-enrollment/): decide that first, in the [launch checklist](../store/launch-checklist.md)), agree to the licence, press **Subscribe**. Bought this way it renews every year until you cancel it in Settings.
 
 You can also [enrol on the web](https://developer.apple.com/programs/enroll/). Either way use **your own card**, or Apple asks for ID and it drags.
 
