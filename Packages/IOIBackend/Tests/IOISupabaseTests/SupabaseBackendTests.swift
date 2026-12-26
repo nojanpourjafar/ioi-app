@@ -391,6 +391,18 @@ final class SupabaseBackendTests: XCTestCase {
         XCTAssertTrue(renewed.isSet)
     }
 
+    func testAReactionFromANewerVersionIsSkipped() async throws {
+        let recorder = Recorder()
+        let (backend, _) = try await signedIn(recorder)
+        let id = other.raw
+        recorder.answer("/rest/v1/reactions", status: 200, body: """
+            [{"owner":"\(id)","day":1,"from_user":"\(id)","kind":"wave"},
+             {"owner":"\(id)","day":2,"from_user":"\(id)","kind":"fire"}]
+            """)
+        let reactions = try await backend.reactions(fromDay: 0)
+        XCTAssertEqual(reactions.map(\.day), [2])
+    }
+
     /// The server caps a response at 1000 rows.
     func testFeedAndReactionsReadEveryPage() async throws {
         let id = "22222222-2222-4222-8222-222222222222"

@@ -393,7 +393,7 @@ public struct SupabaseBackend: Backend {
     private struct ReactionRow: Decodable {
         let owner, from_user: UserID
         let day: Int
-        let kind: Reaction
+        let kind: String
     }
 
     public func reactions(fromDay: Int) async throws -> [RecapReaction] {
@@ -403,7 +403,12 @@ public struct SupabaseBackend: Backend {
                 .order("day", ascending: true).order("owner", ascending: true)
                 .order("from_user", ascending: true)
         }
-        return found.map { RecapReaction(owner: $0.owner, day: $0.day, from: $0.from_user, kind: $0.kind) }
+        // A newer version of the app may have more kinds.
+        return found.compactMap { row in
+            Reaction(rawValue: row.kind).map {
+                RecapReaction(owner: row.owner, day: row.day, from: row.from_user, kind: $0)
+            }
+        }
     }
 
     // MARK: Weekly card
