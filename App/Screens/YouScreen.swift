@@ -24,7 +24,7 @@ struct YouScreen: View {
                 Heading("You")
                 if case .ready(let me) = model.account { Heading(me.name, font: .title) }
                 VStack(alignment: .leading, spacing: 0) {
-                    link("Your entries", model.entries.isEmpty ? "None yet" : "\(model.entries.count) logged") { EntriesScreen(open: open) }
+                    link("Your entries", model.entries.isEmpty ? (model.checkingEarlier ? "" : "None yet") : "\(model.entries.count) logged") { EntriesScreen(open: open) }
                     Line {
                         Toggle(isOn: Binding(get: { model.eveningNote }, set: { on in
                             noteRefused = false
