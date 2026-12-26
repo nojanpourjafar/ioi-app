@@ -57,6 +57,23 @@ private func failure(_ body: () async throws -> Void) async -> BackendError? {
 }
 
 final class FakeBackendTests: XCTestCase {
+    func testAnAccountAddsThreeHundredEntriesInADayAtMost() async throws {
+        let world = World()
+        let (a, _) = try await world.user("ana")
+        func entry(_ n: Int) -> SharedIOI { ioi("e\(n)", at: noon - n / 10 * day) }
+        for n in 0..<300 { try await a.upsert(entry(n)) }
+        // A resend is not new.
+        try await a.upsert(entry(0))
+        do {
+            try await a.upsert(entry(300))
+            XCTFail("expected a wait")
+        } catch {
+            XCTAssertEqual(error as? FakeBackend.Unavailable, FakeBackend.Unavailable())
+        }
+        world.clock.now += day
+        try await a.upsert(entry(300))
+    }
+
     func testSignInNeedsASentCode() async throws {
         let world = World()
         let backend = FakeBackend(server: world.server)

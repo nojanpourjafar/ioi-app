@@ -55,6 +55,8 @@ public actor FakeServer {
     private var pending: Set<Link> = []
     private var blocks: [Link: String] = [:]  // blocker -> blocked, and the name the blocker knew
     private var reportTimes: [UserID: [Int]] = [:]
+    /// New entries per person since the start of their 24 hours.
+    private var newEntries: [UserID: (since: Int, count: Int)] = [:]
     private var invites: [String: Invite] = [:]  // a used invite is removed
     /// The codes that worked for each person, so a lost answer can be asked for again.
     private var redeemed: [UserID: [String: Invite]] = [:]
@@ -103,6 +105,7 @@ public actor FakeServer {
         invites = invites.filter { $0.value.owner != me }
         failedRedeems[me] = nil
         redeemed[me] = nil
+        newEntries[me] = nil
         redeemed = redeemed.mapValues { $0.filter { $0.value.owner != me } }
         reactionRows = reactionRows.filter { $0.key.owner != me && $0.key.from != me }
     }
@@ -265,6 +268,12 @@ public actor FakeServer {
         guard (-12 * 3600...14 * 3600).contains(entry.utcOffset),
               mine(me).filter({ Self.day(of: $0) == day }).count < 10
         else { throw BackendError.rejected }
+        // Any number of past days can be filled, so an account also has 300 new entries in 24 hours.
+        var recent = newEntries[me] ?? (now(), 0)
+        if recent.since <= now() - 86400 { recent = (now(), 0) }
+        // Retried, not refused: it is accepted later.
+        guard recent.count < 300 else { throw FakeBackend.Unavailable() }
+        newEntries[me] = (recent.since, recent.count + 1)
         rows[entry.id] = (me, entry)
     }
 
