@@ -185,8 +185,9 @@ final class FakeBackendTests: XCTestCase {
         let afterDecline = try await a.requests()
         XCTAssertEqual(afterDecline, [])
         try await a.block(bID)
-        let blocked = await failure { try await b.redeemInvite(code: code) }
-        XCTAssertEqual(blocked, .rejected)
+        try await b.redeemInvite(code: code)  // a no here would tell of the block
+        let afterBlock = try await a.requests()
+        XCTAssertEqual(afterBlock, [])
         try await a.unblock(bID)
         try await b.redeemInvite(code: a.createInvite())
         try await a.answerRequest(from: bID, accept: true)

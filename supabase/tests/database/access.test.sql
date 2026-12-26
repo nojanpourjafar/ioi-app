@@ -222,7 +222,7 @@ select pg_temp.login('a');
 select ok(not answer_request(pg_temp.u('d'), true), 'a block cancels the pending request');
 select pg_temp.login('d');
 select ok(not redeem_invite((select code from codes where k = 'later')), 'blocked: an outstanding code fails');
-select ok(not redeem_invite((select code from codes where k = 'one')), 'blocked: nor is the yes repeated');
+select ok(redeem_invite((select code from codes where k = 'one')), 'blocked: a used code answers as before');
 delete from blocks where blocked = pg_temp.u('a');
 select is((select count(*)::int from iois where owner = pg_temp.u('a')), 0, 'unblock restores nothing');
 reset role;

@@ -310,8 +310,8 @@ public actor FakeServer {
         guard let invite = invites[code], time < invite.expiresAt, invite.owner != me,
               sameBand(me, invite.owner), !isBlocked(me, invite.owner), !canRead(me, invite.owner)
         else {
-            // The same yes again, without asking again: a block still wins.
-            if let used = redeemed[me]?[code], time < used.expiresAt, !isBlocked(me, used.owner) { return }
+            // The same yes again, without asking again. Blocked since: a no would tell.
+            if let used = redeemed[me]?[code], time < used.expiresAt { return }
             failedRedeems[me] = recent + [time]
             throw BackendError.rejected
         }
