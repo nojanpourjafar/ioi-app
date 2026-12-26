@@ -50,8 +50,9 @@ private final class Recorder: @unchecked Sendable {
             seen.append(request)
             return paths[request.url!.path] ?? override ?? (200, Self.body(for: request))
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil,
-                                       headerFields: ["Content-Type": "application/json"])!
+        // The version decides where the library looks for the error code.
+        let headers = ["Content-Type": "application/json", "X-Supabase-Api-Version": "2024-01-01"]
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: headers)!
         return (Data(body.utf8), response)
     }
 
@@ -315,7 +316,7 @@ final class SupabaseBackendTests: XCTestCase {
     func testAClosedAccountIsToldApartFromABadCode() async throws {
         let recorder = Recorder()
         let backend = backend(recorder)
-        recorder.answer(status: 403, body: #"{"code":403,"error_code":"user_banned","msg":"User is banned"}"#)
+        recorder.answer(status: 403, body: #"{"code":"user_banned","message":"User is banned"}"#)
         func failure(_ body: () async throws -> Void) async -> (any Error)? {
             do { try await body(); return nil } catch { return error }
         }
