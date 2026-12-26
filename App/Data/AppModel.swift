@@ -718,6 +718,8 @@ final class AppModel {
         forgetSession()
     }
 
+    func signOutOthers() async throws { try await backend.signOutOthers() }
+
     /// Removes the server data, then this account's data on the phone. Safe to retry.
     func deleteAccount() async throws {
         guard let user = me else { throw BackendError.signedOut }

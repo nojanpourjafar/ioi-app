@@ -56,9 +56,9 @@ jobs:
             -e IOI_TEST_REVIEW_EMAIL -e IOI_TEST_REVIEW_CODE \
             "$swift" \
             swift test --package-path Packages/IOIBackend --filter LocalStackTests 2>&1 | tee integration.log
-          # A skipped test also exits 0, so insist that all five ran and none was skipped.
+          # A skipped test also exits 0, so insist that all six ran and none was skipped.
           grep -E 'Executed [0-9]+ tests?,' integration.log | tail -1
-          grep -qE 'Executed 5 tests, with 0 failures' integration.log
+          grep -qE 'Executed 6 tests, with 0 failures' integration.log
       - name: Function logs
         if: failure()
         run: |

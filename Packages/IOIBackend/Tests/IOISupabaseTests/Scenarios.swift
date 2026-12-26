@@ -15,7 +15,7 @@ protocol Stage {
     func mailCount(to email: String) async throws -> Int
 }
 
-private func assertThrows(_ expected: BackendError, _ what: String, _ body: () async throws -> Void,
+func assertThrows(_ expected: BackendError, _ what: String, _ body: () async throws -> Void,
                           file: StaticString = #filePath, line: UInt = #line) async {
     do {
         try await body()

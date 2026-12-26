@@ -59,6 +59,9 @@ public actor FakeBackend: Backend {
     /// Works offline: it only forgets the session on this device.
     public func signOut() { user = nil }
 
+    /// The demo's server keeps no sessions to end.
+    public func signOutOthers() throws { _ = try me() }
+
     /// The session stays until `signOut`, as with the real server.
     public func deleteAccount() async throws {
         try await server.deleteAccount(me())

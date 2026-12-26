@@ -298,6 +298,7 @@ private final class Line: Backend {
         try await call("verify") { try await session.verify(email: email, code: code) }
     }
     func signOut() async throws { try await call("signOut") { await session.signOut() } }
+    func signOutOthers() async throws { try await call("signOutOthers") { try await session.signOutOthers() } }
     func deleteAccount() async throws { try await call("deleteAccount") { try await session.deleteAccount() } }
     func myProfile() async throws -> Profile? { try await call("myProfile") { try await session.myProfile() } }
     func myAgeBand() async throws -> AgeBand? { try await call("myAgeBand") { try await session.myAgeBand() } }

@@ -190,6 +190,7 @@ private actor Flaky: Backend {
     }
     func verify(email: String, code: String) async throws -> UserID { try await base.verify(email: email, code: code) }
     func signOut() async throws { await base.signOut() }
+    func signOutOthers() async throws { try await base.signOutOthers() }
     func deleteAccount() async throws { try await base.deleteAccount() }
     func myProfile() async throws -> Profile? {
         if demoFaults.contains("profileFails") { throw FakeBackend.Unavailable() }

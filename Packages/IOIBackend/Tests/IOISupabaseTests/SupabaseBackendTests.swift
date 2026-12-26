@@ -181,6 +181,27 @@ final class SupabaseBackendTests: XCTestCase {
         }
     }
 
+    /// The auth library hides a refused logout, so the session is checked first.
+    func testSigningOutOtherDevicesNeverClaimsWhatDidNotHappen() async throws {
+        let recorder = Recorder()
+        let (backend, _) = try await signedIn(recorder)
+        recorder.answer("/auth/v1/user", status: 403, body: #"{"error_code":"session_not_found","msg":"gone"}"#)
+        let refused = await thrown { try await backend.signOutOthers() }
+        XCTAssertEqual(refused as? BackendError, .signedOut)
+        XCTAssertFalse(recorder.requests.contains { $0.url!.path == "/auth/v1/logout" })
+
+        recorder.answer("/auth/v1/user", status: 200, body: """
+            {"id":"11111111-1111-4111-8111-111111111111","aud":"authenticated",
+             "created_at":"2026-12-24T12:00:00Z","updated_at":"2026-12-24T12:00:00Z"}
+            """)
+        let (again, _) = try await signedIn(recorder)
+        try await again.signOutOthers()
+        XCTAssertEqual(recorder.requests.last?.url?.path, "/auth/v1/logout")
+        XCTAssertEqual(recorder.requests.last?.url?.query, "scope=others")
+        let user = await again.currentUser()
+        XCTAssertNotNil(user, "this device stays signed in")
+    }
+
     /// 429, 500, and 540 (a paused free project): never "refused", never signed out, so
     /// nothing queued is dropped. With a fresh token and with one that has to be refreshed.
     func testABusyBrokenOrPausedServerKeepsTheSessionAndTheEntry() async throws {

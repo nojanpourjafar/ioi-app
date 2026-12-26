@@ -154,6 +154,22 @@ final class LocalStackTests: XCTestCase {
         XCTAssertNil(user)
     }
 
+    func testSigningOutOtherDevicesEndsOnlyThose() async throws {
+        let stack = try Stack()
+        let storage = MemoryStorage()
+        let email = "\(newID())@example.test"
+        let lost = stack.backend(storage: storage), kept = stack.backend()
+        _ = try await stack.signIn(lost, email)
+        let ana = try await lost.createProfile(name: "Ana", birthDate: "2000-01-01", systemBand: nil)
+        _ = try await stack.signIn(kept, email)
+        try await kept.signOutOthers()
+
+        let mine = try await kept.myProfile()
+        XCTAssertEqual(mine, ana)
+        try storage.expire()
+        await assertThrows(.signedOut, "the other device") { _ = try await lost.myProfile() }
+    }
+
     /// The one password sign-in: a long code, for the account named for App Review.
     func testTheReviewAccountSignsInWithItsLongCode() async throws {
         let stack = try Stack()

@@ -64,6 +64,8 @@ public protocol Backend: Sendable {
     func sendCode(email: String, creating: Bool) async throws
     func verify(email: String, code: String) async throws -> UserID
     func signOut() async throws
+    /// Ends this account's other sessions. One already open elsewhere can last up to an hour.
+    func signOutOthers() async throws
     func deleteAccount() async throws
 
     /// Throws `signedOut` for an account that was deleted elsewhere, so nil always means "not set up yet".

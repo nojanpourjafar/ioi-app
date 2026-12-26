@@ -148,6 +148,15 @@ public struct SupabaseBackend: Backend {
         try? await auth.signOut(scope: .local)
     }
 
+    public func signOutOthers() async throws {
+        _ = try me()
+        try await run {
+            // The library calls a refused token a success. This renews the token, or throws.
+            _ = try await auth.user()
+            try await auth.signOut(scope: .others)
+        }
+    }
+
     /// The session stays until `signOut`, so the app can record the deletion first.
     public func deleteAccount() async throws {
         _ = try me()
