@@ -51,7 +51,7 @@ final class AppPreview: XCTestCase {
         mark("selfie")
         press("Skip")
 
-        see(app.staticTexts["On your line"])
+        see(app.staticTexts["It's on your day"])
         hold(2)
         mark("points")
         press("Done")
