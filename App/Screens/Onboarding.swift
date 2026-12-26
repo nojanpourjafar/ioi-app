@@ -294,7 +294,6 @@ private struct ConsentStep: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(agreed ? .isSelected : [])
             .accessibilityValue(agreed ? "Ticked" : "Not ticked")
             .accessibilityIdentifier("agree")
             Button("Continue", action: next).buttonStyle(.app()).disabled(!agreed)
