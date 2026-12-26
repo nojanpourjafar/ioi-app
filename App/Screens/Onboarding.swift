@@ -31,8 +31,9 @@ struct Onboarding: View {
                     case .intro: intro
                     case .birth: BirthDateStep(back: { step = .intro }) { birthDate = $0; step = .consent }
                     case .consent: ConsentStep(open: { page = $0 }) {
-                        // Someone who already verified their email only lacks a profile.
-                        step = model.account == .needsProfile ? .name : .email
+                        // Someone who already verified their email only lacks a profile. Offline, that
+                        // isn't known yet, and they must not be sent for a second code.
+                        step = model.account == .signedOut ? .email : .name
                     }
                     case .email: EmailStep(email: $email, creating: creating, back: { step = .intro }) { step = .code }
                     case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
