@@ -397,8 +397,11 @@ final class AppTests: XCTestCase {
         tap("Add an earlier one")
         see(text("Add an earlier one"))
         shot("backdate")
-        tap("Add IOI")
+        // The second tap must not cover the new entry with "Already logged".
+        see(app.buttons["Add IOI"])
+        app.buttons["Add IOI"].doubleTap()
         see(text("Did you approach?"))
+        XCTAssertFalse(text("Already logged").exists)
         shot("followup-approach")
         tap("Skip")
         see(text("It's on your day"))
