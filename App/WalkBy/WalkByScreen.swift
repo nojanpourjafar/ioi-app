@@ -84,11 +84,27 @@ private struct PressPage: View {
                 Tick(title: "I am 18 or older", isOn: $ticked).accessibilityIdentifier("adult")
                 Button("Continue") { walk.confirmAdult() }.buttonStyle(.app()).disabled(!ticked)
             } else if engine.isOn {
-                press(engine)
                 Button("Switch off") { walk.send(.setOn(false)) }.buttonStyle(.app(.secondary))
-            } else {
-                Button("Switch on") { walk.send(.setOn(true)) }.buttonStyle(.app())
             }
+        }
+        // Pinned like Log on Today: the list of matches must not push it off the screen as someone walks up.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if walk.isConfirmed {
+                main(engine)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 12)
+                    .padding(.bottom, 8)
+                    .background(Color.base)
+                    .overlay(alignment: .top) { Rectangle().fill(Color.divider).frame(height: 1) }
+            }
+        }
+    }
+
+    @ViewBuilder private func main(_ engine: Engine) -> some View {
+        if engine.isOn {
+            press(engine)
+        } else {
+            Button("Switch on") { walk.send(.setOn(true)) }.buttonStyle(.app())
         }
     }
 
