@@ -68,6 +68,12 @@ public struct SupabaseBackend: Backend {
             || (code.count == 5 && (code.hasPrefix("22") || code.hasPrefix("23")))
     }
 
+    /// The auth server names every error. A gateway or a sign-in page in between does not,
+    /// and says nothing about the session or the code.
+    private static func named(_ code: ErrorCode) -> Bool {
+        code != .unknown && code != .unexpectedFailure
+    }
+
     /// For calls made with a session: an auth failure means the session is gone,
     /// never that the data was refused, so queued entries are kept.
     private func run<T: Sendable>(refusal: (String) -> Bool = SupabaseBackend.refusesCall,
@@ -80,7 +86,8 @@ public struct SupabaseBackend: Backend {
             throw BackendError.notYet
         } catch AuthError.sessionMissing {
             throw BackendError.signedOut
-        } catch let AuthError.api(_, _, _, response) where [400, 401, 403, 404].contains(response.statusCode) {
+        } catch let AuthError.api(_, code, _, response)
+            where [400, 401, 403, 404].contains(response.statusCode) && Self.named(code) {
             throw BackendError.signedOut
         } catch FunctionsError.httpError(code: 401, data: _) {
             throw BackendError.signedOut
@@ -93,7 +100,8 @@ public struct SupabaseBackend: Backend {
             return try await body()
         } catch let AuthError.api(_, code, _, _) where code == .userBanned {
             throw BackendError.accountClosed
-        } catch let AuthError.api(_, _, _, response) where [400, 403, 422].contains(response.statusCode) {
+        } catch let AuthError.api(_, code, _, response)
+            where [400, 403, 422].contains(response.statusCode) && Self.named(code) {
             throw BackendError.rejected
         }
     }

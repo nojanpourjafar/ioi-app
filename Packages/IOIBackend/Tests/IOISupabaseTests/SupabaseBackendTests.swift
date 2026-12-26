@@ -189,7 +189,7 @@ final class SupabaseBackendTests: XCTestCase {
     func testSigningOutOtherDevicesNeverClaimsWhatDidNotHappen() async throws {
         let recorder = Recorder()
         let (backend, _) = try await signedIn(recorder)
-        recorder.answer("/auth/v1/user", status: 403, body: #"{"error_code":"session_not_found","msg":"gone"}"#)
+        recorder.answer("/auth/v1/user", status: 403, body: #"{"code":"session_not_found","message":"gone"}"#)
         let refused = await thrown { try await backend.signOutOthers() }
         XCTAssertEqual(refused as? BackendError, .signedOut)
         XCTAssertFalse(recorder.requests.contains { $0.url!.path == "/auth/v1/logout" })
@@ -261,7 +261,7 @@ final class SupabaseBackendTests: XCTestCase {
         let recorder = Recorder()
         let (backend, storage) = try await signedIn(recorder)
         try storage.expire()
-        recorder.answer(status: 400, body: #"{"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token"}"#)
+        recorder.answer(status: 400, body: #"{"code":"refresh_token_not_found","message":"Invalid Refresh Token"}"#)
         let error = await thrown { try await backend.upsert(queued) }
         XCTAssertEqual(error as? BackendError, .signedOut, String(describing: error))
         let user = await backend.currentUser()
@@ -272,7 +272,7 @@ final class SupabaseBackendTests: XCTestCase {
         let recorder = Recorder()
         let (backend, _) = try await signedIn(recorder)
         recorder.answer("/rest/v1/profiles", status: 200, body: "[]")
-        recorder.answer("/auth/v1/user", status: 403, body: #"{"error_code":"user_not_found","msg":"gone"}"#)
+        recorder.answer("/auth/v1/user", status: 403, body: #"{"code":"user_not_found","message":"gone"}"#)
         let error = await thrown { _ = try await backend.myProfile() }
         XCTAssertEqual(error as? BackendError, .signedOut, String(describing: error))
         let user = await backend.currentUser()
@@ -297,7 +297,7 @@ final class SupabaseBackendTests: XCTestCase {
     func testAnUnknownEmailWithoutCreatingIsNotAnError() async throws {
         let recorder = Recorder()
         let backend = backend(recorder)
-        recorder.answer(status: 422, body: #"{"error_code":"otp_disabled","msg":"Signups not allowed for otp"}"#)
+        recorder.answer(status: 422, body: #"{"code":"otp_disabled","message":"Signups not allowed for otp"}"#)
         try await backend.sendCode(email: "new@example.com", creating: false)
         let sent = String(decoding: recorder.requests.last?.httpBody ?? Data(), as: UTF8.self)
         XCTAssertTrue(sent.contains(#""create_user":false"#), sent)
@@ -346,6 +346,23 @@ final class SupabaseBackendTests: XCTestCase {
                      { try await backend.block(other) }] {
             let error = await thrown(call)
             XCTAssertTrue(error is URLError, String(describing: error))
+        }
+    }
+
+    func testARefusalFromSomethingInBetweenDoesNotSignOut() async throws {
+        for (status, body) in [(403, "<html>Sign in to the Wi-Fi</html>"), (401, #"{"message":"Invalid API key"}"#)] {
+            let recorder = Recorder()
+            let (backend, storage) = try await signedIn(recorder)
+            try storage.expire()
+            recorder.answer(status: status, body: body)
+            for call in [{ try await backend.upsert(queued) }, { try await backend.signOutOthers() },
+                         { _ = try await backend.verify(email: "ana@example.com", code: "123456") }] {
+                let error = await thrown(call)
+                XCTAssertNotNil(error)
+                XCTAssertNil(error as? BackendError, "\(status): \(String(describing: error))")
+            }
+            let user = await backend.currentUser()
+            XCTAssertNotNil(user)
         }
     }
 
