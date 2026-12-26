@@ -15,7 +15,7 @@ struct BoardScreen: View {
         Page {
             Heading("Board")
             if model.sync.offline {
-                Muted(offline, font: .footnote)
+                Muted(model.offlineNote, font: .footnote)
                 if model.socialUpdatedAt == nil || rows.isEmpty {
                     Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
                 }
@@ -61,16 +61,6 @@ struct BoardScreen: View {
         .refreshable { await model.refresh() }
         .task { await model.refreshSocial() }
         .sheet(isPresented: $inviting) { InviteScreen() }
-    }
-
-    private var offline: String {
-        guard let at = model.socialUpdatedAt else { return "You're offline." }
-        let offset = model.device.utcOffset(at: at)
-        let clock = DayMark(occurredAt: at, utcOffset: offset, approached: false, late: false).clock
-        // A bare time reads as today's.
-        let day = dayNumber(at: at, utcOffset: offset)
-        let time = day == model.today ? clock : "\(shortDate(day)), \(clock)"
-        return "Last updated \(time). You're offline."
     }
 
     private func row(_ row: LeaderboardRow) -> some View {

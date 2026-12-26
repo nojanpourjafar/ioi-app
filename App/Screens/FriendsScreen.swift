@@ -40,6 +40,7 @@ struct FriendsScreen: View {
             } else if loading {
                 ProgressView("Loading your friends").tint(.ink).frame(maxWidth: .infinity)
             } else {
+                if model.sync.offline { Muted(model.offlineNote, font: .footnote) }
                 if model.isAgeDisputed {
                     Notice(title: "Friends are off",
                            detail: "Your iPhone's age range doesn't match your birth date. Check Settings > your name > Personal Information > Age Range for Apps. Your own logs are safe.")

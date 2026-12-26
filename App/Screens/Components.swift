@@ -267,6 +267,19 @@ struct ExpectedScale: View {
 
 // MARK: - Words for days and times
 
+extension AppModel {
+    /// Over friends' data that may be old.
+    var offlineNote: String {
+        guard let at = socialUpdatedAt else { return "You're offline." }
+        let offset = device.utcOffset(at: at)
+        let clock = DayMark(occurredAt: at, utcOffset: offset, approached: false, late: false).clock
+        // A bare time reads as today's.
+        let day = dayNumber(at: at, utcOffset: offset)
+        let time = day == today ? clock : "\(shortDate(day)), \(clock)"
+        return "Last updated \(time). You're offline."
+    }
+}
+
 extension Entry {
     var mark: DayMark {
         DayMark(occurredAt: occurredAt, utcOffset: utcOffset, approached: approached == .yes, late: isLate(self))
