@@ -150,6 +150,8 @@ private struct PressPage: View {
         .buttonStyle(.app())
         // Without Bluetooth a press would only use one up. The practice person doesn't need it.
         .disabled(engine.pressUntil != nil || (walk.bluetoothProblem != nil && !walk.practiceOn))
+        // Without the seconds, which VoiceOver would read out one after another.
+        .accessibilityLabel(engine.pressUntil == nil ? label : engine.pressMatched ? "Matched" : "Pressed")
         .accessibilityIdentifier("press")
     }
 
