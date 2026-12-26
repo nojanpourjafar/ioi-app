@@ -164,6 +164,8 @@ struct TodayScreen: View {
         if model.day(of: entry) != model.today { parts.append(dayName(model.day(of: entry), today: model.today)) }
         if model.sync.refused.contains(entry.id) {
             parts.append("Couldn't upload. It stays on this iPhone")
+        } else if model.early.contains(entry.id) {
+            parts.append("Waiting: this iPhone's clock was ahead")
         } else if model.sync.offline && model.sync.waiting.contains(entry.id) {
             parts.append("Waiting to upload")
         } else if entry.approached == .no {

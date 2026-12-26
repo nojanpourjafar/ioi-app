@@ -134,7 +134,7 @@ struct RecapCover: View {
             guard model.isSharing(day: day) else { return }
             let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
             message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting,
-                                         unsaved: model.sync.saveFailed)
+                                         unsaved: model.sync.saveFailed, early: model.early)
         }
     }
 
@@ -153,12 +153,21 @@ struct RecapCover: View {
 
     /// What to say after posting. A refused entry has left `waiting`, so both are looked at.
     /// Nothing is sent until it is saved, so on a full phone it is not the connection that is waited for.
-    static func postedMessage(day: Set<IOIID>, refused: [IOIID], waiting: Set<IOIID>, unsaved: Bool = false) -> String {
+    static func postedMessage(day: Set<IOIID>, refused: [IOIID], waiting: Set<IOIID>, unsaved: Bool = false,
+                              early: Set<IOIID> = []) -> String {
         let lost = day.intersection(refused)
-        let late = !day.subtracting(lost).isDisjoint(with: waiting)
+        let pending = day.subtracting(lost).intersection(waiting)
+        let late = !pending.isEmpty
+        // Not the connection: those go once their time has passed.
+        let clock = late && pending.isSubset(of: early)
         if unsaved && late { return "Couldn't save that, so it isn't posted yet. Free up some space and try again." }
+        if lost.isEmpty && clock {
+            return pending == day ? "Not posted yet: this iPhone's clock was ahead. It will post later."
+                : "Some of it isn't posted yet: this iPhone's clock was ahead. It will post later."
+        }
         if lost.isEmpty { return late ? "Not posted yet. It will post once it can connect." : "Posted to friends" }
         if lost == day { return "Couldn't post it. It stays on this iPhone." }
+        if clock { return "Some of it couldn't be posted. The rest will post later." }
         return late ? "Some of it couldn't be posted. The rest will post once it can connect."
             : "Some of it couldn't be posted."
     }

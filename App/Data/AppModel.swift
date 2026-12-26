@@ -42,6 +42,8 @@ final class AppModel {
     private var offline = false
     private var saveFailed = false
     private var lastSynced: Int?
+    /// Waiting because the server called them too early, so it doesn't have them at all.
+    private(set) var early: Set<IOIID> = []
 
     private(set) var requests: [Profile] = []
     private(set) var blocked: [Profile] = []
@@ -1060,6 +1062,8 @@ final class AppModel {
             tried[entry.id] = entry
             asked = true
             var refused = false
+            // Only the latest answer counts: after a lost one the server may have it.
+            early.remove(entry.id)
             do {
                 if let shared = entry.shared {
                     try await backend.upsert(shared)
@@ -1072,6 +1076,7 @@ final class AppModel {
                 return
             } catch BackendError.notYet {
                 // The phone's clock was ahead. It stays waiting and goes once the time has come.
+                early.insert(entry.id)
                 continue
             } catch where isOffline(error) {
                 // Every other entry would wait out the same timeout.
