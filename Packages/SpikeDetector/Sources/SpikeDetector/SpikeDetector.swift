@@ -114,11 +114,6 @@ public struct SpikeDetector: Sendable, CustomStringConvertible, CustomDebugStrin
         return SpikePrompt(timestamp: now)
     }
 
-    /// Forgets everything, including the cooldown.
-    public mutating func reset() {
-        self = SpikeDetector(configuration: configuration)
-    }
-
     private func baseline(at now: Double) -> Double? {
         let values = history
             .filter { now - $0.timestamp >= configuration.baselineExclusion

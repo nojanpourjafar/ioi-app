@@ -171,15 +171,6 @@ func driftStaysQuiet(bpmPerMinute: Double) {
     #expect(trace.detector.bufferedSampleCount <= 301)
 }
 
-@Test func resetStartsOver() {
-    var trace = Trace()
-    trace.hold(65, for: 400)
-    trace.detector.reset()
-    #expect(trace.detector.bufferedSampleCount == 0)
-    trace.hold(95, for: 100)
-    #expect(trace.prompts.isEmpty)
-}
-
 @Test func printingNeverShowsAReading() {
     var trace = Trace()
     trace.hold(137, for: 20)
