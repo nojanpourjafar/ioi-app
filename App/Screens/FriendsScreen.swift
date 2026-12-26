@@ -477,12 +477,25 @@ struct SafetySheet: View {
                     announceResult(done)
                     dismiss()
                 } catch {
-                    self.error = "That didn't go through. Try again."
+                    // Reporting a person blocks first, and a block that worked has taken them off both lists.
+                    let id = person.user.id
+                    let blocked = reporting && person.entries.isEmpty
+                        && !model.friends.contains { $0.id == id } && !model.requests.contains { $0.id == id }
+                    let refused = error as? BackendError == .rejected
+                    self.error = Self.failure(person.user.name, blocked: blocked, refused: refused)
+                    // Say a deleted account: the lists behind this sheet catch up.
+                    if refused { await model.refreshSocial() }
                 }
                 busy = false
             }
         }
         .buttonStyle(.app(.secondary))
+    }
+
+    static func failure(_ name: String, blocked: Bool, refused: Bool) -> String {
+        if blocked { return "\(name) is blocked, but the report didn't go through. Try again\(refused ? " later" : "")." }
+        // Refused is refused again: no "try again".
+        return refused ? "This can't be done right now." : "That didn't go through. Try again."
     }
 }
 
