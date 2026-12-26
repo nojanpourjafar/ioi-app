@@ -255,7 +255,6 @@ private struct BackdateScreen: View {
             Heading("Add an earlier one")
             Muted("Up to 48 hours back. It's marked \"added late\" and still scores.")
             DatePicker("Time", selection: $time, in: date(now - editWindow + 60)...date(now))
-                .environment(\.timeZone, TimeZone(secondsFromGMT: model.device.utcOffset(at: now)) ?? .current)
                 // Day before month and a 24-hour clock, like the rest of the app.
                 .environment(\.locale, Locale(identifier: "en_GB"))
                 .tint(.ink)
