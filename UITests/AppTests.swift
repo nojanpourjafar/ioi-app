@@ -669,7 +669,7 @@ final class AppTests: XCTestCase {
         tap("Finish without one")
         see(text("On your line"))
         tap("Tell me tonight when it's ready")
-        see(text("We'll tell you at 8:30. Turn it off under You."))
+        see(text("We'll tell you at 20:30. Turn it off under You."))
         XCTAssertFalse(tonightButton.exists, "asked once")
         shot("evening-asked")
         tap("Done")

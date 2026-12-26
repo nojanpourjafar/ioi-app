@@ -256,7 +256,7 @@ private struct DoneStep: View {
                 Muted("Tap Play your day on Today to watch it back.", font: .footnote)
             }
             if told == true && model.eveningNote {
-                Muted("We'll tell you at 8:30. Turn it off under You.", font: .footnote)
+                Muted("We'll tell you at 20:30. Turn it off under You.", font: .footnote)
             }
             ErrorText(text: told == false ? "Notifications are off in Settings." : nil)
             if model.sync.saveFailed {
@@ -270,7 +270,7 @@ private struct DoneStep: View {
                     Task {
                         told = await model.setEveningNote(true)
                         if told == true {
-                            AccessibilityNotification.Announcement("We'll tell you at 8:30. Turn it off under You.").post()
+                            AccessibilityNotification.Announcement("We'll tell you at 20:30. Turn it off under You.").post()
                         } else if before == false {
                             AccessibilityNotification.Announcement("Notifications are off in Settings.").post()
                         }
