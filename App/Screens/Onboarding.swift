@@ -35,7 +35,7 @@ struct Onboarding: View {
                 } else {
                     switch step {
                     case .intro: intro
-                    case .birth: BirthDateStep(back: { step = .intro }) { birthDate = $0; step = .consent }
+                    case .birth: BirthDateStep(back: { step = .intro }, leave: useAnotherEmail) { birthDate = $0; step = .consent }
                     case .consent: ConsentStep(open: { page = $0 }, back: { step = .birth }) {
                         // Someone who already verified their email only lacks a profile. Offline, that
                         // isn't known yet, and they must not be sent for a second code.
@@ -100,12 +100,19 @@ struct Onboarding: View {
             }
             ExampleDay()
         } footer: {
-            Button("Set up \(appName)", action: setUp).buttonStyle(.app())
-            Button("I have an account") {
-                creating = false
-                step = .email
+            if model.account == .signedOut {
+                Button("Set up \(appName)", action: setUp).buttonStyle(.app())
+                Button("I have an account") {
+                    creating = false
+                    step = .email
+                }
+                .buttonStyle(.app(.quiet))
+            } else {
+                // Signed in with no profile yet: no second code, and the account can still be removed.
+                Button("Finish setting up", action: setUp).buttonStyle(.app())
+                Button("Use another email", action: useAnotherEmail).buttonStyle(.app(.quiet))
+                Button("Delete account") { deleting = true }.buttonStyle(.app(.quiet))
             }
-            .buttonStyle(.app(.quiet))
         }
     }
 
@@ -124,6 +131,14 @@ struct Onboarding: View {
     private func setUp() {
         creating = true
         step = .birth
+    }
+
+    private func useAnotherEmail() {
+        Task {
+            try? await model.signOut()
+            email = ""
+            step = .intro
+        }
     }
 
     private var kept: String {
@@ -178,6 +193,7 @@ private struct ExampleDay: View {
 private struct BirthDateStep: View {
     @Environment(AppModel.self) private var model
     let back: () -> Void
+    let leave: () -> Void
     let next: (String) -> Void
     @State private var day = 0
     @State private var month = 0
@@ -204,8 +220,12 @@ private struct BirthDateStep: View {
             Button("Continue", action: check)
                 .buttonStyle(.app())
                 .disabled(day == 0 || month == 0 || year == 0)
-            // For someone who already has an account. Once signed in there is nothing to go back to.
-            if model.account == .signedOut { Button("Back", action: back).buttonStyle(.app(.quiet)) }
+            // Once signed in, the way back is out of that account.
+            if model.account == .signedOut {
+                Button("Back", action: back).buttonStyle(.app(.quiet))
+            } else {
+                Button("Use another email", action: leave).buttonStyle(.app(.quiet))
+            }
         }
     }
 
