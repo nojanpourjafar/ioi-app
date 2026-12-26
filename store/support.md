@@ -10,7 +10,7 @@ Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 
 **Unblock:** You > Blocked people. Unblocking does not make you friends again, and what you reported stays hidden from you while the report is kept.
 
-**Invites:** a code works once and expires after 7 days. It only works within your age group (14-17, or 18 and over).
+**Invites:** a code works once and expires after 7 days. It only works within your age group (14-17, or 18 and over). When you turn 18, friends under 18 leave your list, and you leave theirs.
 
 **Watch entry missing on your iPhone?** Open the app on both with the iPhone nearby. It's saved on your watch and arrives later.
 
