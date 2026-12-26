@@ -178,7 +178,7 @@ extension WalkByRadio: @preconcurrency CBCentralManagerDelegate, @preconcurrency
         let id = peripheral.identifier
         // In a crowd, leave far phones alone and don't open more than the engine will take. 10 dB under the
         // engine's own limit, because one advertisement reading jumps about. 127 means no reading.
-        guard running, outgoing[id] == nil, outgoing.count < tuning.maxLinks,
+        guard running, outgoing[id] == nil, outgoing.count < tuning.maxOutgoing,
               RSSI.intValue < 0, RSSI.intValue >= tuning.nearRSSI - 10,
               Date() >= notBefore[id] ?? .distantPast else { return }
         outgoing[id] = Outgoing(peripheral: peripheral)

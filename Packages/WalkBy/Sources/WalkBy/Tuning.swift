@@ -17,6 +17,9 @@ public struct Tuning: Sendable {
     /// An RSSI reading older than this no longer counts.
     public var rssiLife: TimeInterval = 4
     public var maxLinks = 5
+    /// Connections this phone opens. One over `maxLinks`, so that a newcomer still reaches the engine and can
+    /// take a silent link's place when every place is one this phone opened.
+    public var maxOutgoing: Int { maxLinks + 1 }
     public var tagLife: TimeInterval = 900
     // Lifetimes
     public var autoOff: TimeInterval = 30 * 60
