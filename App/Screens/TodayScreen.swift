@@ -35,6 +35,12 @@ struct TodayScreen: View {
                 .padding(.bottom, textSize.isAccessibilitySize ? 0 : -16)
                 .motion(today.map(\.mark), .quick.delay(0.2))
             DayLine(marks: today.map(\.mark), axis: true)
+                // An empty day shows where the first tap will land: a faint ring at this time.
+                .overlay {
+                    if today.isEmpty {
+                        DayLine(marks: [nowMark], axis: true).opacity(0.3).accessibilityHidden(true)
+                    }
+                }
                 .padding(.vertical, 8)
                 .motion(today.map(\.mark), .quick.delay(0.2))
             notices
@@ -43,7 +49,8 @@ struct TodayScreen: View {
             playButton(offer, today)
             if today.isEmpty {
                 Muted(offer == .lastWeek && day == weekStart(ofDay: day)
-                    ? "Last week is ready to play." : nothingYet(model))
+                    ? "Last week is ready to play."
+                    : model.checkingEarlier ? nothingYet(model) : "Your day starts at 04:00. Marks land here.")
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
@@ -87,6 +94,11 @@ struct TodayScreen: View {
             Spacer()
             Muted(shortDate(model.today), font: .footnote)
         }
+    }
+
+    private var nowMark: DayMark {
+        let now = model.device.now()
+        return DayMark(occurredAt: now, utcOffset: model.device.utcOffset(at: now), approached: false, late: false)
     }
 
     private func count(_ entries: [Entry]) -> some View {
