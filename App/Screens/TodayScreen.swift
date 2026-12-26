@@ -158,6 +158,9 @@ struct TodayScreen: View {
             parts.append("\(contact.kind == .instagram ? "Instagram" : "Number") saved on this iPhone")
         } else if entry.approached == .no {
             parts.append("Didn't approach")
+        } else if entry.approached == .yes && model.step(entry) != nil {
+            // Says what Finish is for; after a yes only the contact questions can be open.
+            parts.append("Contact not finished")
         }
         if isLate(entry) { parts.append("added late") }
         return parts.joined(separator: " · ")
