@@ -61,7 +61,8 @@ final class IntentTests: XCTestCase {
         let saved = phone.disk.files
         phone.disk.locked = Set(saved.keys)
         let reply = await IntentReply.log(into: cold(phone))
-        XCTAssertEqual(reply, .notSignedIn)
+        // As before the first unlock: signed in, but nothing can be read yet.
+        XCTAssertEqual(reply, .notSaved)
         XCTAssertEqual(phone.disk.files, saved)
     }
 

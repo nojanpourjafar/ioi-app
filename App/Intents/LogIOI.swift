@@ -21,6 +21,8 @@ extension IntentReply {
     @MainActor
     static func log(into model: AppModel) async -> IntentReply {
         await model.resume()
+        // Before the first unlock nothing can be read, which says nothing about being signed in.
+        guard model.load() else { return .notSaved }
         guard case .ready = model.account, !model.isAgeHeld else { return .notSignedIn }
         switch model.log() {
         case .logged(let entry):

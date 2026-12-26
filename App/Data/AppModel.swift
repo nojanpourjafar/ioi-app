@@ -1195,7 +1195,7 @@ final class AppModel {
 
     /// False when a file exists but can't be read now; nothing is written over it.
     @discardableResult
-    private func load() -> Bool {
+    func load() -> Bool {
         do {
             if !indexLoaded {
                 let saved = try read(PhoneIndex.self, "index")
