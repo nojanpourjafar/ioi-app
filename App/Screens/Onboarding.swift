@@ -7,6 +7,9 @@ import SwiftUI
 import DeclaredAgeRange
 #endif
 
+/// Where the address waiting for a code is kept, for as long as the scene is.
+let codeSentToKey = "codeSentTo"
+
 /// Signed out, or signed in without a profile.
 struct Onboarding: View {
     @Environment(AppModel.self) var model
@@ -19,6 +22,9 @@ struct Onboarding: View {
     @State var creating = true
     @State var page: LegalPage?
     @State var deleting = false
+    /// iOS may end the app while the person is in Mail for the code: these bring the code screen back.
+    @SceneStorage(codeSentToKey) var codeSentTo = ""
+    @SceneStorage("codeCreates") var codeCreates = true
 
     var body: some View {
         // One calm cross-fade between steps, forward or back.
@@ -50,7 +56,19 @@ struct Onboarding: View {
         .background(Color.base.ignoresSafeArea())
         .motion(step, .easeOut(duration: 0.25))
         .motion(model.isUnderAge, .easeOut(duration: 0.25))
-        .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
+        .onChange(of: step) {
+            codeSentTo = step == .code ? email : ""
+            codeCreates = creating
+            AccessibilityNotification.ScreenChanged().post()
+        }
+        .onAppear {
+            // Not in UI tests, where one launch must not start where the last one stopped.
+            guard !isDemoRun, step == .intro, model.account == .signedOut, !codeSentTo.isEmpty else { return }
+            email = codeSentTo
+            creating = codeCreates
+            // The birth date isn't kept, so a new account is asked it again after the code.
+            step = .code
+        }
         // "Not yet." takes over without a change of step.
         .onChange(of: model.isUnderAge || model.isAgeHeld) { AccessibilityNotification.ScreenChanged().post() }
         // A session that ends before the name is saved would fail there for good.

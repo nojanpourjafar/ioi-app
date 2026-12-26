@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(AppModel.self) var model
     @Environment(\.scenePhase) var scenePhase
     @State var started = false
+    @SceneStorage(codeSentToKey) var codeSentTo = ""
 
     var body: some View {
         Group {
@@ -25,6 +26,10 @@ struct RootView: View {
             if link || page { model.openInvite(inviteCode(url.absoluteString) ?? "") }
         }
         .checksAge()
+        // The code worked. Here, because the sign-up screens may be gone by now.
+        .onChange(of: model.account == .signedOut) { _, out in
+            if !out { codeSentTo = "" }
+        }
         .task {
             await model.start()
             started = true
