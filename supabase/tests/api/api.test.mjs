@@ -160,6 +160,27 @@ test("a resend racing a delete never writes new times", async () => {
   }
 });
 
+test("an entry from a fast clock is refused as too early, then accepted", async () => {
+  const a = await newUser("Quin");
+  const at = Math.floor(Date.now() / 1000) + 660;
+  const row = entry({ occurred_at: at, logged_at: at });
+  const early = await upsert(a, row);
+  assert.equal(early.status, 425);
+  assert.equal(early.data.code, "PT425");
+  await new Promise((done) => setTimeout(done, 62_000)); // until it is under 10 minutes ahead
+  assert.equal((await upsert(a, row)).status, 201);
+});
+
+test("nobody signed in can rename a profile", async () => {
+  const [a, b] = [await newUser("Rae"), await newUser("Sol")];
+  for (const target of [a, b]) {
+    const res = await call(`/rest/v1/profiles?id=eq.${target.id}`, { token: a.token, method: "PATCH", body: { name: "Else" } });
+    assert.equal(res.status, 403);
+    assert.equal(res.data.code, "42501");
+  }
+  assert.equal(sql(`select string_agg(name, ',' order by name) from profiles where id in ('${a.id}','${b.id}')`), "Rae,Sol");
+});
+
 test("twenty live codes at most, even asked for at once", async () => {
   const a = await newUser("Pia");
   const results = await Promise.all(Array.from({ length: 40 }, () => rpc(a, "create_invite")));
