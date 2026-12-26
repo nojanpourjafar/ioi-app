@@ -362,6 +362,24 @@ final class AppTests: XCTestCase {
         shot("onboarding-under-14")
     }
 
+    /// With an entry added since the post, the day can be posted again and still taken back.
+    func testUnpostAfterAnotherEntry() {
+        launch("friends")
+        tap("Log an IOI")
+        see(text("IOI logged, just now"))
+        tap("Close")
+        tap("Play your day")
+        see(starting("Recap:"))
+        skipFilm()
+        see(app.buttons["Post to friends"])
+        see(app.buttons["Unpost"])
+        tap("Unpost")
+        see(app.alerts[
+            "Friends can't see this day's times now. Someone may have seen them already. Your counts still show."])
+        tap("OK")
+        XCTAssertFalse(app.buttons["Unpost"].exists)
+    }
+
     func testRemovingASelfie() {
         launch("fresh")
         tap("Log an IOI")
