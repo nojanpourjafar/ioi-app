@@ -19,11 +19,11 @@ const C = { base: "#0D1012", ink: "#ECF1F0", muted: "#ADB8BD", accent: "#FF7A45"
 
 // capture (from UITests/StoreShots.swift), headline, line under it
 const SHOTS = [
-  ["store-logged", "Caught a look? Tap.", "Then own up: did you say hi?"],
-  ["store-today", "Your day on one line.", "Ring: you noticed. Filled: you said hi."],
-  ["store-approach", "You walked over.", "3 extra points, whatever the answer."],
+  ["store-logged", "Noticed a smile? Tap.", "Saying hello is up to you."],
+  ["store-today", "Your day on one line.", "Ring: you noticed. Filled: you approached."],
+  ["store-approach", "You said hello.", "An approach scores the same if it's a no."],
   ["store-recap-end", "Your day, the movie.", "A short recap to keep, share or post."],
-  ["store-board", "Your week, with friends.", "1 point for noticing, 3 more for walking over."],
+  ["store-board", "Your week, with friends.", "1 point for noticing, 3 more if you approached."],
   ["store-feed", "Friends, by invite.", "They see your counts and the days you post."],
 ];
 const WATCH_SHOTS = ["watch-home", "watch-logged"];
