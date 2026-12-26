@@ -98,12 +98,12 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 | 1.25 | title fades out | .35 out |
 | travel | camera to the mark, line to the beat's height, clock sweeps | io |
 | IOI lands | ring 18→96 (pop, .35); ripple 96→226 fades (.7, out); label fades in and rises 14 (.3, out) | |
-| IOI layout | odd beats: line y 470, clock 160 at y 176, label 56 at y 328. Even: line y 250, clock y 356, label y 508. Clock opacity 0→1 over travel | |
+| IOI layout | odd beats: line y 470, clock 160 at y 176, label 56 at y 328. Even: line y 250, clock y 356, label y 508. Clock opacity 0→1 over the second half of travel (all of it for the first mark) | |
 | approach | line y 560; orange circle from (196, 560), radius 0→900 (.35, out). On it, in base: clock 176 at y 96, "Said hello" 88 at y 268, filled mark 96 | |
 | next beat is IOI | circle shrinks back to the old mark | .25 io |
 | next beat is approach | stays orange, only the words change (no flashing) | |
 | pull-back | to wide, line to y 610, marks settle into their spaced places | .7 io |
-| pull | the last beat's clock and words fade out | .4 linear |
+| pull | the last beat's clock and words fade out | .3 linear |
 | pull + .2 | numeral 460 at y 66, scale 1.14→1; "IOI" and handle · date at y 32-40 | .7 out |
 | pull + .3 | light or orange circle from the line, radius 0→900, if not already orange | .45 io |
 | pull + .4 | noun 96 at y 450 | .4 out |
