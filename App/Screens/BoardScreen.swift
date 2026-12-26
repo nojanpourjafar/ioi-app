@@ -9,12 +9,17 @@ struct BoardScreen: View {
     @State var inviting = false
 
     var body: some View {
+        // Nothing else says that a new week has come while this is on screen.
+        TimelineView(.everyMinute) { _ in page }
+    }
+
+    private var page: some View {
         let rows = allTime ? model.allTime : model.week
         // Friends that never loaded are unknown, not none.
         let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
         // Once here: asking per row would rank the whole board again each time.
         let ranked = rows.contains { $0.rank != nil }
-        Page {
+        return Page {
             Heading("Board")
             if model.sync.offline { Muted(model.offlineNote, font: .footnote) }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
@@ -64,7 +69,8 @@ struct BoardScreen: View {
         .motion(allTime)
         .motion(rows)
         .refreshable { await model.refresh() }
-        .task { await model.refreshSocial() }
+        // Again on Monday, for the new week's scores.
+        .task(id: weekStart(ofDay: model.today)) { await model.refreshSocial() }
         .sheet(isPresented: $inviting) { InviteScreen() }
     }
 

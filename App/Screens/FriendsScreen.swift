@@ -35,13 +35,18 @@ struct FriendsScreen: View {
     @Environment(\.dynamicTypeSize) var textSize
 
     var body: some View {
+        // Nothing else says that 04:00, or a new week, has come while this is on screen.
+        TimelineView(.everyMinute) { _ in page }
+    }
+
+    private var page: some View {
         let feed = model.feed
         // Until a first load there is nothing to call empty, and "offline" can clear for a moment mid-retry.
         let loading = model.socialUpdatedAt == nil
         let failed = loading && model.sync.offline
         // With friends off, nothing here offers to add one.
         let off = model.isAgeDisputed
-        Page(centred: loading || (feed.isEmpty && model.friends.isEmpty)) {
+        return Page(centred: loading || (feed.isEmpty && model.friends.isEmpty)) {
             if failed {
                 Heading("Couldn't load your friends", font: .title)
                 Muted("Check your connection. Your own logs are safe on this iPhone.")
@@ -107,7 +112,8 @@ struct FriendsScreen: View {
             // An edge, so a row cut here reads as scrolled under it.
             .overlay(alignment: .bottom) { Rectangle().fill(Color.divider).frame(height: 1) }
         }
-        .task { await model.refreshSocial() }
+        // Again on Monday: last week's scores and cards are put away.
+        .task(id: weekStart(ofDay: model.today)) { await model.refreshSocial() }
         .sheet(isPresented: $inviting) { InviteScreen() }
         .sheet(isPresented: $entering) { InviteScreen(entering: true) }
         .sheet(isPresented: $answering) { RequestsScreen() }
