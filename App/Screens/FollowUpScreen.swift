@@ -343,6 +343,9 @@ private struct ContactStep: View {
                     .onSubmit { if !text.isEmpty { save() } }
                     .accessibilityLabel(kind == .instagram ? "Instagram handle" : "Phone number")
                     .accessibilityIdentifier("contactField")
+                    // Voice Control needs the words in the empty field too.
+                    .accessibilityInputLabels(kind == .instagram ? ["Instagram handle", "their handle"]
+                                              : ["Phone number", "their number"])
             }
             .field(failed: error != nil)
             .contentShape(Rectangle())

@@ -106,6 +106,8 @@ struct InviteScreen: View {
                 .disabled(sent)
                 .accessibilityLabel("Friend's invite code")
                 .accessibilityIdentifier("codeField")
+                // Voice Control needs the word in the empty field.
+                .accessibilityInputLabels(["Code", "Friend's invite code"])
                 .onTapGesture { typing = true }
                 .padding(.top, 12)
             ErrorText(text: error)
