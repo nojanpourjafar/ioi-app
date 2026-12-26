@@ -33,7 +33,7 @@ env:
 defaults:
   run:
     shell: bash
-# GitHub runs at most 5 macOS jobs at once on a free account. This workflow uses all 5.
+# GitHub runs at most 5 macOS jobs at once on a free account. The tests use all 5.
 jobs:
   iphone-tests:
     runs-on: macos-26
@@ -138,6 +138,11 @@ jobs:
           path: build/packages
           key: packages-${{ runner.os }}-xcode26.6-${{ hashFiles('Packages/IOIBackend/Package.resolved') }}
       - run: bash scripts/ci-test-xcodebuild.sh
+      # Booted now: a new simulator's first boot is slow, and it can happen while the store build compiles.
+      - name: Start an iPhone SE
+        run: |
+          xcrun simctl create SE "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimRuntime.iOS-26-5
+          bash scripts/ci-boot.sh iOS-26-5 SE
       - name: Check the store build
         run: |
           bash scripts/ci-xcodebuild.sh build -project IOI.xcodeproj -scheme IOIApp -configuration Release -destination "generic/platform=iOS Simulator" -derivedDataPath build/release
@@ -152,7 +157,6 @@ jobs:
       - name: Test on an iPhone SE
         id: tests
         run: |
-          SIM=$(xcrun simctl create SE "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimRuntime.iOS-26-5)
           xcrun simctl bootstatus "$SIM" -b
           bash scripts/ci-xcodebuild.sh test -project IOI.xcodeproj -scheme IOIApp -destination "platform=iOS Simulator,id=$SIM" -only-testing:IOIUITests/AppTests/testDemoScript -only-testing:IOIUITests/AppTests/testOnboarding $TIMEOUTS -resultBundlePath results/se.xcresult
       - name: Export screenshots
@@ -224,7 +228,9 @@ jobs:
           if-no-files-found: ignore
 
   store-shots:
-    if: github.event_name == 'workflow_dispatch' && inputs.store_shots
+    # Not part of the verdict, so it waits for the shortest job's machine instead of making a test job wait.
+    needs: watch-tests
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.store_shots }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -255,7 +261,9 @@ jobs:
           if-no-files-found: error
 
   preview:
-    if: github.event_name == 'workflow_dispatch' && inputs.preview_video
+    # Not part of the verdict, so it waits for the shortest job's machine instead of making a test job wait.
+    needs: watch-tests
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.preview_video }}
     runs-on: macos-26
     timeout-minutes: 40
     steps:
