@@ -23,6 +23,8 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
         return UserDefaults.standard.string(forKey: "camera") == "denied" ? .denied : .ready
         #else
         queue.async { self.stopped = false }
+        // Screen Time or a work profile: the app's page in Settings has no switch for it.
+        if AVCaptureDevice.authorizationStatus(for: .video) == .restricted { return .unavailable }
         guard await AVCaptureDevice.requestAccess(for: .video) else { return .denied }
         return await withCheckedContinuation { done in
             queue.async {
