@@ -769,6 +769,7 @@ final class AppTests: XCTestCase {
         tap("Board")
         see(text("You're offline."))
         see(app.buttons["Try again"])
+        see(text("Scores show here when you're back online."))
         shot("board-never-loaded")
         tap("You")
         see(text("Only on your devices"))

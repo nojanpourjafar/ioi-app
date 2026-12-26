@@ -14,13 +14,12 @@ struct BoardScreen: View {
         let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
         Page {
             Heading("Board")
-            if model.sync.offline {
-                Muted(model.offlineNote, font: .footnote)
-                if model.socialUpdatedAt == nil || rows.isEmpty {
-                    Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
-                }
-            }
+            if model.sync.offline { Muted(model.offlineNote, font: .footnote) }
             Segments(options: [(false, "This week"), (true, "All time")], selection: $allTime)
+            if model.sync.offline && (model.socialUpdatedAt == nil || rows.isEmpty) {
+                if rows.isEmpty { Muted("Scores show here when you're back online.").padding(.top, 16) }
+                Button("Try again") { Task { await model.refresh() } }.buttonStyle(.app(.secondary))
+            }
             if !alone, let leader = rows.first, leader.points > 0 {
                 HStack(alignment: .lastTextBaseline, spacing: 16) {
                     // At accessibility sizes the figure would push every row off the first screen.
@@ -46,10 +45,13 @@ struct BoardScreen: View {
             }
             // Without the leader's figure the list would sit right under the tabs.
             .padding(.top, alone || rows.first?.points == 0 ? 16 : 0)
-            Muted(alone && !model.isAgeDisputed ? "Add a friend to compare weeks."
-                  : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
-                  font: alone && !model.isAgeDisputed ? .body : .footnote)
-                .padding(.top, alone ? 12 : 0)
+            // No rule for scores that aren't there.
+            if alone || !rows.isEmpty {
+                Muted(alone && !model.isAgeDisputed ? "Add a friend to compare weeks."
+                      : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
+                      font: alone && !model.isAgeDisputed ? .body : .footnote)
+                    .padding(.top, alone ? 12 : 0)
+            }
             // The 0 beside "You" needs the rule before there is anyone to compare with.
             if alone && !model.isAgeDisputed { Muted("1 point per IOI, 3 more if you approached.", font: .footnote) }
         } footer: {
