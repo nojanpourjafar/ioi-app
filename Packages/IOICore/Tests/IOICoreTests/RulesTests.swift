@@ -18,7 +18,8 @@ private func entry(_ id: String = "a", at: Int = noon, logged: Int? = nil, offse
 /// The phone's handling of a watch delivery: a refused entry is kept as a tombstone.
 private func receive(_ local: [Entry], _ incoming: Entry) -> [Entry] {
     var entry = incoming
-    if canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: local, id: entry.id) != .ok {
+    if !local.contains(where: { $0.id == entry.id }),
+       canLog(at: entry.occurredAt, utcOffset: entry.utcOffset, existing: local) != .ok {
         entry.deleted = true
     }
     return merge(local, entry)
@@ -143,8 +144,6 @@ final class RulesTests: XCTestCase {
 
     func testResendOfKnownIDIsNotRefused() {
         let ten = (0..<10).map { entry("\($0)", at: noon + $0 * 60) }
-        XCTAssertEqual(canLog(at: noon, utcOffset: 0, existing: ten, id: IOIID(raw: "0")), .ok)
-        XCTAssertEqual(canLog(at: noon + 3600, utcOffset: 0, existing: ten, id: IOIID(raw: "new")), .dayFull)
         XCTAssertEqual(receive(ten, ten[0]), ten)
     }
 

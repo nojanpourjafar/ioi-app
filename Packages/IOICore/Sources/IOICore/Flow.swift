@@ -20,10 +20,8 @@ public enum LogCheck: Sendable { case ok, tooSoon, dayFull }
 public let dailyLimit = 10
 
 /// Whether an entry that happened at `at` is allowed, whenever it arrives.
-/// Deleted entries don't count. Pass the `id` of a received entry so that a
-/// resend of a known one is not refused.
-public func canLog(at: Int, utcOffset: Int, existing: [Entry], id: IOIID? = nil) -> LogCheck {
-    if existing.contains(where: { $0.id == id }) { return .ok }
+/// Deleted entries don't count. Don't ask for a resend: a known entry would be too close to itself.
+public func canLog(at: Int, utcOffset: Int, existing: [Entry]) -> LogCheck {
     let live = existing.filter { !$0.deleted }
     if live.contains(where: { abs(at - $0.occurredAt) < 30 }) { return .tooSoon }
     let day = dayNumber(at: at, utcOffset: utcOffset)

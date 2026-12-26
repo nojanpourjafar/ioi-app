@@ -87,9 +87,6 @@ final class RulesRandomTests: XCTestCase {
                 seen.ok += 1
             }
             XCTAssertEqual(canLog(at: at, utcOffset: offset, existing: existing), expected)
-            if let known = existing.last {
-                XCTAssertEqual(canLog(at: at, utcOffset: offset, existing: existing, id: known.id), .ok)
-            }
         }
         XCTAssertTrue(seen.ok > 100 && seen.tooSoon > 100 && seen.dayFull > 100, "\(seen)")
     }
