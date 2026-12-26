@@ -198,6 +198,8 @@ struct RequestsScreen: View {
         } footer: {
             Button("Close") { dismiss() }.buttonStyle(.app(.quiet))
         }
+        // The rows below an answered one close up rather than jump.
+        .motion(model.requests.map(\.id.raw))
         .sheet(item: $person) { SafetySheet(person: $0) }
     }
 

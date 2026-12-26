@@ -78,6 +78,8 @@ struct FriendsScreen: View {
         }
         // Recaps arrive and leave smoothly instead of popping.
         .motion(feed.map(\.key))
+        .motion(model.requests.count)
+        .motion(model.friends.map(\.id.raw))
         .refreshable { await model.refresh() }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
