@@ -2,7 +2,7 @@
 
 *Draft. Not reviewed by a lawyer.*
 
-Effective [DATE]. These are an agreement between you and [COMPANY NAME]. By creating an account you agree to them.
+Effective [DATE]. These terms and the community rules are an agreement between you and [COMPANY NAME]. By creating an account you agree to them.
 
 ## Rules
 1. Log only what happened to you. A sign is your guess, not their consent.
