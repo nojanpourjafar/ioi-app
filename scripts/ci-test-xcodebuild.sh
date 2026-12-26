@@ -43,7 +43,7 @@ has "Passed only on a retry"
 has "testTap]' failed"
 
 CI_ARCHS=arm64 run 0 ""
-grep -qx 'test ARCHS=arm64' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
+grep -qx 'test ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO' "$tmp/args" || { echo "CI_ARCHS not passed on"; exit 1; }
 CI_ARCHS= run 0 ""
 grep -qx test "$tmp/args" || { echo "added settings without CI_ARCHS"; exit 1; }
 CI_PACKAGES="a b" run 0 ""

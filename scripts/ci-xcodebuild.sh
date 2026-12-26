@@ -3,7 +3,8 @@
 set -uo pipefail
 log=$(mktemp)
 # CI_ARCHS=arm64 for simulator builds on Apple-silicon runners; never set it for a device archive.
-xcodebuild "$@" ${CI_ARCHS:+"ARCHS=$CI_ARCHS"} \
+# Nobody opens a runner's build in the editor, so it skips the index too.
+xcodebuild "$@" ${CI_ARCHS:+"ARCHS=$CI_ARCHS" COMPILER_INDEX_STORE_ENABLE=NO} \
   ${CI_PACKAGES:+-clonedSourcePackagesDirPath "$CI_PACKAGES"} 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -ne 0 ]; then
