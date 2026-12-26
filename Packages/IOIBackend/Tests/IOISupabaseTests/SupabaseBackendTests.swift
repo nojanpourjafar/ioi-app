@@ -459,7 +459,12 @@ final class SupabaseBackendTests: XCTestCase {
         recorder.answer(status: 425, body: #"{"code":"PT425","message":"future_time"}"#)
         let early = await upsert()
         XCTAssertEqual(early as? BackendError, .notYet)
-        // Everything else on an entry is retried, so nothing queued is dropped.
+        // Everything else on an entry is retried, so nothing queued is dropped. A 401 renews the token first.
+        recorder.answer("/auth/v1/token", status: 200, body: """
+            {"access_token":"token","token_type":"bearer","expires_in":3600,"expires_at":4000000000,
+             "refresh_token":"refresh","user":{"id":"11111111-1111-4111-8111-111111111111",
+             "aud":"authenticated","created_at":"2026-12-24T12:00:00Z","updated_at":"2026-12-24T12:00:00Z"}}
+            """)
         for (status, body) in [(503, ""), (409, #"{"code":"23503","message":"no profile yet"}"#),
                                (401, #"{"code":"PGRST301","message":"JWT expired"}"#),
                                (400, #"{"code":"P0001","message":"other"}"#)] {
