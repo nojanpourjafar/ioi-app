@@ -154,10 +154,19 @@ final class PhoneDevice: NSObject, Device, WCSessionDelegate, UNUserNotification
         let content = UNMutableNotificationContent()
         content.title = "Your day is ready"
         content.userInfo = ["day": day]
-        let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute],
-                                                   from: Date(timeIntervalSince1970: Double(at)))
+        let when = Self.noteTime(at)
         center.add(UNNotificationRequest(identifier: id, content: content,
                                          trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
+    }
+
+    /// Gregorian, and saying so: a bare year from a Buddhist, Japanese or Islamic calendar names another year.
+    static func noteTime(_ at: Int) -> DateComponents {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        var when = calendar.dateComponents([.year, .month, .day, .hour, .minute],
+                                           from: Date(timeIntervalSince1970: Double(at)))
+        when.calendar = calendar
+        return when
     }
 
     /// WatchConnectivity calls on a background queue; the entry is handled before this returns.
