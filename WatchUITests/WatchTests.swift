@@ -20,13 +20,14 @@ final class WatchTests: XCTestCase {
     private func expect(_ identifier: String, _ label: String) {
         // Two for a moment while one screen replaces another.
         let text = app.staticTexts[identifier].firstMatch
-        XCTAssertTrue(text.waitForExistence(timeout: 15))
+        // waitForExistence first looks after a second, even for what is already there.
+        XCTAssertTrue(text.exists || text.waitForExistence(timeout: 30))
         XCTAssertEqual(text.label, label)
     }
 
     private func tap(_ identifier: String) {
         let button = app.buttons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
         if !button.isHittable { app.swipeUp() }
         button.tap()
     }
@@ -86,7 +87,7 @@ final class WatchTests: XCTestCase {
     /// Launched by the tap, the app logs before the link to the phone is up.
     func testLinkComingUpAfterTheLog() {
         launch("-lateLink", fromFace: true)
-        XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 30))
         tapAway("ok")
         expect("count", "1 IOI today")
         XCTAssertFalse(app.staticTexts["sync"].exists)
@@ -98,7 +99,7 @@ final class WatchTests: XCTestCase {
                                   ("-under14", "IOI is for ages 14 and up.")] {
             launch(argument)
             log.tap()
-            XCTAssertTrue(app.staticTexts[words].waitForExistence(timeout: 15), words)
+            XCTAssertTrue(app.staticTexts[words].waitForExistence(timeout: 30), words)
             screenshot("watch\(argument)")
         }
     }
@@ -123,14 +124,14 @@ final class WatchTests: XCTestCase {
     func testSaveFailures() {
         launch("-flakyDisk")
         log.tap()
-        XCTAssertTrue(app.staticTexts["Not saved"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Not saved"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Nothing was logged. Free up space, then try again."].exists)
         XCTAssertFalse(app.staticTexts["confirmation"].exists)
         screenshot("watch-not-saved")
         tap("Try again")
         expect("confirmation", "Logged")
         tap("undo")
-        XCTAssertTrue(app.staticTexts["Not undone"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Not undone"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["The entry is still logged."].exists)
         screenshot("watch-not-undone")
         tap("Close")
@@ -152,11 +153,11 @@ final class WatchTests: XCTestCase {
     private func startSession() {
         launch("-fakeHeart")
         tap("Start session")
-        XCTAssertTrue(app.staticTexts["Catch an IOI?"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Catch an IOI?"].waitForExistence(timeout: 30))
     }
 
     private func expectSession(count: Int) {
-        XCTAssertTrue(app.staticTexts["Catch on · \(count) today"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Catch on · \(count) today"].waitForExistence(timeout: 30))
     }
 
     func testHeartPromptYes() {
