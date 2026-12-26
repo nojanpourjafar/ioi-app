@@ -156,7 +156,10 @@ private struct LoggedScreen: View {
                     Notice(title: "Couldn't save", detail: "Free some space on this iPhone, then open the app again.")
                 }
                 if !tight {
-                    DayLine(marks: model.todayEntries.filter { landed || still || $0.id != id }.map(\.mark), axis: true)
+                    // The entry's own day: at 04:00 today starts again without it.
+                    let day = model.day(of: entry)
+                    DayLine(marks: model.entries.filter { model.day(of: $0) == day && (landed || still || $0.id != id) }.map(\.mark),
+                            axis: true, label: dayName(day, today: model.today))
                         .padding(.vertical, 12)
                 }
             } footer: {
