@@ -232,6 +232,19 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(again.hasSentInvite)
     }
 
+    func testARequestIsOverOnceTheFriendIsGone() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        try await model.redeemInvite(code: "ABCDEFGHJK")
+        phone.backend.friendList = [Profile(id: UserID(raw: "sam"), name: "Sam")]
+        await model.refreshSocial()
+        XCTAssertTrue(model.hasSentInvite)
+        phone.backend.friendList = []
+        await model.refreshSocial()
+        XCTAssertFalse(model.hasSentInvite)
+    }
+
     func testInviteCodesAreReadFromOutsideText() async throws {
         for text in ["ABCDEFGHJK", " abcde fghjk\n", "ABCDE-FGHJK", "ioi://invite/abcdefghjk",
                      "https://example.org/invite.html#ABCDEFGHJK",

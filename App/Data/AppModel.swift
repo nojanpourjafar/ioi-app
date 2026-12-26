@@ -817,6 +817,8 @@ final class AppModel {
             let complete = friends != nil && week != nil && allTime != nil && feed != nil && reactions != nil
                 && requests != nil && blocked != nil && ticks != nil
             offline = !complete
+            // A friend who is gone: a request sent earlier is not still waiting for them.
+            if let friends, !Set(state.social.friends.map(\.id)).isSubset(of: friends.map(\.id)) { forgetSentInvite() }
             changeSocial {
                 if let friends { $0.friends = friends }
                 if let week {
@@ -962,9 +964,14 @@ final class AppModel {
         Task { await refreshSocial() }
     }
 
+    private func forgetSentInvite() {
+        if state.sentInvite != nil { change { $0.sentInvite = nil } }
+    }
+
     private func hide(_ user: UserID) {
         socialVersion += 1
         requests.removeAll { $0.id == user }
+        forgetSentInvite()
         changeSocial {
             $0.hide(user)
             $0.friends.removeAll { $0.id == user }
