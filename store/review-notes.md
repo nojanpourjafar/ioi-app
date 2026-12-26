@@ -14,7 +14,7 @@ Logging:
 - "Log an IOI" on iPhone. "Add an earlier one" (up to 48 hours back).
 - Siri, Shortcuts, Action button, Lock Screen and Control Center button, Home Screen widget. Logging while locked only adds an entry and says no names or counts. The widget is blank while locked.
 - Apple Watch: the app button, Siri, or a watch face / Smart Stack complication that opens the app and logs in one tap, with Undo.
-- Notifications: finishing a watch entry, and an opt-in silent 8:30 pm one.
+- Notifications: finishing a watch entry, and an opt-in silent one at 20:30.
 
 Features:
 - Follow-up: "Did you approach?", an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types in and, after an approach, an optional selfie of the user. Contact and selfie never leave the iPhone.

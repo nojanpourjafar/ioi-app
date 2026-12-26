@@ -227,7 +227,7 @@ Skip this with only one iPhone. Also needs a real server. Call the phones A and 
 - [ ] **Accept.** A opens **Friends**, taps **1 friend request**, then **Accept**. Each sees the other under **Your friends**.
 - [ ] **Board.** Both log one entry and finish it. On **Board**, both names show on both phones with the same points.
 - [ ] **React.** A taps **Play your day** and posts it. B opens **Friends**, plays it and taps a reaction. A reopens the app and sees B's name and the reaction. No selfie or contact shows on B.
-- [ ] **Weekly card.** A taps B's name on **Friends**, then **I did this**. B taps A's name and sees the same card, with no sign of A's tick. B taps **I did this**. Both now read "You both did this week's card" once reopened.
+- [ ] **Weekly card.** A taps B's name on **Friends**, then **I did this**. B taps A's name and sees the same card, with no sign of A's tick. B taps **I did this**. Both now read "You both did it this week" once reopened.
 - [ ] **Block.** B taps the button beside A's name, then **Block**. A is gone from B's friends, feed and board, and B from A's once A reopens the app. A is not told.
 - [ ] **Unblock.** B opens **You > Blocked people > Unblock**. They are still not friends.
 
