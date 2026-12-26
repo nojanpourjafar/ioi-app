@@ -1111,12 +1111,21 @@ final class AppModel {
         do {
             let mine = try await backend.myEntries(fromDay: 0)
             guard me == user else { return }
+            // A damaged state file is restored from here: the photos and contacts it named are still on the phone.
+            var photos: [String: (at: Int, name: String)] = [:]
+            for photo in selfies() where photo.at >= photos[photo.entry]?.at ?? 0 {
+                photos[photo.entry] = (photo.at, photo.name)
+            }
+            let contacts = contactBook()
             change { state in
                 var known = Set(state.entries.map(\.id))
                 for shared in mine where isSafe(shared.id) && known.insert(shared.id).inserted {
+                    let photo = photos[shared.id.raw]
                     state.entries.append(Entry(id: shared.id, occurredAt: shared.occurredAt, loggedAt: shared.loggedAt,
                                                utcOffset: shared.utcOffset, source: .phone,
-                                               approached: shared.approached ? .yes : .unanswered, posted: shared.posted))
+                                               approached: shared.approached ? .yes : .unanswered,
+                                               gotContact: shared.approached && contacts?.get(shared.id) != nil ? .yes : .unanswered,
+                                               selfieFile: photo?.name, selfieAt: photo?.at, posted: shared.posted))
                 }
                 state.needsRestore = false
             }
@@ -1395,15 +1404,22 @@ final class AppModel {
 
     /// Only those of a known entry that names another or none: a state file that was lost keeps its photos.
     private func purgeSelfies() {
-        let paths = disk.list("\(folder)/selfies")
-        guard !paths.isEmpty else { return }
+        let photos = selfies()
+        guard !photos.isEmpty else { return }
         let named = Dictionary(state.entries.map { ($0.id.raw, $0.deleted ? nil : $0.selfieFile) },
                                uniquingKeysWith: { a, _ in a })
-        for path in paths {
+        for photo in photos {
+            guard let selfie = named[photo.entry], selfie != photo.name else { continue }
+            disk.remove("\(folder)/selfies/\(photo.name)")
+        }
+    }
+
+    private func selfies() -> [(entry: String, at: Int, name: String)] {
+        disk.list("\(folder)/selfies").compactMap { path in
             // `list` may answer with paths or bare names. A selfie is "<entry id>-<time>.jpg".
-            guard let name = path.split(separator: "/").last.map(String.init), let dash = name.lastIndex(of: "-"),
-                  let selfie = named[String(name[..<dash])], selfie != name else { continue }
-            disk.remove("\(folder)/selfies/\(name)")
+            guard let name = path.split(separator: "/").last.map(String.init), let dash = name.lastIndex(of: "-") else { return nil }
+            let at = Int(name[name.index(after: dash)...].prefix { $0 != "." }) ?? 0
+            return (String(name[..<dash]), at, name)
         }
     }
 

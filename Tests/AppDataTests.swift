@@ -996,6 +996,25 @@ final class AppDataTests: XCTestCase {
         XCTAssertTrue(aside.values.allSatisfy { $0 == [0xFF] })
     }
 
+    func testALostStateFileGetsItsPhotosAndContactsBack() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        model.answer(id, approached: .yes)
+        model.setContact(id, .number, "5550100200")
+        model.setSelfie(id, jpeg: [1])
+        await model.upload()
+        let photo = model.entries.first?.selfieFile
+        phone.disk.files["accounts/alice/state"] = []
+        model = await phone.launch()
+        // The upload after the restore is the one that clears up photos no entry names.
+        await model.upload()
+        XCTAssertEqual(model.entries.first?.selfieFile, photo)
+        XCTAssertEqual(phone.disk.list("accounts/alice/selfies").count, 1)
+        XCTAssertEqual(model.entries.first?.gotContact, .yes)
+    }
+
     func testContactsAreReadOnceAndForgotten() async throws {
         let phone = Phone()
         let model = await phone.launch()
