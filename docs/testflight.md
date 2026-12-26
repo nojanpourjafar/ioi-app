@@ -180,7 +180,7 @@ A build lasts **90 days**. After that, run the workflow again and update in Test
 
 If they don't show up in that list, use **External Testing** instead ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)): **+** next to it to make a group, **Add Builds**, fill in the test information (under sign-in, give `alex@example.com` and `123456` while it's on fake data), **Submit Review**, then **+** next to Testers with their email. The first external build waits for Apple's beta review.
 
-## Later: Apple's age range (needs the paid account)
+## Apple's age range, before the App Store (needs the paid account)
 
 The app can ask iOS 26 for the person's age range. Without Apple's [entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.declared-age-range) the question silently gets no answer and the typed birthday decides. It is off for now. To switch it on:
 
