@@ -18,7 +18,7 @@ final class WatchTests: XCTestCase {
     private var log: XCUIElement { app.buttons["log"] }
 
     private var dayLine: XCUIElement {
-        app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Today: '")).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Today: '")).firstMatch
     }
 
     private func expect(_ identifier: String, _ label: String) {
