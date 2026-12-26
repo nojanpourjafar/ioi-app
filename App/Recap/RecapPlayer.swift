@@ -152,7 +152,7 @@ struct RecapPlayer: View {
     }
 
     /// On the lit end card they are drawn in base colour; the quiet card is dark, so there in ink.
-    private var colour: Color { script.quiet == nil ? RecapTheme.base : RecapTheme.ink }
+    private var colour: Color { script.quiet == nil ? Color.base : Color.ink }
 
     private var buttons: some View {
         VStack(spacing: 12) {
@@ -195,11 +195,11 @@ struct RecapPlayer: View {
                 .fixedSize(horizontal: oneLine, vertical: false)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .foregroundStyle(filled ? RecapTheme.ink : colour)
+                .foregroundStyle(filled ? Color.ink : colour)
                 .background {
                     let shape = RoundedRectangle(cornerRadius: RecapTheme.radius)
                     if filled {
-                        shape.fill(RecapTheme.base)
+                        shape.fill(Color.base)
                     } else {
                         shape.strokeBorder(colour, lineWidth: 1)
                     }

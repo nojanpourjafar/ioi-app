@@ -1,22 +1,17 @@
 import SwiftUI
 
-/// The few design tokens the recap needs (design/theme.css). Swap for the shared theme here.
+/// What the recap needs beside the shared colours.
 enum RecapTheme {
-    static let base = Color(red: 13 / 255, green: 16 / 255, blue: 18 / 255)
-    static let ink = Color(red: 236 / 255, green: 241 / 255, blue: 240 / 255)
-    static let muted = Color(red: 173 / 255, green: 184 / 255, blue: 189 / 255)
-    static let line = Color(red: 94 / 255, green: 104 / 255, blue: 110 / 255)
-    static let accent = Color(red: 255 / 255, green: 122 / 255, blue: 69 / 255)
     static let displayFont = "SofiaSansExtraCondensed-Bold"
     static let radius: CGFloat = 12, photoRadius: CGFloat = 4
 
     static func colour(_ ink: RecapInk) -> Color {
         switch ink {
-        case .base: base
-        case .ink: self.ink
-        case .muted: muted
-        case .line: line
-        case .accent: accent
+        case .base: .base
+        case .ink: .ink
+        case .muted: .muted
+        case .line: .edge
+        case .accent: .flare
         }
     }
 }
@@ -38,7 +33,7 @@ struct RecapFrameView: View {
             let scale = CGFloat(fit.scale), left = CGFloat(fit.left), top = CGFloat(fit.top)
             let bleed = CGRect(x: -left / scale, y: -top / scale,
                                width: size.width / scale, height: size.height / scale)
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(RecapTheme.base))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color.base))
             context.translateBy(x: left, y: top)
             context.scaleBy(x: scale, y: scale)
             context.opacity = state.opacity
@@ -63,7 +58,7 @@ struct RecapFrameView: View {
         glow.clip(to: Path(bleed))
         glow.translateBy(x: 196, y: CGFloat(state.glowY))
         glow.scaleBy(x: 1, y: 360.0 / 420.0)
-        let colours = Gradient(colors: [RecapTheme.ink.opacity(state.glow), RecapTheme.ink.opacity(0)])
+        let colours = Gradient(colors: [Color.ink.opacity(state.glow), Color.ink.opacity(0)])
         glow.fill(Path(ellipseIn: CGRect(x: -420, y: -420, width: 840, height: 840)),
                   with: .radialGradient(colours, center: .zero, startRadius: 0, endRadius: 420))
     }
