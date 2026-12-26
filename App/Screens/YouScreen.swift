@@ -42,7 +42,7 @@ struct YouScreen: View {
                     link("Saved contacts", contactsDetail) {
                         ContactsScreen()
                     }
-                    link("Selfies", "Only you, in your own recap") { SelfiesScreen() }
+                    link("Selfies", "Only on this iPhone") { SelfiesScreen() }
                     if let average = model.awkwardnessAverages {
                         Line {
                             TwoLines(title: "Expected \(tenths(average.expected)), was \(tenths(average.was))",
@@ -219,7 +219,7 @@ private struct SelfiesScreen: View {
         let taken = model.entries.filter { $0.selfieFile != nil }
         Page {
             Heading("Selfies")
-            Muted("Only on this iPhone, only in your own recap. Delete an entry to delete its selfie.", font: .footnote)
+            Muted("Only on this iPhone. Delete an entry to delete its selfie.", font: .footnote)
             if taken.isEmpty { Muted("None yet.").padding(.top, 12) }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: column), spacing: 12)], alignment: .leading, spacing: 12) {
                 ForEach(taken, id: \.id.raw) { entry in
