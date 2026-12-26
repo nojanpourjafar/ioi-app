@@ -743,12 +743,14 @@ final class AppModel {
     }
 
     func signOut() async throws {
+        // Without a profile this is "Use another email": the invite is still for the same person.
+        let settingUp = account == .needsProfile
         await halt()
         defer { switching = false }
         try await backend.signOut()
         // It was opened by this account, so the next one isn't offered it. A session that only
         // expired keeps it: the link may be what launched the app.
-        index.invite = nil
+        if !settingUp { index.invite = nil }
         forgetSession()
     }
 

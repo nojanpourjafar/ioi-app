@@ -111,6 +111,16 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.device.watch.count, before)
     }
 
+    func testAnInviteOutlastsUseAnotherEmail() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await model.verify(email: "typo@example.com", code: "1")
+        XCTAssertEqual(model.account, .needsProfile)
+        model.openInvite("ABCDEFGHJK")
+        try await model.signOut()
+        XCTAssertEqual(model.pendingInvite, "ABCDEFGHJK")
+    }
+
     func testTheEveningNoteIsOffUntilAskedForAndOnlyForADayWithAnEntry() async throws {
         let phone = Phone()
         let model = await phone.launch()
