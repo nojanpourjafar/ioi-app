@@ -60,8 +60,13 @@ struct RecapPlayer: View {
                     .accessibilityHint(finished ? "" : "Skips to the end.")
                     .accessibilityAction { skip() }
                 // Laid out from the start so the canvas can be sized around them.
-                buttons
+                // At the largest sizes they scroll, so that the card keeps the top of the screen.
+                ViewThatFits(in: .vertical) {
+                    buttons
+                    ScrollView { buttons }.scrollBounceBehavior(.basedOnSize)
+                }
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 + 8 }
+                    .containerRelativeFrame(.vertical, alignment: .bottom) { height, _ in height * 0.55 }
                     .opacity(actions)
                     .allowsHitTesting(actions > 0)
                     .accessibilityHidden(actions == 0)
@@ -146,35 +151,32 @@ struct RecapPlayer: View {
         VStack(spacing: 12) {
             if let onPost {
                 button("Post to friends", filled: true) { onPost() }
+            } else if let onShare {
+                // With nothing to post, sharing is the main action.
+                button(shareTitle, filled: true) { onShare() }
             }
             if let onUnpost {
                 button("Unpost") { onUnpost() }
             }
-            if onPost == nil, onUnpost == nil, let onShare {
-                // With nothing to post, sharing is the main action.
-                button(shareTitle, filled: true) { onShare() }
-            }
             // Side by side while every word fits on one line with room inside its border.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { row }
-                VStack(spacing: 12) { row }
+                HStack(spacing: 12) { row(oneLine: true) }
+                VStack(spacing: 12) { row(oneLine: false) }
             }
         }
-        // Past this the buttons would squeeze the card off a small phone.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
         .padding(.horizontal, 24)
         .padding(.bottom, 32)
     }
 
-    @ViewBuilder private var row: some View {
+    @ViewBuilder private func row(oneLine: Bool) -> some View {
         // A quiet card is still: there is nothing to replay.
         if script.quiet == nil {
-            button("Replay", oneLine: true) { play() }
+            button("Replay", oneLine: oneLine) { play() }
         }
-        if let onShare, onPost != nil || onUnpost != nil {
-            button(shareTitle, oneLine: true) { onShare() }
+        if let onShare, onPost != nil {
+            button(shareTitle, oneLine: oneLine) { onShare() }
         }
-        button("Close", oneLine: true) { close() }
+        button("Close", oneLine: oneLine) { close() }
     }
 
     private func button(_ title: String, filled: Bool = false, oneLine: Bool = false,
