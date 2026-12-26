@@ -29,6 +29,10 @@ final class AppTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    private var eveningSwitch: XCUIElement { app.switches["eveningRecap"].firstMatch }
+
+    private var tonightButton: XCUIElement { app.buttons["Tell me tonight when it's ready"] }
+
     /// The "•••" on a friend's recap, not the one in the friend list.
     private func more(_ name: String) -> XCUIElement {
         app.buttons.matching(identifier: "recapMore")
@@ -165,6 +169,7 @@ final class AppTests: XCTestCase {
         shot("followup-selfie")
         tap("Take selfie")
         see(text("On your line"))
+        XCTAssertFalse(tonightButton.exists, "it is too late to ask for tonight's note")
         shot("followup-done")
         tap("Done")
         see(app.buttons["entry"])
@@ -450,6 +455,12 @@ final class AppTests: XCTestCase {
 
         tap("You")
         see(text("Only on your devices"))
+        see(eveningSwitch)
+        XCTAssertEqual(eveningSwitch.value as? String, "0")
+        // The row's middle is its label: the switch is at the end.
+        eveningSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: eveningSwitch)
+        waitForExpectations(timeout: 5)
         shot("you")
         for (row, name) in [("Saved contacts", "contacts"), ("Selfies", "selfies"), ("Your entries", "entries"),
                             ("Blocked people", "blocked")] {
@@ -483,18 +494,6 @@ final class AppTests: XCTestCase {
             XCTAssertTrue(element.isHittable && app.frame.contains(element.frame),
                           "needs a scroll: \(element)", file: file, line: line)
         }
-    }
-
-    func testTheEveningNoteIsTurnedOnUnderYou() {
-        launch("friends")
-        tap("You")
-        let toggle = app.switches["eveningRecap"]
-        see(toggle)
-        XCTAssertEqual(toggle.value as? String, "0")
-        // The row's middle is its label: the switch is at the end.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: toggle)
-        waitForExpectations(timeout: 5)
     }
 
     func testAnswersNeedNoScrollAfterLogging() {
@@ -619,7 +618,7 @@ final class AppTests: XCTestCase {
     }
 
     func testDeniedCamera() {
-        launch("fresh", ["-camera", "denied"])
+        launch("fresh", ["-camera", "denied", "-demoFault", "beforeEvening"])
         tap("Log an IOI")
         tap("Yes, I did")
         see(text("Did you get their contact?"))
@@ -628,8 +627,14 @@ final class AppTests: XCTestCase {
         shot("camera-off")
         tap("Finish without one")
         see(text("On your line"))
+        tap("Tell me tonight when it's ready")
+        see(text("We'll tell you at 8:30. Turn it off under You."))
+        XCTAssertFalse(tonightButton.exists, "asked once")
+        shot("evening-asked")
         tap("Done")
         tap("You")
+        see(eveningSwitch)
+        XCTAssertEqual(eveningSwitch.value as? String, "1")
         open("Sign out")
         tap("Yes, sign out")
         see(app.buttons["Set up IOI"])

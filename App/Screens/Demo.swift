@@ -93,7 +93,9 @@ func makeModel() async -> AppModel {
 /// The demo model with `-demoFault` applied, each state reached as closely as possible to how a phone would.
 @MainActor
 private func faulty(_ backend: FakeBackend, friends: [FakeBackend], folder: URL,
-                    device: FixedDevice) async throws -> AppModel {
+                    device real: FixedDevice) async throws -> AppModel {
+    // 20:14, while tonight's note can still be asked for.
+    let device = demoFaults.contains("beforeEvening") ? FixedDevice(time: real.time - 3600) : real
     let files = FileDisk(root: folder)
     let full = FullDisk(base: files)
     let coder = JSONCoder()
