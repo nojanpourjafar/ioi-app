@@ -65,12 +65,12 @@ private struct PressPage: View {
             Button("Close", action: close).buttonStyle(.app(.quiet, compact: true))
             Heading("Walk-by")
             if !walk.isConfirmed {
-                intro
+                intro(engine)
             } else if engine.isOn {
                 on(engine)
             } else {
                 Muted("Off. Your iPhone isn't looking for anyone.")
-                intro
+                intro(engine)
             }
             ErrorText(text: walk.notice)
             if walk.isConfirmed {
@@ -118,12 +118,12 @@ private struct PressPage: View {
         }
     }
 
-    private var intro: some View {
+    private func intro(_ engine: Engine) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Two people walk past each other and each presses \"I like them\". If both did, both iPhones show it. If only one did, the other iPhone shows nothing.")
                 .padding(.bottom, 12)
             Line { TwoLines(title: "A match shows", detail: "The same colour and word on both iPhones. Now and then only one shows it. No names are sent.") }
-            Line { TwoLines(title: "Keep this screen open", detail: "Both of you. A locked iPhone matches no one.") }
+            Line { TwoLines(title: "Keep this screen open", detail: "Both of you. A locked iPhone matches no one. Walk-by switches off after \(Int(engine.tuning.autoOff / 60)) minutes.") }
             Line { TwoLines(title: "A press isn't aimed", detail: "If someone else near you presses too, you could match them. A nearby Bluetooth program could find out that you pressed.") }
         }
     }
