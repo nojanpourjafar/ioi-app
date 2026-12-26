@@ -51,4 +51,21 @@ boot Phone 2 0 3
 grep -qx SIM=U1 env || die "no simulator id"
 boot Phone 3 1 3
 boot Tablet 0 1 0
+# ci-db-start.sh: the stand-in fails to start the first $FAILS times.
+fake supabase 'case $1 in
+  start) echo "${SUPABASE_INTERNAL_IMAGE_REGISTRY:-usual}" >> starts; [ "$(wc -l < starts)" -gt "$FAILS" ] ;;
+  stop) echo stop >> stops ;;
+esac'
+db() { # failures, wanted status, wanted registries
+  : > starts; : > stops
+  got=0
+  FAILS=$1 bash "$here/ci-db-start.sh" > out 2>&1 || got=$?
+  [ "$got" = "$2" ] && [ "$(echo $(cat starts))" = "$3" ] || die "database failing $1 times: exit $got, $(cat starts)"
+}
+unset SUPABASE_INTERNAL_IMAGE_REGISTRY
+db 0 0 usual
+db 1 0 "usual usual"
+db 2 0 "usual usual ghcr.io"
+db 3 1 "usual usual ghcr.io"
+[ "$(wc -l < stops | tr -d ' ')" = 2 ] || die "a half-started stack was left up"
 echo ok

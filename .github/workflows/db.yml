@@ -2,9 +2,9 @@ name: Database
 on:
   workflow_dispatch:
   push:
-    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, .github/workflows/db.yml]
+    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, scripts/ci-db-start.sh, .github/workflows/db.yml]
   pull_request:
-    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, .github/workflows/db.yml]
+    paths: [supabase/**, Packages/IOIBackend/**, Packages/IOICore/**, scripts/ci-db-start.sh, .github/workflows/db.yml]
 permissions:
   contents: read
 jobs:
@@ -21,8 +21,12 @@ jobs:
       # Needs no stack. Node 22.18 or later reads the function's TypeScript; the image has 22.
       - name: Account deletion with a faked auth server
         run: node --test supabase/tests/api/delete_account.test.mjs
+      # The stack's ports are inside the range Linux hands out to outgoing connections, so one
+      # of those could already sit on the database's port. This keeps them free.
+      - name: Keep the stack's ports free
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Start the local stack
-        run: supabase start
+        run: bash scripts/ci-db-start.sh
       - name: Database tests
         run: supabase test db
       - name: API and account deletion tests
@@ -44,10 +48,13 @@ jobs:
             -d "{\"email\":\"$IOI_TEST_REVIEW_EMAIL\",\"email_confirm\":true}"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c \
             "select private.set_review_login('$IOI_TEST_REVIEW_EMAIL', '$IOI_TEST_REVIEW_CODE')"
+          # Fetched first, with a second try: a failed download is not a failed test.
+          swift=swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6
+          docker pull -q "$swift" || { sleep 30; docker pull -q "$swift"; }
           docker run --rm --network host -v "$PWD:/src" -w /src \
             -e IOI_TEST_SUPABASE_URL -e IOI_TEST_SUPABASE_KEY -e IOI_TEST_MAIL_URL \
             -e IOI_TEST_REVIEW_EMAIL -e IOI_TEST_REVIEW_CODE \
-            swift:6.3@sha256:d537278870c89bf370127584b7953f11885b9255b64970e681f7473a7cebfbc6 \
+            "$swift" \
             swift test --package-path Packages/IOIBackend --filter LocalStackTests 2>&1 | tee integration.log
           # A skipped test also exits 0, so insist that all five ran and none was skipped.
           grep -E 'Executed [0-9]+ tests?,' integration.log | tail -1
