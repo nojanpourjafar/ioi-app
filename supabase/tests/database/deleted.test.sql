@@ -40,6 +40,9 @@ select throws_ok($$ select * from private.deleted_iois $$, '42501', null, 'nobod
 -- Another account's delete removes nothing, so it blocks nothing.
 select pg_temp.login('2');
 delete from iois;
+select throws_ok($$ insert into iois (id, owner, occurred_at, logged_at, utc_offset)
+  values ('50000000-0000-0000-0000-000000000001', pg_temp.u('1'), 1700000000, 1700000000, 0) $$,
+  '42501', null, 'nor learns what I deleted, by sending it as mine');
 select pg_temp.login('1');
 select lives_ok($$ select pg_temp.send(2) $$, 'still mine to send');
 
