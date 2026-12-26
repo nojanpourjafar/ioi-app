@@ -10,7 +10,7 @@ Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 
 **Someone you already blocked or removed:** The app can no longer report someone you blocked or removed. Write to us with their display name and about when you were friends. A blocked person can't send you a friend request. A removed friend can only send one with a new invite code of yours. To block someone you removed, write to us.
 
-**Unblock:** You > Blocked people. Unblocking does not make you friends again, and what you reported stays hidden from you while the report is kept.
+**Unblock:** You > Blocked people. Unblocking does not make you friends again, and what you reported stays hidden from you while the report is kept. To stop a friend seeing your counts without blocking them, tap ••• by their name, then Remove friend. They are not told.
 
 **Invites:** a code works once and expires after 7 days. It only works within your age group (14-17, or 18 and over). When you turn 18, friends under 18 leave your list, and you leave theirs.
 
