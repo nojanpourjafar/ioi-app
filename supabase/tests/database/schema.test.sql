@@ -12,7 +12,7 @@ select columns_are('public', 'friendships', array['user_low','user_high','band']
 select columns_are('public', 'friend_requests', array['from_user','to_user']);
 select columns_are('public', 'invites', array['code','owner','expires_at']);
 select columns_are('public', 'blocks', array['blocker','blocked','name']);
-select columns_are('public', 'reports', array['id','reporter','target','ioi_id','reason','created_at','resolved_at','target_name']);
+select columns_are('public', 'reports', array['id','reporter','target','ioi_id','reason','created_at','resolved_at','target_name','target_email']);
 select columns_are('public', 'reactions', array['owner','day','from_user','kind']);
 select columns_are('public', 'card_ticks', array['user_low','user_high','week','from_user','card']);
 

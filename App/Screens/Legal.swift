@@ -45,7 +45,7 @@ enum LegalPage: String, Identifiable {
              "For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.",
              "Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. A card tick is which week, which card and which friend.",
              "With a block: the name the person had when you blocked them. Only you see it. It stays until you unblock them or either of you deletes their account.",
-             "With a report: who sent it, who it is about, their display name at the time, the entry if one was reported, the reason and the date.",
+             "With a report: who sent it, who it is about, their display name and email address at the time, the entry if one was reported, the reason and the date.",
              "Sign-in records and server logs, which can include your IP address and device type.",
              "Your email is saved when you ask for a sign-up code, even if you don't finish. Write to us to delete it.",
              "On iOS 26 or later, Apple may share your age range with the app. We use it to check your age group and don't store the range. Your iPhone remembers whether it put you under 14 or under 18, also after you delete your account, and our server notes only that it disagrees with your birth date.",
@@ -69,7 +69,7 @@ enum LegalPage: String, Identifiable {
              "Who else handles it. Supabase hosts our server. Our email provider sends sign-in codes and so receives your email address. Both must protect your data as well as we do.",
              "Keeping and deleting. We keep your data until you delete it. If we remove an account for breaking the rules, we keep its email address so it can't sign up again. Deleting an entry removes it from our server once your iPhone is online. We keep only its random ID, your account ID and its day, for up to 13 months, so another of your devices can't put it back.",
              "You > Delete account removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.",
-             "Safety reports, including the reported person's display name, are kept for 12 months, even after an account is deleted. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.",
+             "Safety reports, including the reported person's display name and email address, are kept for 12 months, even after an account is deleted. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.",
              "Your choices. To see, correct or delete your data, or to withdraw your agreement, write to \(supportEmail). Withdrawing means closing the account.",
              "Age. The \(appName) app is for ages 14 and over. A parent who believes a child under 14 has an account should write to us and we will delete it.",
              "Changes. We will post changes here with a new date, and tell you in the app if they are significant."]

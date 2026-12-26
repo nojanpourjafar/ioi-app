@@ -270,6 +270,7 @@ select lives_ok($$ insert into reports (target, reason) values (pg_temp.u('a'), 
 reset role;
 delete from auth.users where id in (pg_temp.u('a'), pg_temp.u('b'));
 select is((select count(*)::int from reports), 3, 'reports survive blocking and both accounts being deleted');
+select is((select count(*)::int from reports where target_email = 'a@example.test'), 3, 'and still say which address to refuse');
 select is((select count(*)::int from iois where owner in (pg_temp.u('a'), pg_temp.u('b'))), 0, 'entries go with the account');
 select is((select count(*)::int from private.birthdates where user_id in (pg_temp.u('a'), pg_temp.u('b'))), 0, 'birth dates go with the account');
 
