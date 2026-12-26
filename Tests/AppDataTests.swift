@@ -1755,6 +1755,24 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(model.entries.map(\.id), [id])
     }
 
+    func testALaunchWhileTheFilesAreLockedTellsTheWatchNothing() async throws {
+        let phone = Phone()
+        var model = await phone.launch()
+        XCTAssertEqual(phone.device.watch.last?.count, 0, "a new install still says where it is")
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        phone.disk.locked = ["index", "accounts/alice/state"]
+        phone.device.watch = []
+        model = await phone.launch()
+        model.tellWatch()
+        XCTAssertTrue(phone.device.watch.isEmpty)
+        phone.disk.locked = []
+        await model.refresh()
+        XCTAssertEqual(phone.device.watch.last?.count, 1)
+        try await model.signOut()
+        XCTAssertEqual(phone.device.watch.last?.count, 0)
+    }
+
     // MARK: - Years of data
 
     /// `days` days of ten entries, the last one ending an hour before now, as another phone left them.

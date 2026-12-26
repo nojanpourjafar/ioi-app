@@ -501,6 +501,8 @@ final class AppModel {
     /// Today's count and last log time, so the watch can apply the same limits.
     func tellWatch() {
         tellWidget()
+        // Nor does the Watch: zeros would replace the count it has.
+        guard indexLoaded else { return }
         device.sendToWatch(count: todayEntries.count, lastLoggedAt: entries.first?.occurredAt ?? 0, day: today,
                            saved: index.confirmed ?? [])
     }
