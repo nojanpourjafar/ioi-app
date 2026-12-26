@@ -90,7 +90,7 @@ struct RecapCover: View {
         ZStack {
             Color.base.opacity(0.6).ignoresSafeArea()
             VStack(spacing: 16) {
-                ProgressView("Preparing your video", value: written).tint(.ink).frame(maxWidth: 240)
+                ExportProgress(written: $written)
                 Button("Cancel") { exporting?.cancel() }.buttonStyle(.app(.secondary, compact: true))
             }
             .padding(24)
@@ -162,6 +162,15 @@ struct RecapCover: View {
             guard !Task.isCancelled else { return RecapExporter.removeFiles() }
             if let file { shared = SharedFile(url: file) } else { message = "Couldn't make the file. Try again." }
         }
+    }
+}
+
+/// Reads the progress itself, so each step doesn't rebuild the recap behind it and reload its selfies.
+private struct ExportProgress: View {
+    @Binding var written: Double
+
+    var body: some View {
+        ProgressView("Preparing your video", value: written).tint(.ink).frame(maxWidth: 240)
     }
 }
 

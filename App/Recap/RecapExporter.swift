@@ -57,7 +57,7 @@ enum RecapExporter {
                     }
                     if t >= script.settled { still = image }
                     try await movie.append(image, frame: index)
-                    // Each value redraws the screen behind, which reads years of logs: not once a frame.
+                    // Twice a second of film is plenty for a bar.
                     if (index + 1) % (framesPerSecond / 2) == 0 || index + 1 == count {
                         progress(Double(index + 1) / Double(count))
                     }
