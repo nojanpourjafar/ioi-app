@@ -94,7 +94,7 @@ struct InviteScreen: View {
     private var enter: some View {
         Page {
             Heading(received?.isEmpty == false ? "Add your friend?" : "Enter their code")
-            Muted("Only add someone you know. If they accept, they see your name and counts.")
+            Muted("Only add someone you know in real life. If they accept, they see your name and counts.")
             TextField("Code", text: $text)
                 .font(.head)
                 .textInputAutocapitalization(.characters)
