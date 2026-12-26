@@ -209,11 +209,17 @@ private struct LogRefusedScreen: View {
 
     var body: some View {
         Page(centred: true) {
-            Heading(title)
-            Muted(detail)
+            Heading(words.title)
+            Muted(words.detail)
         } footer: {
             if result == .unavailable {
-                Button("Try again") { retried(model.log(at: at)) }.buttonStyle(.app())
+                Button("Try again") {
+                    let again = model.log(at: at)
+                    // The same screen again changes nothing that can be heard.
+                    if again == .unavailable { AccessibilityNotification.Announcement("Still couldn't save it.").post() }
+                    retried(again)
+                }
+                .buttonStyle(.app())
                 Button("Discard", action: close).buttonStyle(.app(.quiet))
             } else {
                 Button("OK", action: close).buttonStyle(.app(.secondary))
@@ -224,20 +230,21 @@ private struct LogRefusedScreen: View {
         .sensoryFeedback(result == .unavailable ? .error : .warning, trigger: shown)
     }
 
-    private var title: String {
-        switch result {
-        case .tooSoon: "Already logged"
-        case .dayFull: at == nil ? "That's plenty for today" : "That day is full"
-        default: "That one didn't save"
-        }
-    }
+    private var words: (title: String, detail: String) { result.refusal(backdated: at != nil) }
+}
 
-    private var detail: String {
-        switch result {
-        case .tooSoon: at == nil ? "You logged one less than 30 seconds ago."
-            : "You already have one within 30 seconds of that time."
-        case .dayFull: "10 entries is the most a day holds."
-        default: "This iPhone couldn't save it. Free some space or unlock it, then try again."
+extension LogResult {
+    /// What the refused screen says. `backdated` is an entry added for an earlier time.
+    func refusal(backdated: Bool) -> (title: String, detail: String) {
+        switch self {
+        case .tooSoon:
+            ("Already logged", backdated ? "You already have one within 30 seconds of that time."
+                : "You logged one less than 30 seconds ago.")
+        case .dayFull:
+            (backdated ? "That day is full" : "That's plenty for today", "10 entries is the most a day holds.")
+        // A retry can come after the picked time has passed the 48 hours.
+        case .outOfRange: ("Too long ago", "Entries can be added up to 48 hours back.")
+        default: ("That one didn't save", "This iPhone couldn't save it. Free up some space or unlock it, then try again.")
         }
     }
 }

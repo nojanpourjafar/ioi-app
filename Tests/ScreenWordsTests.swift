@@ -3,6 +3,13 @@ import XCTest
 
 @MainActor
 final class ScreenWordsTests: XCTestCase {
+    func testARetryPastTheWindowDoesNotBlameStorage() {
+        XCTAssertEqual(LogResult.outOfRange.refusal(backdated: true).title, "Too long ago")
+        XCTAssertEqual(LogResult.dayFull.refusal(backdated: true).title, "That day is full")
+        XCTAssertEqual(LogResult.dayFull.refusal(backdated: false).title, "That's plenty for today")
+        XCTAssertEqual(LogResult.unavailable.refusal(backdated: false).title, "That one didn't save")
+    }
+
     func testAFailedReportSaysWhetherTheBlockHappened() {
         XCTAssertEqual(SafetySheet.failure("Sam", blocked: true, refused: false),
                        "Sam is blocked, but the report didn't go through. Try again.")
