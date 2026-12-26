@@ -12,6 +12,7 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
     private let queue = DispatchQueue(label: "selfie.camera")
     private var waiting: CheckedContinuation<Data?, Never>?
     private var stopped = false
+    private var rotation: AVCaptureDevice.RotationCoordinator?
 
     func start() async -> State {
         #if targetEnvironment(simulator)
@@ -35,6 +36,7 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
                     self.session.addInput(input)
                     self.session.addOutput(self.output)
                     self.session.commitConfiguration()
+                    self.rotation = AVCaptureDevice.RotationCoordinator(device: front, previewLayer: nil)
                 }
                 // Skipped while access was being asked for: leave the camera off.
                 if !self.stopped { self.session.startRunning() }
@@ -70,6 +72,11 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
                 guard self.waiting == nil, self.session.isRunning,
                       let connection = self.output.connection(with: .video), connection.isActive, connection.isEnabled
                 else { return done.resume(returning: nil) }
+                // The app stays upright, but the phone may be held sideways.
+                if let angle = self.rotation?.videoRotationAngleForHorizonLevelCapture,
+                   connection.isVideoRotationAngleSupported(angle) {
+                    connection.videoRotationAngle = angle
+                }
                 self.waiting = done
                 self.output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
             }
