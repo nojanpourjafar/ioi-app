@@ -164,7 +164,12 @@ public struct SupabaseBackend: Backend {
     /// The session stays until `signOut`, so the app can record the deletion first.
     public func deleteAccount() async throws {
         _ = try me()
-        try await run { () -> Void in try await functions.invoke("delete-account") }
+        try await run { () -> Void in
+            try await functions.invoke("delete-account") { _, response in
+                // The function answers 204. A sign-in page answers 200, and nothing was deleted.
+                guard response.statusCode == 204 else { throw URLError(.cannotParseResponse) }
+            }
+        }
     }
 
     public func myProfile() async throws -> Profile? {

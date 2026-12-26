@@ -48,7 +48,8 @@ private final class Recorder: @unchecked Sendable {
     func fetch(_ request: URLRequest) -> (Data, URLResponse) {
         let (status, body) = lock.withLock {
             seen.append(request)
-            return paths[request.url!.path] ?? override ?? (200, Self.body(for: request))
+            return paths[request.url!.path] ?? override
+                ?? (request.url!.path == "/functions/v1/delete-account" ? 204 : 200, Self.body(for: request))
         }
         // The version decides where the library looks for the error code.
         let headers = ["Content-Type": "application/json", "X-Supabase-Api-Version": "2024-01-01"]
@@ -324,6 +325,15 @@ final class SupabaseBackendTests: XCTestCase {
         XCTAssertEqual(sending as? BackendError, .accountClosed)
         let checking = await failure { _ = try await backend.verify(email: "a@example.com", code: "123456") }
         XCTAssertEqual(checking as? BackendError, .accountClosed)
+    }
+
+    func testAPageInPlaceOfTheDeletionIsNotADeletion() async throws {
+        let recorder = Recorder()
+        let (backend, _) = try await signedIn(recorder)
+        recorder.answer(status: 200, body: "<html>Sign in to the Wi-Fi</html>")
+        let error = await thrown { try await backend.deleteAccount() }
+        XCTAssertNotNil(error)
+        XCTAssertNil(error as? BackendError)
     }
 
     /// The server caps a response at 1000 rows.
