@@ -359,8 +359,11 @@ private struct ContactStep: View {
             .contentShape(Rectangle())
             .onTapGesture { typing = true }
             ErrorText(text: error)
-            Notice(title: "Stays on this iPhone",
-                   detail: "Never uploaded, and never in your recap, Friends or the Board. Delete it any time.")
+            // Out of the way of the keyboard, which would otherwise cover Save.
+            if !typing {
+                Notice(title: "Stays on this iPhone",
+                       detail: "Never uploaded, and never in your recap, Friends or the Board. Delete it any time.")
+            }
         } footer: {
             Button("Save on this iPhone", action: save).buttonStyle(.app())
             Button("Skip", action: next).buttonStyle(.app(.secondary))
