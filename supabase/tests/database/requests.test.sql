@@ -53,6 +53,7 @@ select is_empty($$ select * from friendships $$, 'still not friends');
 select ok(pg_temp.ask('4', '3') and pg_temp.ask('3', '4'), 'both ask');
 select pg_temp.login('3');
 select ok(answer_request(pg_temp.u('4'), false), 'one declines');
+select ok(answer_request(pg_temp.u('4'), false), 'declining again is no error');
 select pg_temp.login('4');
 select ok(not answer_request(pg_temp.u('3'), true), 'the declined one cannot accept');
 reset role;

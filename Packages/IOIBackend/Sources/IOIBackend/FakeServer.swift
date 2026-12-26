@@ -328,7 +328,8 @@ public actor FakeServer {
         // The request is used up even when accepting is no longer allowed.
         guard pending.remove(Link(from: from, to: me)) != nil else {
             // The other one answered first: saying yes to a friend is still a yes.
-            if accept, from != me, canRead(me, from) { return }
+            // And declining nothing has nothing left to do.
+            if !accept || from != me && canRead(me, from) { return }
             throw BackendError.rejected
         }
         pending.remove(Link(from: me, to: from))
