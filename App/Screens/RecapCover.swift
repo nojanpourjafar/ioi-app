@@ -64,11 +64,16 @@ struct RecapCover: View {
         if let script = week?.screen ?? RecapScript(entries: model.recap(day: day), day: day, name: name) ?? quiet {
             // A week's file is only ever my own, whatever is on screen. A quiet card isn't posted or shared.
             let file: RecapScript? = week != nil ? week?.export : script.quiet == nil ? script : nil
-            RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
-                        onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo ? { post() } : nil,
-                        onShare: file.map { file in { share(file) } },
-                        shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
-                        onClose: { exporting?.cancel(); close() })
+            VStack(spacing: 0) {
+                RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
+                            onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo ? { post() } : nil,
+                            onShare: file.map { file in { share(file) } },
+                            shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
+                            onClose: { exporting?.cancel(); close() })
+                    // The player is modal. Boxed in, it doesn't hide the bar below from VoiceOver.
+                    .accessibilityElement(children: .contain)
+                if week == nil && model.isPosted(day: day) { postedBar }
+            }
                 // An entry that arrives from the watch while this is open starts it again, with its own tune.
                 .id(script.summary)
                 // A tapped notification can replace this screen without Close.
@@ -83,6 +88,20 @@ struct RecapCover: View {
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
         }
+    }
+
+    private var postedBar: some View {
+        VStack(spacing: 8) {
+            Text("Posted. Friends can see this day's times.")
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+            Button("Stop sharing") { unpost() }.buttonStyle(.app(.secondary, compact: true))
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .foregroundStyle(Color.ink)
+        .background(Color.base.ignoresSafeArea())
     }
 
     /// Covers the player, so nothing underneath can be tapped while the video is made.
@@ -126,6 +145,19 @@ struct RecapCover: View {
             await model.postDay(day)
             let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
             message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting)
+        }
+    }
+
+    private func unpost() {
+        Task { message = Self.unpostedMessage(await model.unpostDay(day)) }
+    }
+
+    static func unpostedMessage(_ result: UnpostResult) -> String {
+        switch result {
+        case .done:
+            "Friends can't see this day's times now. Someone may have seen them already. Your counts still show."
+        case .waiting: "Not hidden yet. Friends can still see it until this iPhone can connect."
+        case .unsaved: "Couldn't save that, so friends can still see it. Free up some space and try again."
         }
     }
 

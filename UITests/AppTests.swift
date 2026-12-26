@@ -184,6 +184,11 @@ final class AppTests: XCTestCase {
         tap("Post to friends")
         see(app.alerts["Posted to friends"])
         tap("OK")
+        tap("Stop sharing")
+        see(app.alerts[
+            "Friends can't see this day's times now. Someone may have seen them already. Your counts still show."])
+        tap("OK")
+        XCTAssertFalse(app.buttons["Stop sharing"].exists)
         tap("Share")
         see(app.buttons["Cancel"])
         shot("recap-exporting")
