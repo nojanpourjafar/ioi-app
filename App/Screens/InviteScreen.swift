@@ -55,6 +55,8 @@ struct InviteScreen: View {
                 }
                 // Little enough that Close is whole on a small phone.
                 .padding(.top, 8)
+                // It takes a moment, and takes the spinner or Try again with it.
+                .onAppear { announceResult("Your code is ready") }
             } else if error == nil {
                 ProgressView().tint(.ink).frame(maxWidth: .infinity).padding(.top, 32)
                     .accessibilityLabel("Making your code")
