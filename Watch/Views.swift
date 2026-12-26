@@ -37,7 +37,7 @@ struct RootView: View {
                     .font(Theme.display(28, relativeTo: .title2))
                     .accessibilityIdentifier("notice")
                 // Entries made on the phone aren't known here; a line with marks missing would be wrong.
-                if let entries = model.dayLine {
+                if let entries = model.dayLine, !entries.isEmpty {
                     DayLine(entries: entries)
                         .privacySensitive()
                 }
