@@ -31,6 +31,13 @@ final class WatchTests: XCTestCase {
         button.tap()
     }
 
+    /// For the first tap after a launch from the face, which can be lost while the app is still arriving.
+    private func tapAway(_ identifier: String) {
+        tap(identifier)
+        let button = app.buttons[identifier]
+        if !button.waitForNonExistence(timeout: 5) { button.tap() }
+    }
+
     private func screenshot(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
@@ -65,14 +72,14 @@ final class WatchTests: XCTestCase {
         launch(fromFace: true)
         expect("confirmation", "Logged")
         screenshot("watch-from-face")
-        tap("undo")
+        tapAway("undo")
         expect("count", "0 IOIs today")
     }
 
     func testWatchFaceTapTooSoon() {
         launch("-recentLog", fromFace: true)
         expect("notice", "Already logged")
-        tap("OK")
+        tapAway("OK")
         expect("count", "1 IOI today")
     }
 
@@ -80,7 +87,7 @@ final class WatchTests: XCTestCase {
     func testLinkComingUpAfterTheLog() {
         launch("-lateLink", fromFace: true)
         XCTAssertTrue(app.staticTexts["Logged"].waitForExistence(timeout: 15))
-        tap("ok")
+        tapAway("ok")
         expect("count", "1 IOI today")
         XCTAssertFalse(app.staticTexts["sync"].exists)
     }
