@@ -199,7 +199,7 @@ struct TodayScreen: View {
         // The feed is only gathered on an empty day, which is when the answer can change.
         PlayOffer.on(model.today, loggedToday: !today.isEmpty,
                      loggedYesterday: !model.recap(day: model.today - 1).isEmpty,
-                     hasFriends: !model.hasNobodyToPostTo,
+                     hasFriends: !model.hasNobodyToPostTo || model.isSharing(day: model.today - 1),
                      hasLastWeek: today.isEmpty && model.hasLastWeek(feed: model.feed))
     }
 

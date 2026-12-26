@@ -409,6 +409,9 @@ final class AppModel {
         return !mine.isEmpty && mine.allSatisfy(\.posted)
     }
 
+    /// Whether friends can get any of that day, so it can be taken back.
+    func isSharing(day: Int) -> Bool { Self.entries(entries, on: day).contains(where: \.posted) }
+
     /// Takes a posted day back from friends and keeps its entries.
     func unpostDay(_ day: Int) async -> UnpostResult {
         guard !hidden, load() else { return .unsaved }

@@ -549,6 +549,24 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, false)
     }
 
+    func testADayWithMoreLoggedAfterPostingCanStillBeTakenBack() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        let id = logged(model.log())
+        let day = model.today
+        XCTAssertFalse(model.isSharing(day: day))
+        await model.postDay(day)
+        phone.device.time += 60
+        _ = logged(model.log())
+        XCTAssertFalse(model.isPosted(day: day))
+        XCTAssertTrue(model.isSharing(day: day))
+        let result = await model.unpostDay(day)
+        XCTAssertEqual(result, .done)
+        XCTAssertFalse(model.isSharing(day: day))
+        XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?[id]?.posted, false)
+    }
+
     func testAnUnsavedStopSharingStaysPosted() async throws {
         let phone = Phone()
         let model = await phone.launch()

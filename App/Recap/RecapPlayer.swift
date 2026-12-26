@@ -27,7 +27,7 @@ struct RecapPlayer: View {
     /// - Parameters:
     ///   - selfies: the user's own, by entry. Shown here only, never exported.
     ///   - onPost: nil hides the button, as for a friend's recap. Likewise `onShare`.
-    ///   - onUnpost: takes the place of `onPost` for a day that is posted.
+    ///   - onUnpost: for a day friends have some of. Beside `onPost` when entries were added since.
     init(script: RecapScript, selfies: [IOIID: Image] = [:], onPost: (() -> Void)? = nil,
          onUnpost: (() -> Void)? = nil, onShare: (() -> Void)? = nil, shareTitle: String = "Share", onClose: @escaping () -> Void) {
         self.script = script
@@ -144,11 +144,13 @@ struct RecapPlayer: View {
 
     private var buttons: some View {
         VStack(spacing: 12) {
+            if let onPost {
+                button("Post to friends", filled: true) { onPost() }
+            }
             if let onUnpost {
                 button("Stop sharing") { onUnpost() }
-            } else if let onPost {
-                button("Post to friends", filled: true) { onPost() }
-            } else if let onShare {
+            }
+            if onPost == nil, onUnpost == nil, let onShare {
                 // With nothing to post, sharing is the main action.
                 button(shareTitle, filled: true) { onShare() }
             }

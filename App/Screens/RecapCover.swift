@@ -65,9 +65,10 @@ struct RecapCover: View {
             // A week's file is only ever my own, whatever is on screen. A quiet card isn't posted or shared.
             let file: RecapScript? = week != nil ? week?.export : script.quiet == nil ? script : nil
             RecapPlayer(script: script, selfies: week == nil ? selfies : [:],
-                        onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo ? { post() } : nil,
+                        onPost: week == nil && script.quiet == nil && !model.hasNobodyToPostTo && !model.isPosted(day: day)
+                            ? { post() } : nil,
                         // Also with no friends left: one added later would see the day.
-                        onUnpost: week == nil && model.isPosted(day: day) ? { unpost() } : nil,
+                        onUnpost: week == nil && model.isSharing(day: day) ? { unpost() } : nil,
                         onShare: file.map { file in { share(file) } },
                         shareTitle: week?.screen.week?.group == true ? "Share my week" : "Share",
                         onClose: { exporting?.cancel(); close() })
