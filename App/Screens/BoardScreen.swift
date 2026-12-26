@@ -46,14 +46,14 @@ struct BoardScreen: View {
             }
             // Without the leader's figure the list would sit right under the tabs.
             .padding(.top, alone || rows.first?.points == 0 ? 16 : 0)
-            Muted(alone ? "Add a friend to compare weeks."
+            Muted(alone && !model.isAgeDisputed ? "Add a friend to compare weeks."
                   : "1 point per IOI, 3 more if you approached." + (allTime ? "" : " Resets Monday."),
-                  font: alone ? .body : .footnote)
+                  font: alone && !model.isAgeDisputed ? .body : .footnote)
                 .padding(.top, alone ? 12 : 0)
             // The 0 beside "You" needs the rule before there is anyone to compare with.
-            if alone { Muted("1 point per IOI, 3 more if you approached.", font: .footnote) }
+            if alone && !model.isAgeDisputed { Muted("1 point per IOI, 3 more if you approached.", font: .footnote) }
         } footer: {
-            if alone { Button("Invite a friend") { inviting = true }.buttonStyle(.app()) }
+            if alone && !model.isAgeDisputed { Button("Invite a friend") { inviting = true }.buttonStyle(.app()) }
         }
         // Switching tabs or new scores: rows slide to their rank and numbers roll.
         .motion(allTime)

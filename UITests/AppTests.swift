@@ -892,6 +892,8 @@ final class AppTests: XCTestCase {
         launch("friends", ["-demoFault", "ageDisputed"])
         tap("Friends")
         see(containing("Friends are off"))
+        XCTAssertFalse(app.buttons["Invite a friend"].exists)
+        XCTAssertFalse(app.buttons["Invite"].exists)
         shot("age-disputed")
     }
 

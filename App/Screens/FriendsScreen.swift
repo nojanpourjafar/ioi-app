@@ -39,6 +39,8 @@ struct FriendsScreen: View {
         // Until a first load there is nothing to call empty, and "offline" can clear for a moment mid-retry.
         let loading = model.socialUpdatedAt == nil
         let failed = loading && model.sync.offline
+        // With friends off, nothing here offers to add one.
+        let off = model.isAgeDisputed
         Page(centred: loading || (feed.isEmpty && model.friends.isEmpty)) {
             if failed {
                 Heading("Couldn't load your friends", font: .title)
@@ -52,13 +54,13 @@ struct FriendsScreen: View {
                     Notice(title: "Friends are off",
                            detail: "Your iPhone's age range doesn't match your birth date. Check Settings > your name > Personal Information > Age Range for Apps. Your own logs are safe.")
                 }
-                requestsButton
+                if !off { requestsButton }
                 if model.hasLastWeek(feed: feed) {
                     // Built on the tap: it goes through every entry.
                     Button("Play last week") { week = model.lastWeek }
                         .buttonStyle(.app(model.requests.isEmpty ? .secondary : .quiet))
                 }
-                if feed.isEmpty {
+                if feed.isEmpty && !off {
                     Heading("Recaps from friends land here", font: .title)
                     Muted("Only people you accept can see yours.")
                     if model.friends.isEmpty && model.hasSentInvite {
@@ -76,7 +78,7 @@ struct FriendsScreen: View {
                 friendList
             }
         } footer: {
-            if !loading && feed.isEmpty {
+            if !loading && feed.isEmpty && !off {
                 Button("Invite a friend") { inviting = true }.buttonStyle(.app())
                 if model.friends.isEmpty {
                     Button("I have a code") { entering = true }.buttonStyle(.app(.quiet))
@@ -92,7 +94,7 @@ struct FriendsScreen: View {
             HStack {
                 Heading("Friends")
                 Spacer()
-                if !feed.isEmpty {
+                if !feed.isEmpty && !off {
                     Button("Invite") { inviting = true }.buttonStyle(.app(.secondary, compact: true))
                 }
             }
