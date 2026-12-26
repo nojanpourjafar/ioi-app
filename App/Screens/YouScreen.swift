@@ -35,7 +35,8 @@ struct YouScreen: View {
                         })) {
                             TwoLines(title: "Evening recap", detail: "One quiet note at 20:30, only on days you logged")
                         }
-                        .tint(Color.muted)
+                        // White knob on grey read as off. The knob cannot be coloured, so the track carries it.
+                        .tint(Color.flare)
                         .accessibilityIdentifier("eveningRecap")
                     }
                     ErrorText(text: noteRefused ? "Notifications are off in Settings." : nil)
