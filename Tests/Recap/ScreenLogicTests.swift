@@ -20,6 +20,8 @@ final class ScreenLogicTests: XCTestCase {
         XCTAssertEqual(message(refused: [one], waiting: [two]),
                        "Some of it couldn't be posted. The rest will post once it can connect.")
         XCTAssertEqual(message(refused: [one, two]), "Couldn't post it. It stays on this iPhone.")
+        XCTAssertEqual(RecapCover.postedMessage(day: [one, two], refused: [], waiting: [one], unsaved: true),
+                       "Couldn't save that, so it isn't posted yet. Free up some space and try again.")
     }
 
     func testMarksAtTheSameSecondAreDrawnOnce() {

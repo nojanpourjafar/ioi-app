@@ -127,7 +127,8 @@ struct RecapCover: View {
         Task {
             await model.postDay(day)
             let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
-            message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting)
+            message = Self.postedMessage(day: ids, refused: model.sync.refused, waiting: model.sync.waiting,
+                                         unsaved: model.sync.saveFailed)
         }
     }
 
@@ -145,9 +146,11 @@ struct RecapCover: View {
     }
 
     /// What to say after posting. A refused entry has left `waiting`, so both are looked at.
-    static func postedMessage(day: Set<IOIID>, refused: [IOIID], waiting: Set<IOIID>) -> String {
+    /// Nothing is sent until it is saved, so on a full phone it is not the connection that is waited for.
+    static func postedMessage(day: Set<IOIID>, refused: [IOIID], waiting: Set<IOIID>, unsaved: Bool = false) -> String {
         let lost = day.intersection(refused)
         let late = !day.subtracting(lost).isDisjoint(with: waiting)
+        if unsaved && late { return "Couldn't save that, so it isn't posted yet. Free up some space and try again." }
         if lost.isEmpty { return late ? "Not posted yet. It will post once it can connect." : "Posted to friends" }
         if lost == day { return "Couldn't post it. It stays on this iPhone." }
         return late ? "Some of it couldn't be posted. The rest will post once it can connect."
