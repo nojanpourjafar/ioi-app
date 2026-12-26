@@ -28,7 +28,6 @@ extension Font {
     static let number = display(96, .largeTitle)
     static let numberQuiet = display(96, .largeTitle, light: true)
     static let head = display(44, .title)
-    static let headQuiet = display(44, .title, light: true)
     static let title = display(28, .title2)
 }
 
