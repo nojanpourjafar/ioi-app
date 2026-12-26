@@ -8,20 +8,12 @@ extension RecapScript {
     ///   - day: that day's number (`dayNumber(at:utcOffset:)`).
     ///   - name: the person's display name.
     init?(entries: [SharedIOI], day: Int, name: String) {
-        self.init(entries: entries.map { RecapEntry($0) }, date: Self.date(of: day), name: name)
+        self.init(entries: entries.map { RecapEntry($0) }, date: shortDate(day), name: name)
     }
 
     /// The card for a day with nothing on it. `mine` is my own entries, any days.
     init(quiet day: Int, name: String, mine: [SharedIOI]) {
-        self.init(quiet: day, date: Self.date(of: day), name: name, mine: mine.map(RecapDated.init))
-    }
-
-    private static func date(of day: Int) -> String {
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.timeZone = TimeZone(secondsFromGMT: 0)
-        format.dateFormat = "EEE d MMM"
-        return format.string(from: Date(timeIntervalSince1970: Double(day) * 86400))
+        self.init(quiet: day, date: shortDate(day), name: name, mine: mine.map(RecapDated.init))
     }
 }
 
