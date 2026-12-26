@@ -177,6 +177,7 @@ private struct PressPage: View {
 }
 
 private struct MatchPage: View {
+    @Environment(AppModel.self) private var app
     let walk: WalkByModel
     let found: WalkByModel.Found
     let follow: (IOIID, Step) -> Void
@@ -199,6 +200,8 @@ private struct MatchPage: View {
 
     @ViewBuilder private var outcome: some View {
         switch found.logged {
+        case .logged? where app.sync.saveFailed:
+            ErrorText(text: "Not saved yet. Free some space on this iPhone.")
         case .logged?: Muted("Logged as an IOI. +1 point")
         case .tooSoon?: Muted("Already logged")
         case .dayFull?: Muted("That's plenty for today")
