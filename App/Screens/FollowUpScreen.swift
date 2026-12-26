@@ -254,7 +254,7 @@ private struct DoneStep: View {
             if day == model.today && !model.sync.saveFailed {
                 Muted("Tap Play your day on Today to watch it back.", font: .footnote)
             }
-            if told == true && model.eveningNote {
+            if told == true && model.eveningNote && !model.sync.saveFailed {
                 Muted("We'll tell you at 20:30. Turn it off under You.", font: .footnote)
             }
             ErrorText(text: told == false ? "Notifications are off in Settings." : nil)
@@ -269,7 +269,10 @@ private struct DoneStep: View {
                     Task {
                         told = await model.setEveningNote(true)
                         if told == true {
-                            AccessibilityNotification.Announcement("We'll tell you at 20:30. Turn it off under You.").post()
+                            // A full phone keeps nothing: the notice above says so instead.
+                            AccessibilityNotification.Announcement(model.sync.saveFailed
+                                ? "Couldn't save. Free some space on this iPhone, then open the app again."
+                                : "We'll tell you at 20:30. Turn it off under You.").post()
                         } else if before == false {
                             AccessibilityNotification.Announcement("Notifications are off in Settings.").post()
                         }
