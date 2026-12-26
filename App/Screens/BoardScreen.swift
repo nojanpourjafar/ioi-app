@@ -23,14 +23,15 @@ struct BoardScreen: View {
             if !alone, let leader = rows.first, leader.points > 0 {
                 HStack(alignment: .lastTextBaseline, spacing: 16) {
                     // At accessibility sizes the figure would push every row off the first screen.
-                    if !textSize.isAccessibilitySize {
+                    if !textSize.isAccessibilitySize && leader.isMe {
                         Text("\(leader.points)").figure(.number, tabular: false).foregroundStyle(Color.flare)
                             .contentTransition(.numericText(value: Double(leader.points)))
-                            .padding(.leading, -2).padding(.top, 8)
+                            .padding(.leading, -2)
                             .accessibilityLabel(counted(leader.points, "point"))
                     }
                     Heading(rows.count > 1 && rows[1].rank == 1 ? "Tied for first" : leader.isMe ? "You lead" : "\(leader.user.name) leads", font: .title)
                 }
+                .padding(.top, 8)
             }
             // No rows is not an empty board: they are on their way, or last week's were put away on Monday.
             if rows.isEmpty && !model.sync.offline {
