@@ -55,6 +55,7 @@ private struct PressPage: View {
     @Environment(AppModel.self) private var app
     let walk: WalkByModel
     let close: () -> Void
+    @Environment(\.openURL) private var openURL
     @State private var ticked = false
 
     var body: some View {
@@ -87,6 +88,10 @@ private struct PressPage: View {
                 Button("Switch off") { walk.send(.setOn(false)) }.buttonStyle(.app(.secondary))
             }
         }
+        // It appears above the button, where VoiceOver would not notice it.
+        .onChange(of: walk.bluetoothProblem) { _, problem in
+            if let problem { AccessibilityNotification.Announcement(problem).post() }
+        }
         // Pinned like Log on Today: the list of matches must not push it off the screen as someone walks up.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if walk.isConfirmed {
@@ -101,7 +106,12 @@ private struct PressPage: View {
     }
 
     @ViewBuilder private func main(_ engine: Engine) -> some View {
-        if engine.isOn {
+        if engine.isOn && walk.bluetoothRefused && !walk.practiceOn {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .buttonStyle(.app())
+        } else if engine.isOn {
             press(engine)
         } else {
             Button("Switch on") { walk.send(.setOn(true)) }.buttonStyle(.app())

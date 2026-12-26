@@ -9,6 +9,7 @@ import WalkBy
 final class WalkByRadio: NSObject {
     var onEvent: (Engine.Event) -> Void = { _ in }
     private(set) var problem: String?
+    var isRefused: Bool { CBManager.authorization == .denied }
 
     /// A connection this phone opened.
     private struct Outgoing {

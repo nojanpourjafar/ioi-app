@@ -73,6 +73,7 @@ final class WalkByModel {
     var isConfirmed: Bool { engine.profile?.isAdult == true }
 
     var bluetoothProblem: String? { radio?.problem }
+    var bluetoothRefused: Bool { radio?.isRefused == true }
 
     /// iOS stops the radios in the background and does not promise to restart them, so do both here.
     var isInBackground = false {
