@@ -120,7 +120,7 @@ struct InviteScreen: View {
                 Muted("A code works once, for 7 days, and only within one age group. Check it or ask for a new one. After several wrong tries, wait an hour.", font: .footnote)
             }
             if received == "" && text.isEmpty { Muted("That link is incomplete. Type the code from the message.") }
-            if sent { Muted("Request sent. You're friends once they accept.") }
+            if sent { Muted("Request sent. If you aren't friends yet, you will be once they accept.") }
         } footer: {
             if !sent {
                 Button(busy ? "Sending…" : "Add friend", action: redeem)
@@ -155,7 +155,7 @@ struct InviteScreen: View {
                 sent = true
                 error = nil
                 typing = false
-                announceResult("Request sent. You're friends once they accept.")
+                announceResult("Request sent. If you aren't friends yet, you will be once they accept.")
             } catch BackendError.rejected {
                 error = refused
             } catch {
