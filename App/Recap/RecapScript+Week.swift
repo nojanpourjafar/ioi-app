@@ -148,7 +148,7 @@ extension RecapScript {
                 let filmTop = Self.rowsTop + (Double(k) - scrolled) * Self.rowHeight
                 // A row that has moved up under the title is gone until the end card.
                 let above = rm ? (k >= page * Self.onScreen ? 1.0 : 0)
-                    : Self.ramp(filmTop - (Self.rowsTop - Self.rowHeight), Self.rowHeight)
+                    : Self.ramp(filmTop - (Self.rowsTop - 24), 24)
                 let opacity = Self.mix(above * ease(age, 0.3), 1, settle)
                 if opacity <= 0 { continue }
                 let y = Self.mix(filmTop + 32, first + Double(k) * spacing, settle)

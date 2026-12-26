@@ -113,6 +113,16 @@ final class RecapWeekTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(days.first), 294)
     }
 
+    func testRowsScrollingAwayStayOffTheDayLetters() throws {
+        let feed = (10..<24).map { friend("friend\($0)", day: monday) }
+        let script = try XCTUnwrap(replay(feed: feed)).screen
+        for t in stride(from: 0, to: script.pull, by: 1.0 / 30) {
+            for case .mark(let mark) in script.frame(at: t).items where mark.opacity > 0 {
+                XCTAssertGreaterThan(mark.y - mark.diameter / 2, 192, "at \(t)")
+            }
+        }
+    }
+
     func testReduceMotionTurnsPages() throws {
         let feed = (10..<20).map { friend("friend\($0)", day: monday) }
         let script = try XCTUnwrap(replay(feed: feed)).screen
