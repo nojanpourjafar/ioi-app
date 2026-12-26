@@ -181,6 +181,21 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(mine.map(\.id), [aID])
     }
 
+    func testOneAnswerSettlesRequestsBothWays() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await b.redeemInvite(code: a.createInvite())
+        try await a.redeemInvite(code: b.createInvite())
+        try await a.answerRequest(from: bID, accept: true)
+        try await b.answerRequest(from: aID, accept: true)  // already friends
+        try await a.removeFriend(bID)
+        let left = try await b.requests()
+        XCTAssertEqual(left, [])
+        let back = await failure { try await b.answerRequest(from: aID, accept: true) }
+        XCTAssertEqual(back, .rejected, "a removed friend cannot come back alone")
+    }
+
     func testInvitesAreLimitedAndRedeemingIsThrottled() async throws {
         let world = World()
         let (a, _) = try await world.user("Ana")
