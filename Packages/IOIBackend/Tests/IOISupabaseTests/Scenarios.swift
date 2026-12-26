@@ -105,9 +105,9 @@ func aWholeAccountLife(on stage: any Stage) async throws {
         let stats = try await b.stats(fromDay: day, toDay: day)
         XCTAssertEqual(stats.count, 2)
         XCTAssertEqual(stats.first { $0.user == ana },
-                       FriendStats(user: ana, iois: 1, approaches: 1, days: [day], approachDays: [day]))
+                       FriendStats(user: ana, iois: 1, approaches: 1))
         XCTAssertEqual(stats.first { $0.user == ben },
-                       FriendStats(user: ben, iois: 0, approaches: 0, days: [], approachDays: []))
+                       FriendStats(user: ben, iois: 0, approaches: 0))
         for kind in [Reaction.fire, .clap] {
             try await b.react(owner: idA, day: day, with: kind)
             let seen = try await a.reactions(fromDay: day)

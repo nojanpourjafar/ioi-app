@@ -384,8 +384,6 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(stats.map(\.user.name), ["Ana", "Ben", "Cam"])
         XCTAssertEqual(stats.map(\.iois), [0, 2, 0])
         XCTAssertEqual(stats[1].approaches, 1)
-        XCTAssertEqual(stats[1].days, [today - 1, today])
-        XCTAssertEqual(stats[1].approachDays, [today])
 
         let outsider = try await stranger.feed(fromDay: 0)
         XCTAssertEqual(outsider, [])

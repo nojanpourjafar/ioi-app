@@ -720,8 +720,7 @@ final class AppDataTests: XCTestCase {
         let model = await phone.launch()
         try await phone.signIn(model)
         func stat(_ name: String, _ iois: Int, _ approaches: Int) -> FriendStats {
-            FriendStats(user: Profile(id: UserID(raw: name), name: name), iois: iois, approaches: approaches,
-                        days: [], approachDays: [])
+            FriendStats(user: Profile(id: UserID(raw: name), name: name), iois: iois, approaches: approaches)
         }
         phone.backend.statList = [stat("Zoe", 0, 0), stat("alice", 1, 1), stat("dan", 4, 0), stat("Bo", 1, 1)]
         await model.refreshSocial()
@@ -1950,7 +1949,7 @@ final class AppDataTests: XCTestCase {
         try await phone.signIn(model)
         let bob = Profile(id: UserID(raw: "bob"), name: "Bob")
         phone.backend.friendList = [bob]
-        phone.backend.statList = [FriendStats(user: bob, iois: 1, approaches: 1, days: [20811], approachDays: [20811])]
+        phone.backend.statList = [FriendStats(user: bob, iois: 1, approaches: 1)]
         await model.refreshSocial()
         let social = phone.disk.files["accounts/alice/social"]
         XCTAssertNotNil(social)

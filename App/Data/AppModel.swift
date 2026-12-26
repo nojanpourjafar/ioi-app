@@ -870,10 +870,10 @@ final class AppModel {
             changeSocial {
                 if let friends { $0.friends = friends }
                 if let week {
-                    $0.week = week.map(cached)
+                    $0.week = week
                     $0.weekStart = monday
                 }
-                if let allTime { $0.allTime = allTime.map(cached) }
+                if let allTime { $0.allTime = allTime }
                 if let ticks { $0.ticks = ticks }
                 if let feed { $0.feed = feed.map { .init(owner: $0.owner, entry: $0.entry) } }
                 if let reactions {
@@ -886,12 +886,6 @@ final class AppModel {
             }
             return
         }
-    }
-
-    /// Without the logged days: nothing reads them, and they double the file.
-    private func cached(_ stats: FriendStats) -> FriendStats {
-        FriendStats(user: stats.user, iois: stats.iois, approaches: stats.approaches, days: [],
-                    approachDays: stats.approachDays)
     }
 
     /// The code from an opened link, to offer on screen. A code is good for 7 days, so is this.

@@ -16,6 +16,13 @@ final class WireJSONTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(SharedIOI.self, from: data), entry.shared)
     }
 
+    /// Files saved while stats still carried the logged days.
+    func testOldStatsStillRead() throws {
+        let old = Data(#"{"user":{"id":"a","name":"Ana"},"iois":2,"approaches":1,"days":[1],"approachDays":[1]}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(FriendStats.self, from: old),
+                       FriendStats(user: Profile(id: UserID(raw: "a"), name: "Ana"), iois: 2, approaches: 1))
+    }
+
     func testEntrySurvivesReload() throws {
         let entry = Entry(id: IOIID(raw: "abc"), occurredAt: 1, loggedAt: 2, utcOffset: 3, source: .watch,
                           approached: .yes)

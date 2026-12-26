@@ -390,19 +390,13 @@ public actor FakeServer {
         let others = profiles(friendIDs(me).filter { !hasReported(me, person: $0) })
         return ([own] + others).map { person in
             var iois = 0, approaches = 0
-            var days: Set<Int> = [], approachDays: Set<Int> = []
             for entry in mine(person.id) {
                 let day = Self.day(of: entry)
                 guard day >= fromDay, day <= toDay else { continue }
                 iois += 1
-                days.insert(day)
-                if entry.approached {
-                    approaches += 1
-                    approachDays.insert(day)
-                }
+                if entry.approached { approaches += 1 }
             }
-            return FriendStats(user: person, iois: iois, approaches: approaches,
-                               days: days.sorted(), approachDays: approachDays.sorted())
+            return FriendStats(user: person, iois: iois, approaches: approaches)
         }
     }
 

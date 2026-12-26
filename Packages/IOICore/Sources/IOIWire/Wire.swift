@@ -55,13 +55,10 @@ public struct Profile: Codable, Equatable, Sendable {
 public struct FriendStats: Codable, Equatable, Sendable {
     public let user: Profile
     public let iois, approaches: Int
-    public let days, approachDays: [Int]
-    public init(user: Profile, iois: Int, approaches: Int, days: [Int], approachDays: [Int]) {
+    public init(user: Profile, iois: Int, approaches: Int) {
         self.user = user
         self.iois = iois
         self.approaches = approaches
-        self.days = days
-        self.approachDays = approachDays
     }
 }
 

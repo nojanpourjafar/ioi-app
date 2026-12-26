@@ -338,7 +338,6 @@ public struct SupabaseBackend: Backend {
         let user_id: UserID
         let name: String
         let iois, approaches: Int
-        let days, approach_days: [Int]
     }
 
     public func stats(fromDay: Int, toDay: Int) async throws -> [FriendStats] {
@@ -347,8 +346,7 @@ public struct SupabaseBackend: Backend {
             try db.rpc("stats", params: ["from_day": fromDay, "to_day": toDay])
         }
         let all = found.map {
-            FriendStats(user: Profile(id: $0.user_id, name: $0.name), iois: $0.iois, approaches: $0.approaches,
-                        days: $0.days.sorted(), approachDays: $0.approach_days.sorted())
+            FriendStats(user: Profile(id: $0.user_id, name: $0.name), iois: $0.iois, approaches: $0.approaches)
         }
         // Mine first, then friends by name.
         return all.filter { $0.user.id == id }
