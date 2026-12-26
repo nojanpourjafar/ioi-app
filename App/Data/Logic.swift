@@ -17,7 +17,9 @@ func validContact(_ kind: Contact.Kind, _ text: String) -> String? {
         let dots = value.first == "." || value.last == "." || zip(value, value.dropFirst()).contains { $0 == "." && $1 == "." }
         return (1...30).contains(value.count) && allowed && !dots ? String(value) : nil
     case .number:
-        let compact = String(value.filter { !$0.isWhitespace && !"-\u{2010}\u{2011}\u{2013}().".contains($0) })
+        // Digits of any keyboard, kept as 0 to 9.
+        let compact = value.filter { !$0.isWhitespace && !"-\u{2010}\u{2011}\u{2013}().".contains($0) }
+            .map { $0.wholeNumberValue.map(String.init) ?? String($0) }.joined()
         let digits = compact.first == "+" ? compact.dropFirst() : compact[...]
         // 15 is the longest international number.
         return (7...15).contains(digits.count) && digits.allSatisfy { $0.isASCII && $0.isNumber } ? compact : nil

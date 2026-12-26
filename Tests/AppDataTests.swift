@@ -166,6 +166,7 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(validContact(.number, "\u{202D}+1\u{A0}(604)\u{A0}555\u{2011}0142\u{202C}"), "+16045550142")
         XCTAssertEqual(validContact(.instagram, "\u{2068}@sam.example\u{2069}"), "sam.example")
         XCTAssertNil(validContact(.number, "\u{202D}call me\u{202C}"))
+        XCTAssertEqual(validContact(.number, "+٩٧١ ٥٠ ١٢٣ ٤٥٦٧"), "+971501234567")
         XCTAssertNil(validContact(.number, "+1 604 555 0142 5"  + "000000"))
     }
 
