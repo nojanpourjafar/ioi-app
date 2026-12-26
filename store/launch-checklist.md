@@ -92,8 +92,9 @@ The app already reads `https://…/invite.html#CODE` when iOS hands it one. This
 | [COMPANY NAME] | legal name of the seller | you, after step 1 | Legal.swift, privacy, terms, listing, site |
 | [SUPPORT EMAIL] | monitored inbox | you, step 5 | Legal.swift, privacy, terms, support, site |
 | [DATE] | date the policy and terms take effect | you, at publishing | Legal.swift, privacy, terms, site |
+| [SERVER COUNTRY] | country of the Supabase region you pick | you, step 9 | Legal.swift, privacy, site |
 | [YEAR] | copyright year | you | listing |
 | [PRIVACY URL], [SUPPORT URL] | published page addresses | you, step 8 | listing |
 | [REVIEW EMAIL], [REVIEW CODE] | review sign-in | you, "App Review account" in `supabase/README.md` | review notes |
 
-The policy says backups expire within 30 days. Check that against the Supabase plan you choose, and that the plan makes backups at all.
+The policy says backups expire within 30 days. Check that against the Supabase plan you choose, and that the plan makes backups at all. It also says host logs last up to 7 days ([Supabase](https://supabase.com/pricing): 1 day Free, 7 Pro) and Resend keeps emails 30 days ([Resend](https://resend.com/pricing)). If you pick another plan or email sender, change those lines.

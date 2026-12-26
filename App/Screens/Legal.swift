@@ -5,6 +5,7 @@ import SwiftUI
 let companyName = "[COMPANY NAME]"
 let supportEmail = "[SUPPORT EMAIL]"
 let effectiveDate = "[DATE]"
+let serverCountry = "[SERVER COUNTRY]"
 
 enum LegalPage: String, Identifiable {
     case privacy = "Privacy policy"
@@ -41,14 +42,14 @@ enum LegalPage: String, Identifiable {
         switch self {
         case .privacy:
             ["Effective \(effectiveDate). \(companyName) runs the \(appName) app. Contact: \(supportEmail). An entry is one sign of interest you logged, also called an IOI.",
-             "What we keep on our server. Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. We never store a password: you sign in with a code we email you.",
+             "What we keep on our server. Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. You have no password: you sign in with a code we email you.",
              "For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.",
              "Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. A card tick is which week, which card and which friend.",
-             "With a block: the name the person had when you blocked them. Only you see it. It stays until you unblock them or either of you deletes their account.",
-             "With a report: who sent it, who it is about, their display name and email address at the time, the entry if one was reported, the reason and the date.",
-             "Sign-in records and server logs, which can include your IP address and device type.",
+             "With a block: the name the person had when you blocked them. Only you see it in the app. It stays until you unblock them or either of you deletes their account.",
+             "With a report: who sent it, who it is about, their display name and email address at the time, the entry if one was reported, the reason, the date and when we closed it.",
+             "Sign-in records, which can include your IP address, device type and app version. They stay until you sign out or delete your account. Server logs at our host, which can include your email address, IP address, device type and app version. They are kept for up to 7 days, also after you delete your account.",
              "Your email is saved when you ask for a sign-up code, even if you don't finish. Write to us to delete it.",
-             "On iOS 26 or later, Apple may share your age range with the app. We use it to check your age group and don't store the range. Your iPhone remembers whether it put you under 14 or under 18, also after you delete your account, and our server notes only that it disagrees with your birth date.",
+             "On iOS 26 or later, Apple may share your age range with the app. The app sends only your age group to our server, to compare it with your birth date. The server doesn't store that group. It notes only if the two don't match. Your iPhone remembers if Apple's range put you under 14 or under 18, or if you typed a birth date under 14, also after you delete your account.",
              "What stays on your devices. Contacts you save, and whether you got one.",
              "Selfies.",
              "Your answers about how awkward you expected an approach to be and how it was, which are also left out of device backups.",
@@ -64,13 +65,13 @@ enum LegalPage: String, Identifiable {
              "Someone you send a friend request to, by using their invite code, sees your name.",
              "We don't tell people that you reported or blocked them, though they may notice you are gone.",
              "A recap video you share shows your name, the date and the times of your entries. Once shared or saved it is outside the app, and deleting your account doesn't remove it.",
-             "Nobody sees your birth date or email in the app.",
+             "Other users never see your birth date or email. We can see what is on our server, for example to handle a report.",
              "Why we use it. Only to run the app and keep it safe, with your agreement. No ads, no sale of data, no tracking.",
-             "Who else handles it. Supabase hosts our server. Our email provider sends sign-in codes and so receives your email address. Both must protect your data as well as we do.",
-             "Keeping and deleting. We keep your data until you delete it. If we remove an account for breaking the rules, we keep its email address so it can't sign up again. Deleting an entry removes it from our server once your iPhone is online. We keep only its random ID, your account ID and its day, for up to 13 months, so another of your devices can't put it back.",
+             "Who else handles it. Supabase hosts our server. Resend sends our sign-in codes, so it receives your email address and the code. It keeps a record of each email for 30 days. Both must protect your data as well as we do. Our server is in \(serverCountry), so your data may be handled outside your own country.",
+             "Keeping and deleting. We keep your data until you delete it. If we remove an account for breaking the rules, we keep its sign-in record, with the email address, for as long as we run the app, so that address can't sign up again. Deleting an entry removes it from our server once your iPhone is online. We keep only its random ID, your account ID and its day, for up to 13 months, so another of your devices can't put it back.",
              "You > Delete account removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases this app's account data on that iPhone. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.",
-             "Safety reports, including the reported person's display name and email address, are kept for 12 months, even after an account is deleted. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.",
-             "Your choices. To see, correct or delete your data, or to withdraw your agreement, write to \(supportEmail). Withdrawing means closing the account.",
+             "Safety reports, including the reported person's display name and email address, are kept for 12 months from the day they are sent, even after an account is deleted. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.",
+             "Your choices. To see, correct or delete your data, or to withdraw your agreement, write to \(supportEmail). Withdrawing means closing the account. You can also complain to the privacy regulator where you live.",
              "Age. The \(appName) app is for ages 14 and over. A parent who believes a child under 14 has an account should write to us and we will delete it.",
              "Changes. We will post changes here with a new date, and tell you in the app if they are significant."]
         case .terms:
