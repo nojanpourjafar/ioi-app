@@ -18,7 +18,7 @@ Write to [SUPPORT EMAIL]. Reports about other users are read within 24 hours.
 
 **Changing an entry:** you can change your answers and selfie for 48 hours. You can remove a selfie at any time from its entry's page.
 
-**Stop sharing:** To take back today's or yesterday's post, play that day and tap Stop sharing. For an older day, or if you logged more after posting, delete the entries: You > Your entries. Someone may have seen it already, and a friend's phone may show it until it next updates. Daily counts stay visible to friends unless you delete the entries.
+**Unpost a day:** Tap Play your day, then Unpost. Until you log something today, Play yesterday works the same way. For any other day, delete the entries: You > Your entries. Someone may have seen it already, and a friend's phone may show it until it next updates. Daily counts stay visible to friends unless you delete the entries.
 
 **Sign out other devices:** You > Sign out other devices. This iPhone stays signed in. A device that is already open can last up to an hour.
 

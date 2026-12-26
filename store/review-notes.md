@@ -19,7 +19,7 @@ Logging:
 Features:
 - Follow-up: "Did you approach?", an optional 1-5 "how awkward" guess and result (iPhone only), an optional contact the user types in and, after an approach, an optional selfie of the user. Contact and selfie never leave the iPhone.
 - Recap: the day as a short animation with a tune made in the app. Save or share as video, without selfie or contact. A past day with nothing shows a quiet card.
-- Posting: friends see a day's times only if it is posted. To take back today or yesterday, play it and tap "Stop sharing". Deleting an entry also removes it.
+- Posting: friends see a day's times only if it is posted. To take a day back, play its recap and tap "Unpost". Deleting an entry also removes it.
 - Friends tab, and Today from Monday to Wednesday: "Play last week" replays my week, with friends' posted days. The shared video has only my own.
 - Board: weekly and all-time points among accepted friends.
 - Weekly card: tap a friend's name. Both get one small kind thing to do, from a fixed list. A friend's tick shows only once both have ticked.

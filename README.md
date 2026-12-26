@@ -15,7 +15,7 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 - **Note one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
 - **Say hello, or don't.** A no is fine.
 - **Watch your day.** A short recap you can post to friends or save as a video.
-- **Change your mind.** Take back today's or yesterday's post with Stop sharing, or remove a selfie and keep the entry.
+- **Change your mind.** Unpost a day you just posted, or remove a selfie and keep the entry.
 - **Do the card.** Each week you and each friend get the same small kind thing to do, like thanking someone by name. Your tick shows only once you've both done it.
 - **Your week, with friends.** 1 point for noticing, 3 more if you approached. The board resets every Monday, so a bad week doesn't matter.
 

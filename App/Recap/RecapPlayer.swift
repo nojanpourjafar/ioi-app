@@ -148,7 +148,7 @@ struct RecapPlayer: View {
                 button("Post to friends", filled: true) { onPost() }
             }
             if let onUnpost {
-                button("Stop sharing") { onUnpost() }
+                button("Unpost") { onUnpost() }
             }
             if onPost == nil, onUnpost == nil, let onShare {
                 // With nothing to post, sharing is the main action.
