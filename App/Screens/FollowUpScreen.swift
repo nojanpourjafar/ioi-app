@@ -17,6 +17,8 @@ struct FollowUpScreen: View {
     @State var short = false
     /// An answer came after the entry's 48 hours.
     @State var locked = false
+    /// A step is coming in: a double tap must not answer the next question too.
+    @State var arriving = false
 
     init(id: IOIID, start: Step?, close: @escaping () -> Void) {
         self.id = id
@@ -45,6 +47,13 @@ struct FollowUpScreen: View {
                 .transition(.push(from: .trailing))
             }
             .motion(step)
+            .allowsHitTesting(!arriving)
+            // Also on the way in from "Yes, I did" on the logged screen.
+            .task(id: step) {
+                arriving = true
+                do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
+                arriving = false
+            }
             .onGeometryChange(for: Bool.self) { $0.size.height < 715 } action: { short = $0 }
             .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
             .lockedAlert($locked, close: close)
