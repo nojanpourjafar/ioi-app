@@ -1083,6 +1083,8 @@ final class AppModel {
                 failed = true
                 continue
             }
+            // Accepted or refused for good, so not held back: changed and changed back meanwhile, it goes again.
+            tried[entry.id] = nil
             guard me == user, load() else { return }
             // Edited while it was being sent: it stays queued.
             guard state.entries.first(where: { $0.id == entry.id })?.shared == entry.shared else { continue }

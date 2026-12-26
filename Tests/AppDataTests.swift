@@ -58,6 +58,30 @@ final class AppDataTests: XCTestCase {
         XCTAssertFalse(phone.backend.upserts.contains { $0.1.posted })
     }
 
+    func testAChangeMadeAndUndoneDuringAnUploadStillGoesOut() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        phone.device.time += 60
+        _ = logged(model.log())
+        await model.upload()
+        let day = model.today
+        var calls = 0
+        phone.backend.duringUpsert = {
+            calls += 1
+            guard calls == 2 else { return }
+            // The first is in. Taken back and posted again while the second is on its way.
+            let stop = Task { await model.unpostDay(day) }
+            while model.isSharing(day: day) { await Task.yield() }
+            let again = Task { await model.postDay(day) }
+            while !model.isPosted(day: day) { await Task.yield() }
+            _ = (stop, again)
+        }
+        await model.postDay(day)
+        XCTAssertEqual(model.sync.waiting, [])
+    }
+
     func testAnEntryTheServerCallsTooEarlyWaitsAndGoesLater() async throws {
         let phone = Phone()
         let model = await phone.launch()
