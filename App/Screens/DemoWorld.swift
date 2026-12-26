@@ -1,16 +1,16 @@
+import IOIBackend
 import IOIWire
 
+#if DEBUG || DEMO
 /// A seeded server for screenshots and demos: one signed-in user, three friends,
 /// a week of entries and one waiting friend request.
 /// The same `now` and `utcOffset` always give the same entries, names and ids.
-public struct DemoWorld: Sendable {
-    public static let email = "alex@example.com"
-
-    public let server: FakeServer
+struct DemoWorld: Sendable {
+    let server: FakeServer
     /// Signed in as Alex.
-    public let me: FakeBackend
+    let me: FakeBackend
     /// Signed in as Sam, Jordan and Riley, to act as them in a demo.
-    public let friends: [FakeBackend]
+    let friends: [FakeBackend]
 
     /// (entries, of which approached) per day, from six days ago to today.
     private static let weeks: [(name: String, days: [(Int, Int)])] = [
@@ -22,7 +22,7 @@ public struct DemoWorld: Sendable {
 
     /// `now` dates the seeded week. `clock` drives the server afterwards: pass the real
     /// time in a running app, or `{ now }` for fixed screenshots. It must not be behind `now`.
-    public static func make(now: Int, utcOffset: Int,
+    static func make(now: Int, utcOffset: Int,
                             clock: @escaping @Sendable () -> Int) async throws -> DemoWorld {
         let server = FakeServer(now: clock)
         let shifted = now + utcOffset - 4 * 3600
@@ -84,3 +84,4 @@ public struct DemoWorld: Sendable {
         return DemoWorld(server: server, me: me, friends: Array(backends.dropFirst()))
     }
 }
+#endif
