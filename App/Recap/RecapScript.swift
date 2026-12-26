@@ -266,7 +266,10 @@ struct RecapScript: Sendable {
                     }
                 } else {
                     let top = beat.lineY > 400 ? 176.0 : 356
-                    text(shown, top, 160, (rm ? 1 : Self.ramp(t - beat.start, beat.travel)) * fade) { $0.tabular = running }
+                    // The line moves to its new height first, so it does not strike through the clock.
+                    let wait = prev == nil ? 0 : beat.travel / 2
+                    let shownAt = rm ? 1 : Self.ramp(t - beat.start - wait, beat.travel - wait)
+                    text(shown, top, 160, shownAt * fade) { $0.tabular = running }
                     text(beat.late ? "IOI, added late" : "IOI", top + 152, 56, p * fade) { $0.dy = rise }
                 }
             }

@@ -73,6 +73,17 @@ final class RecapScriptTests: XCTestCase {
         }
     }
 
+    func testTheClockWaitsForTheLineToMoveOutOfItsWay() throws {
+        let script = try RecapDays.script(RecapDays.quiet)
+        let beat = script.beats[1]
+        func clock(_ t: Double) -> Double? {
+            for case .text(let text) in script.frame(at: t).items where text.string.contains(":") { return text.opacity }
+            return nil
+        }
+        XCTAssertEqual(try XCTUnwrap(clock(beat.start + beat.travel * 0.4)), 0, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(clock(beat.land)), 1, accuracy: 1e-9)
+    }
+
     func testQuietDay() throws {
         let script = try RecapDays.script(RecapDays.quiet)
         XCTAssertEqual(script.total, 11, accuracy: 1e-9)
