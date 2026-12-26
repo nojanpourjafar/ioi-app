@@ -25,7 +25,7 @@ It is a small private log for people who are a bit shy. An IOI is a look or a sm
 • Add friends you know with a one-time invite code, cheer on the days they post and play your week back.
 • Get a small weekly card with each friend, like thanking someone by name. Skip it if you want.
 
-Your points are about what you did: 1 for noticing and 3 more for walking over, however it goes. A weekly board shows yours next to your friends'. Nobody you meet is rated, or shown to anyone else.
+Your points are only about what you did: 1 for noticing, 3 more for saying hello. What they say back never changes your score, so there is nothing to push for. A weekly board shows yours next to your friends'. Nobody you meet is rated, or shown to anyone else.
 
 An entry is your own note. It does not prove what anyone else was thinking. Maybe they were reading the sign behind you.
 
@@ -33,12 +33,12 @@ WHO SEES WHAT
 • Contacts you save and selfies you take are never uploaded.
 • Friends you accept see your name, your score and your counts for each day, including which days you went over. By checking often, they can work out roughly when you logged.
 • They see exact times only for days you post.
-• No public profiles, no matching, no messages.
+• Not a dating app: no public profiles, no matching, no messages.
 • No ads, no tracking.
-• You can delete your entries and your account inside the app.
+• You can take back a posted day, and delete your entries and your account inside the app.
 
 HOUSE RULES
-A no is a normal answer. Leave it there. Never follow, pressure, record or name anyone.
+A look or a smile is not an invitation. Say hello only where it is welcome. A no, or no reply, ends it. Under 18, do not approach adults. 18 or over, never approach anyone under 18. Never follow, pressure, record or name anyone.
 
 For ages 14 and over. Teens and adults cannot add each other.
 
