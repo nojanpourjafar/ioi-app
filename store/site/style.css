@@ -16,7 +16,8 @@ nav li:first-child a::before{content:"";display:inline-block;width:28px;height:2
 h1,h2,h3{font-family:Display,system-ui,sans-serif;font-weight:700;line-height:1.05}
 h1{font-size:2.75rem;letter-spacing:-.02em;margin:32px 0 16px}
 h2{font-size:1.75rem;margin:32px 0 8px}
-h3{font-size:1.75rem;margin:24px 0 4px}
+h3{font:700 1.0625rem/1.55 -apple-system,system-ui,sans-serif;margin:24px 0 4px}
+.home h3{font:700 1.75rem/1.05 Display,system-ui,sans-serif}
 p,ul,ol{margin-bottom:12px}
 main ul,main ol{padding-left:24px}
 li{margin-bottom:8px}
