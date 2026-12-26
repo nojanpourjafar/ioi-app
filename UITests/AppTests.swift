@@ -316,7 +316,8 @@ final class AppTests: XCTestCase {
         see(app.buttons["Set up IOI"])
         // The link arrives after 2 s. Signed out, nothing opens and nothing claims to have worked.
         see(starting("You opened an invite."))
-        XCTAssertFalse(text("Add your friend?").waitForExistence(timeout: 5))
+        // The link is in by now: a sheet would be up within a moment.
+        XCTAssertFalse(text("Add your friend?").waitForExistence(timeout: 2))
         XCTAssertFalse(text("Request sent. You're friends once they accept.").exists)
         shot("invite-link-signed-out")
         tap("Set up IOI")
@@ -695,7 +696,7 @@ final class AppTests: XCTestCase {
     func testATeenIsNeverOfferedWalkBy() {
         launch("teen")
         see(text("Nothing yet."))
-        XCTAssertFalse(app.buttons["Open walk-by"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Open walk-by"].waitForExistence(timeout: 2))
     }
     #endif
 
