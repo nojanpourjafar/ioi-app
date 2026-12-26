@@ -60,5 +60,23 @@ reset role;
 select is_empty($$ select * from friendships $$, 'no friendship');
 select is_empty($$ select * from friend_requests $$, 'no request left');
 
+-- A lost answer to a redeemed code --------------------------------------------------
+create temp table used (code text);
+grant all on used to authenticated;
+select pg_temp.login('1');
+insert into used select create_invite();
+select pg_temp.login('2');
+select ok(redeem_invite((select code from used)), 'request sent');
+select pg_temp.login('1');
+select ok(answer_request(pg_temp.u('2'), false), 'declined');
+select pg_temp.login('2');
+select ok(redeem_invite((select code from used)), 'the repeat is still a yes');
+select pg_temp.login('3');
+select ok(not redeem_invite((select code from used)), 'for nobody else');
+reset role;
+select is_empty($$ select * from friend_requests $$, 'and nothing is asked again');
+delete from auth.users where id = pg_temp.u('1');
+select is_empty($$ select * from private.redeemed_codes $$, 'deleting the account removes it');
+
 select * from finish();
 rollback;

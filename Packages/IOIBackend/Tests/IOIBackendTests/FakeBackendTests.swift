@@ -170,12 +170,25 @@ final class FakeBackendTests: XCTestCase {
         world.clock.now = noon + 2 * day
         let (b, bID) = try await world.user("Ben")
         try await b.redeemInvite(code: code)
-        let again = await failure { try await b.redeemInvite(code: code) }
-        XCTAssertEqual(again, .rejected, "the code is used up")
+        try await b.redeemInvite(code: code)  // the answer was lost: asked again, the same yes
+        let (other, _) = try await world.user("Cam")
+        let dead = await failure { try await other.redeemInvite(code: code) }
+        XCTAssertEqual(dead, .rejected, "the code is used up for anyone else")
         let before = try await b.friends()
         XCTAssertEqual(before, [], "nothing until they accept")
         let asked = try await a.requests()
         XCTAssertEqual(asked.map(\.id), [bID], "and the second try took nothing back")
+        // Declined: the repeat is still a yes, and asks for nothing again.
+        try await a.answerRequest(from: bID, accept: false)
+        try await a.answerRequest(from: bID, accept: false)  // nothing left to decline
+        try await b.redeemInvite(code: code)
+        let afterDecline = try await a.requests()
+        XCTAssertEqual(afterDecline, [])
+        try await a.block(bID)
+        let blocked = await failure { try await b.redeemInvite(code: code) }
+        XCTAssertEqual(blocked, .rejected)
+        try await a.unblock(bID)
+        try await b.redeemInvite(code: a.createInvite())
         try await a.answerRequest(from: bID, accept: true)
         let mine = try await b.friends()
         XCTAssertEqual(mine.map(\.id), [aID])

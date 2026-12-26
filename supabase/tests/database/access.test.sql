@@ -205,6 +205,8 @@ select ok(redeem_invite(lower((select code from codes where k = 'one'))), 'redee
 select is((select count(*)::int from iois where owner = pg_temp.u('a')), 0, 'a code alone reveals nothing');
 select pg_temp.login('1');
 select ok(not redeem_invite((select code from codes where k = 'one')), 'a used code is dead');
+select pg_temp.login('d');
+select ok(redeem_invite((select code from codes where k = 'one')), 'the one who used it gets the same yes');
 reset role;
 update invites set expires_at = now() - interval '1 second' where code = (select code from codes where k = 'old');
 select pg_temp.login('1');
@@ -220,6 +222,7 @@ select pg_temp.login('a');
 select ok(not answer_request(pg_temp.u('d'), true), 'a block cancels the pending request');
 select pg_temp.login('d');
 select ok(not redeem_invite((select code from codes where k = 'later')), 'blocked: an outstanding code fails');
+select ok(not redeem_invite((select code from codes where k = 'one')), 'blocked: nor is the yes repeated');
 delete from blocks where blocked = pg_temp.u('a');
 select is((select count(*)::int from iois where owner = pg_temp.u('a')), 0, 'unblock restores nothing');
 reset role;

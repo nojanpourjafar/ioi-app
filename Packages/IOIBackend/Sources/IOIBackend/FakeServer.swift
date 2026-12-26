@@ -56,6 +56,8 @@ public actor FakeServer {
     private var blocks: [Link: String] = [:]  // blocker -> blocked, and the name the blocker knew
     private var reportTimes: [UserID: [Int]] = [:]
     private var invites: [String: Invite] = [:]  // a used invite is removed
+    /// The codes that worked for each person, so a lost answer can be asked for again.
+    private var redeemed: [UserID: [String: Invite]] = [:]
     private var failedRedeems: [UserID: [Int]] = [:]
     private var reactionRows: [ReactionKey: Reaction] = [:]
     private var cardRows: [TickKey: Int] = [:]
@@ -100,6 +102,8 @@ public actor FakeServer {
         blocks = blocks.filter { $0.key.from != me && $0.key.to != me }
         invites = invites.filter { $0.value.owner != me }
         failedRedeems[me] = nil
+        redeemed[me] = nil
+        redeemed = redeemed.mapValues { $0.filter { $0.value.owner != me } }
         reactionRows = reactionRows.filter { $0.key.owner != me && $0.key.from != me }
     }
 
@@ -306,9 +310,12 @@ public actor FakeServer {
         guard let invite = invites[code], time < invite.expiresAt, invite.owner != me,
               sameBand(me, invite.owner), !isBlocked(me, invite.owner), !canRead(me, invite.owner)
         else {
+            // The same yes again, without asking again: a block still wins.
+            if let used = redeemed[me]?[code], time < used.expiresAt, !isBlocked(me, used.owner) { return }
             failedRedeems[me] = recent + [time]
             throw BackendError.rejected
         }
+        redeemed[me, default: [:]][code] = invite
         invites[code] = nil
         pending.insert(Link(from: me, to: invite.owner))
     }
