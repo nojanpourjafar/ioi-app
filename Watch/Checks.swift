@@ -239,6 +239,15 @@ struct Checks {
         check(copy.confirm(now: at + 1) == nil, "dismissed leaves nothing")
         check(!rules.isOver(now: 5399) && rules.isOver(now: 5400), "ends at 90 min")
 
+        var quiet = HeartRules(startedAt: 0)
+        quiet.expire(now: 59)
+        check(!quiet.silent, "a new session is not silent yet")
+        quiet.expire(now: 60)
+        check(quiet.silent, "a minute without a reading is said")
+        _ = quiet.ingest(bpm: 70, at: 61, motion: .stationary, now: 61)
+        quiet.expire(now: 62)
+        check(!quiet.silent, "a reading ends the silence")
+
         var replay = HeartRules(startedAt: 1000)
         let asked = HeartRules.testSeries(until: 1000).filter {
             replay.ingest(bpm: $0.bpm, at: $0.at, motion: .stationary, now: 1000)

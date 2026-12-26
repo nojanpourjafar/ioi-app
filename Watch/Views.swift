@@ -94,7 +94,7 @@ private struct HomeView: View {
     var body: some View {
         #if HEART_CATCH
         if let heart = model.heart {
-            session(since: Date(timeIntervalSince1970: heart.startedAt))
+            session(since: Date(timeIntervalSince1970: heart.startedAt), silent: heart.silent)
         } else {
             fittedHome
         }
@@ -185,7 +185,7 @@ private struct HomeView: View {
     }
 
     #if HEART_CATCH
-    private func session(since start: Date) -> some View {
+    private func session(since start: Date, silent: Bool) -> some View {
         ScrollView {
             VStack(spacing: 4) {
                 Text("● Session").font(.footnote).foregroundStyle(Theme.accent).accessibilityLabel("Session")
@@ -199,7 +199,7 @@ private struct HomeView: View {
                 Button("Log an IOI", action: model.tapLog)
                     .buttonStyle(LogButtonStyle(minHeight: 48))
                     .handGestureShortcut(.primaryAction)
-                Text("Catch on · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
+                Text("\(silent ? "No heart rate" : "Catch on") · \(model.count) today").font(.footnote).foregroundStyle(Theme.muted)
                     .privacySensitive()
                 // The frame is inside the label so that all 44 points take the tap.
                 Button(action: model.endSession) {

@@ -5,18 +5,30 @@ import SpikeDetector
 struct HeartRules {
     static let promptLifetime = 120.0
     static let sessionLimit = 90.0 * 60
+    /// The detector starts over after a gap this long.
+    static let silence = 60.0
 
     let startedAt: Double
     private var detector = SpikeDetector()
     /// When the unanswered spike happened.
     private(set) var promptAt: Double?
+    private var heardAt: Double
+    /// No reading for a minute: Health access refused (never disclosed), a loose strap or a saving battery.
+    private(set) var silent = false
 
     init(startedAt: Double) {
         self.startedAt = startedAt
+        heardAt = startedAt
+    }
+
+    mutating func heard(at now: Double) {
+        heardAt = now
+        silent = false
     }
 
     /// True when a new question should be put to the user.
     mutating func ingest(bpm: Double, at: Double, motion: MotionState, now: Double) -> Bool {
+        heard(at: now)
         guard !isOver(now: now),
               let prompt = detector.ingest(HeartRateSample(timestamp: at, bpm: bpm, isActive: motion == .moving),
                                            motion: motion),
@@ -37,6 +49,7 @@ struct HeartRules {
     }
 
     mutating func expire(now: Double) {
+        silent = now - heardAt >= Self.silence
         if let at = promptAt, now - at >= Self.promptLifetime { promptAt = nil }
     }
 

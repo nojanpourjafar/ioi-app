@@ -311,8 +311,12 @@ final class WatchModel {
                     let time = Date().timeIntervalSince1970
                     // Writing back only a change: any write redraws the session screen, here once a second.
                     if var rules = heart {
+                        #if DEBUG
+                        // The fixed series is fed once, so a slow test would look like silence.
+                        if HeartSession.isFake { rules.heard(at: time) }
+                        #endif
                         rules.expire(now: time)
-                        if rules.promptAt != heart?.promptAt { heart = rules }
+                        if rules.promptAt != heart?.promptAt || rules.silent != heart?.silent { heart = rules }
                     }
                     if heart?.isOver(now: time) == true {
                         endSession()
