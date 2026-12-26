@@ -343,7 +343,7 @@ delete the user under **Authentication > Users** and don't ban them: they can jo
 
 3. Close the report, even when you did nothing: `update reports set resolved_at = now() where id = 123;`
 
-Reports are deleted after 12 months.
+Reports are deleted after 12 months. Sign-ups that never got a name are deleted after 30 days.
 
 ## App Review account
 

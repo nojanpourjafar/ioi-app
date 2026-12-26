@@ -52,7 +52,7 @@ We keep your data until you delete it. If we remove an account for breaking the 
 
 **You > Delete account** removes your account, entries, friends, blocks, reactions and card ticks from our server, and erases that account's data on that iPhone. Another iPhone signed in to the same account keeps its copy until you delete the app there. If it is interrupted, open the app again, or tap Delete account again, to finish. If you are signed out before our server confirms, the app still erases its copy on your iPhone, and your account may still be on our server: sign in and delete it again, or write to us. Your Apple Watch may keep recent entry times until you remove the watch app.
 
-Safety reports, including the reported person's display name and email address, are kept for 12 months from the day they are sent, even after an account is deleted. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.
+Safety reports, including the reported person's display name and email address, are kept for 12 months from the day they are sent, even after an account is deleted. If you never finish signing up, your email address is deleted 30 days after you last signed in. Backups expire within 30 days. If we have to restore one, something you deleted in that time can come back: delete it again or write to us.
 
 ## Your choices
 Sign out other devices, on the You tab, signs out your other devices. One already open can last up to an hour, and what is saved on them stays there. To see, correct or delete your data, or to withdraw your agreement, write to [SUPPORT EMAIL]. Withdrawing means closing the account. You can also complain to the privacy regulator where you live.
