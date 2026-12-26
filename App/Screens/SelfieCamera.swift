@@ -66,7 +66,9 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
         #else
         let photo: Data? = await withCheckedContinuation { done in
             queue.async {
-                guard self.waiting == nil, self.session.isRunning, self.output.connection(with: .video) != nil
+                // Without an active connection `capturePhoto` raises an exception.
+                guard self.waiting == nil, self.session.isRunning,
+                      let connection = self.output.connection(with: .video), connection.isActive, connection.isEnabled
                 else { return done.resume(returning: nil) }
                 self.waiting = done
                 self.output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
@@ -78,7 +80,16 @@ final class SelfieCamera: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Se
 
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: (any Error)?) {
-        let data = error == nil ? photo.fileDataRepresentation() : nil
+        finish(error == nil ? photo.fileDataRepresentation() : nil)
+    }
+
+    /// Always called, unlike the one above: an interrupted capture must not leave the buttons off.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
+                     error: (any Error)?) {
+        finish(nil)
+    }
+
+    private func finish(_ data: Data?) {
         queue.async {
             self.waiting?.resume(returning: data)
             self.waiting = nil
