@@ -168,6 +168,8 @@ final class MemoryDisk: Disk {
     struct Locked: Error {}
     /// Every write fails, as when the disk is full.
     var full = false
+    /// Runs as each file is written: what has happened by then is all a kill right after would leave.
+    var onWrite: ((String) -> Void)?
 
     func read(_ path: String) throws -> [UInt8]? {
         if locked.contains(path) { throw Locked() }
@@ -177,6 +179,7 @@ final class MemoryDisk: Disk {
         if full { throw Locked() }
         files[path] = bytes
         kinds[path] = kind
+        onWrite?(path)
     }
     private func under(_ path: String) -> [String] {
         files.keys.filter { $0 == path || $0.hasPrefix(path + "/") }

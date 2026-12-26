@@ -355,12 +355,13 @@ final class AppModel {
 
     func delete(_ id: IOIID) {
         guard let entry = editable(id) else { return }
+        // Before the save: killed right after it, the app would leave a prompt for a deleted entry.
+        device.removeNotification(id)
         update(id, upload: true) {
             $0.deleted = true
             $0.selfieFile = nil
             $0.selfieAt = nil
         }
-        device.removeNotification(id)
         // Unsaved, the entry would be back after a relaunch: keep what belongs to it. `purge` gets the contact later.
         removeSelfie(entry)
         if !saveFailed {
