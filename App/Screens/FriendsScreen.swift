@@ -394,8 +394,9 @@ struct CardSheet: View {
         Task {
             do {
                 try await model.tickCard(with: friend.id, card, done: done)
-                // Spoken, or the button just vanishes.
+                // The button just vanishes: move on from it and say what came of the tap.
                 AccessibilityNotification.LayoutChanged().post()
+                announceResult(!done ? "Undone" : model.card(with: friend.id)?.both == true ? "You both did it." : "You did it.")
             } catch BackendError.rejected {
                 // Trying again would be refused too. A friendship that ended shows on the next fetch.
                 problem = "This card can't be ticked right now."
