@@ -178,7 +178,7 @@ After 7 days on a free account the app stops opening. Plug in and Run again. **D
 
 - Open the iPhone app and sign in. On demo data: tap **Set up IOI**, use a made-up email such as `me@example.com` and the code `123456`. With a real server, use your own email. **Allow** notifications when asked.
 - Open the Watch app once too.
-- **On demo data, don't swipe the iPhone app away.** It forgets your sign-in when fully closed, so Siri and the Action button would say "Not logged". Just go to the Home Screen. (Signing in again brings your entries back.)
+- **On demo data, don't swipe the iPhone app away.** It forgets your sign-in when fully closed, so Siri and the Action button would say "Not logged". Just go to the Home Screen. (**Set up IOI** with the same email brings your entries back.)
 - You get one log per 30 seconds and 10 a day. If something says "Already logged", wait and repeat.
 
 ### The 10-minute check
