@@ -82,6 +82,11 @@ struct RouteScreen: View {
     }
 
     private func show(_ result: LogResult, at: Int?) {
+        // A second tap as the screen leaves would cover what the first one opened with "Already logged".
+        switch route {
+        case .backdate, .log(.unavailable, _): break
+        default: return
+        }
         // "Just now" and undo are only for a live log.
         if at != nil, case .logged(let entry) = result {
             if !model.sync.saveFailed { backdated += 1 }
