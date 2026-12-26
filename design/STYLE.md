@@ -61,7 +61,7 @@ Tabs: Today, Friends, Board, You.
 - The answers and the main action sit at the bottom, in thumb reach. **Today** always pins Log an IOI, with Add an earlier one at the end of the list; Play your day sits above the list, and only the newest unfinished row has a bordered Finish. Older ones sit under "Still to finish".
 - **Watch with nothing to log** (first launch, signed out, under age): the name in head (44) over the sentence.
 - **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. A small phone (under 715 pt) drops the line and keeps the time. At accessibility sizes, and on a small phone's contact question with a rating, only the progress header stays above, with the time in it.
-- **Board:** rank in title (28) muted, points in head (44). Segments underline sits on the divider.
+- **Board:** rank in title (28) muted, points in head (44), with the word "points" after them when rows stack for large text. Segments underline sits on the divider.
 - Screens about the account (a deletion not confirmed, a save that failed) say it in the one notice box, with the way out under it. Nothing that failed to save is called logged.
 - An entry's own page shows its day line under the time, with that mark picked out.
 - Every day line is at least 44 pt tall, and nothing is called empty before it has loaded.

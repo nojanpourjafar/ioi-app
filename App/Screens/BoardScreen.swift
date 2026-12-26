@@ -95,7 +95,11 @@ struct BoardScreen: View {
             HStack(spacing: 12) {
                 rank(row)
                 Spacer()
-                points(row)
+                // In a line of its own layout, a bare figure reads like a second rank.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    points(row)
+                    Muted(row.points == 1 ? "point" : "points", font: .footnote).accessibilityHidden(true)
+                }
             }
             // One count to a line, so a number never parts from its word.
             Muted(row.iois == 0 ? "Nothing yet" : iois(row), font: .footnote)
