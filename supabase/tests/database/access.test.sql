@@ -10,6 +10,9 @@ from unnest(array['a','b','c','d','e','f','1','2','3']) x;
 
 create function pg_temp.u(x text) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-00000000000' || x)::uuid $$;
+-- Only the owner can rename, from the SQL editor.
+create function pg_temp.rename(x text, new_name text) returns void language sql security definer as
+  $$ update public.profiles set name = new_name where id = pg_temp.u(x) $$;
 create function pg_temp.login(x text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
@@ -72,8 +75,9 @@ select is((select count(*)::int from iois where owner = pg_temp.u('a')), 2, 'sel
 select is((select count(*)::int from friendships), 1, 'self: blocking removed the friendship');
 select is((select count(*)::int from blocks), 1, 'self: own blocks');
 select results_eq($$ select id, name from blocked_profiles() $$, $$ values (pg_temp.u('c'), 'Cy') $$, 'self: names of people I blocked');
-select lives_ok($$ update profiles set name = 'Ari B' where id = pg_temp.u('a') $$, 'self: rename');
-select throws_ok($$ update profiles set name = 'fuck' where id = pg_temp.u('a') $$, 'P0001', 'name_not_allowed', 'name filter on rename');
+select throws_ok($$ update profiles set name = 'Ari B' where id = pg_temp.u('a') $$, '42501', null, 'self: cannot rename');
+select pg_temp.rename('a', 'Ari B');
+select throws_ok($$ select pg_temp.rename('a', 'fuck') $$, 'P0001', 'name_not_allowed', 'name filter on rename');
 select throws_ok($$ update profiles set id = pg_temp.u('1') where id = pg_temp.u('a') $$, '42501', null, 'profile id is not editable');
 select throws_ok($$ insert into profiles (id, name) values (pg_temp.u('f'), 'X') $$, '42501', null, 'no direct profile insert');
 select throws_ok($$ select * from invites $$, '42501', null, 'invites cannot be listed');
@@ -90,7 +94,7 @@ select is((select count(*)::int from iois where owner = pg_temp.u('a')), 1, 'fri
 select is((select count(*)::int from reactions where owner = pg_temp.u('a')), 1, 'friend: reads reactions');
 select is((select count(*)::int from blocks), 0, 'friend: not others'' blocks');
 select is_empty($$ select * from blocked_profiles() $$, 'friend: not others'' blocked list');
-update profiles set name = 'Hacked' where id = pg_temp.u('a');
+select throws_ok($$ update profiles set name = 'Hacked' where id = pg_temp.u('a') $$, '42501', null, 'friend: cannot rename');
 update iois set approached = true, posted = false where owner = pg_temp.u('a');
 delete from iois where owner = pg_temp.u('a');
 delete from reactions where from_user = pg_temp.u('a');
@@ -135,7 +139,7 @@ begin
   return next is((select count(*)::int from public.stats(0, 100000) where user_id = a), 0, label || ': no stats');
   return next throws_ok(format('insert into public.reactions (owner, day, kind) values (%L, 1, ''fire'')', a),
     '42501', null, label || ': cannot react');
-  update public.profiles set name = 'Hacked' where id = a;
+  return next throws_ok(format('update public.profiles set name = ''Hacked'' where id = %L', a), '42501', null, label || ': cannot rename');
   update public.iois set approached = true where owner = a;
   delete from public.iois where owner = a;
   delete from public.friendships where a in (user_low, user_high);

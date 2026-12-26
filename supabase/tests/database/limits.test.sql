@@ -9,6 +9,9 @@ select ('00000000-0000-0000-0000-0000000000a' || x)::uuid, 'a' || x || '@example
 from unnest(array['1','2']) x;
 create function pg_temp.u(x text) returns uuid language sql immutable as
   $$ select ('00000000-0000-0000-0000-0000000000a' || x)::uuid $$;
+-- Only the owner can rename, from the SQL editor.
+create function pg_temp.rename(x text, new_name text) returns void language sql security definer as
+  $$ update public.profiles set name = new_name where id = pg_temp.u(x) $$;
 create function pg_temp.login(x text) returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
@@ -40,9 +43,9 @@ select pg_temp.login('1');
 select lives_ok($$ select pg_temp.log(301, 301) $$, 'allowed again a day later');
 
 -- Names ------------------------------------------------------------------------------
-select throws_ok($$ update profiles set name = 'Ana' || repeat(' ', 100000) where id = pg_temp.u('1') $$,
+select throws_ok($$ select pg_temp.rename('1', 'Ana' || repeat(' ', 100000)) $$,
   '23514', null, 'spaces cannot pad a name');
-select throws_ok($$ update profiles set name = repeat('fuck ', 100000) where id = pg_temp.u('1') $$,
+select throws_ok($$ select pg_temp.rename('1', repeat('fuck ', 100000)) $$,
   '23514', null, 'a long name is refused before the word list reads it');
 
 -- What the auth API stores -------------------------------------------------------------
