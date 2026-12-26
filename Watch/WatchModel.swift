@@ -300,7 +300,11 @@ final class WatchModel {
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(1))
                     let time = Date().timeIntervalSince1970
-                    heart?.expire(now: time)
+                    // Writing back only a change: any write redraws the session screen, here once a second.
+                    if var rules = heart {
+                        rules.expire(now: time)
+                        if rules.promptAt != heart?.promptAt { heart = rules }
+                    }
                     if heart?.isOver(now: time) == true {
                         endSession()
                         // The wrist is probably down, so say that it stopped.
