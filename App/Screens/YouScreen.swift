@@ -8,6 +8,7 @@ import UIKit
 struct YouScreen: View {
     @Environment(AppModel.self) var model
     @Environment(\.dynamicTypeSize) var textSize
+    @Environment(\.scenePhase) var scenePhase
     @State var page: LegalPage?
     @State var deleting = false
     @State var signingOut = false
@@ -99,6 +100,12 @@ struct YouScreen: View {
             } footer: {
             }
             .toolbar(.hidden, for: .navigationBar)
+        }
+        // Notifications can be turned off or on in Settings while the app is away. After the first
+        // answer iOS only reports, with no prompt.
+        .task(id: scenePhase) {
+            guard scenePhase == .active, model.eveningNote || noteRefused else { return }
+            noteRefused = !(await model.requestNotifications())
         }
         .sheet(item: $page) { LegalScreen(page: $0) }
         .fullScreenCover(isPresented: $deleting) { DeleteAccountScreen() }
