@@ -27,4 +27,6 @@ Shared list. Take a line by putting your name on it and pushing. Done? Delete th
 
 ## Trying walk-by
 
+With two iPhones, follow [docs/walk-by.md](docs/walk-by.md).
+
 In Xcode, choose **Product > Scheme > Edit Scheme > Run** and set the build configuration to **Development**. Sign up as someone 18 or over and tap **Open walk-by**. In a simulator, tick **Practice person** and it plays the other phone.
