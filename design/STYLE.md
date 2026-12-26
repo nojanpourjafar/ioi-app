@@ -2,7 +2,7 @@
 
 ## Summary
 - Name **IOI**. Icon `icon.svg`: the day line, one ring touching one orange dot of nearly the same size.
-- Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45.
+- Personality: **calm, upright, brave**. Dark only. Cool near-black, one accent: flare orange #FF7A45. A switch that is on is flare too: its knob is always white, and on grey it reads as off.
 - Signature: the **day line** (04:00 to 04:00): ring = IOI, filled = approached, dotted = added late. Same mark on Today, recap, feed, watch, icon.
 - Type: Sofia Sans Extra Condensed 300/700 (bundled, OFL, `fonts/`) for figures and headings; SF for text. Sizes 13/17/28/44/96/160.
 - Recap is the star: the day plays as a short film and ends on a poster. Pure function of time.
@@ -37,7 +37,7 @@ Row dividers #232A2E are decoration only. Watch background is pure black.
 | body | SF 400, buttons 700 | 17 | .body |
 | caption | SF 400 | 13 | .footnote |
 - Fonts: **Sofia Sans Extra Condensed** = upright (tall film-credit figures that stay large on a watch). **SF** = calm (native, Dynamic Type free).
-- Use `.custom("SofiaSansExtraCondensed-Bold"/"-Light", size:, relativeTo:)` on both targets; add the OFL text to Acknowledgements. Figures `.monospacedDigit()`, except a large one standing alone (the done screen's points and time), where equal widths leave gaps.
+- Use `.custom("SofiaSansExtraCondensed-Bold"/"-Light", size:, relativeTo:)` on both targets; add the OFL text to Acknowledgements. Figures `.monospacedDigit()`, except a large one standing alone (the done screen's time), where equal widths leave gaps.
 - Large text: hero and number cap at 1.3x; rows wrap to two lines; screens scroll; buttons grow in height.
 - Why not a system serif with SF Mono: serif numerals on warm black are Latent's signature.
 
