@@ -1,0 +1,26 @@
+# GitHub cancels a job that waits too long for a free Mac and marks the whole run as failed.
+# Nothing was tested then, so those jobs are asked for again. A run with a real failure is left alone.
+name: Retry
+on:
+  workflow_run:
+    workflows: [App]
+    types: [completed]
+permissions:
+  actions: write
+jobs:
+  retry:
+    # A run stopped by hand or by a newer push is "cancelled", not "failure".
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          count() { gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?per_page=100" --jq "[.jobs[] | select($1)] | length"; }
+          failed=$(count '.conclusion == "failure" or .conclusion == "timed_out"')
+          waiting=$(count '.conclusion == "cancelled" and (.steps | length) == 0')
+          echo "failed: $failed, never got a machine: $waiting"
+          if [ "$failed" = 0 ] && [ "$waiting" -gt 0 ]; then gh run rerun "$RUN" --failed; fi
