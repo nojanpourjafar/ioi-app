@@ -1,3 +1,4 @@
+import Accessibility
 import IOIWire
 import SwiftUI
 
@@ -9,7 +10,7 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if case .ready = model.account, !model.isAgeHeld {
+            if showsTabs {
                 // Ready as soon as the saved profile is read, while the network is still being asked.
                 MainTabs()
             } else if !started && model.account == .loading && !model.isUnderAge && !model.isAgeHeld {
@@ -26,6 +27,10 @@ struct RootView: View {
             if link || page { model.openInvite(inviteCode(url.absoluteString) ?? "") }
         }
         .checksAge()
+        // VoiceOver starts again at the top of the tabs that replaced sign-in.
+        .onChange(of: showsTabs) { _, shown in
+            if shown { AccessibilityNotification.ScreenChanged().post() }
+        }
         // The code worked. Here, because the sign-up screens may be gone by now.
         .onChange(of: model.account == .signedOut) { _, out in
             if !out { codeSentTo = "" }
@@ -37,6 +42,12 @@ struct RootView: View {
         .onChange(of: scenePhase) {
             if scenePhase == .active && started { Task { await model.refresh() } }
         }
+    }
+}
+
+extension RootView {
+    private var showsTabs: Bool {
+        if case .ready = model.account { !model.isAgeHeld } else { false }
     }
 }
 
