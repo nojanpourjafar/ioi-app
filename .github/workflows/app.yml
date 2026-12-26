@@ -38,6 +38,7 @@ defaults:
   run:
     shell: bash
 # GitHub runs at most 5 macOS jobs at once on a free account. The tests use all 5.
+# Uploads overwrite: a re-run of a failed job uploads under the same name.
 jobs:
   # A push to main of a commit that already passed (a fast-forward of next) needs no Mac.
   tested:
@@ -100,12 +101,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
+          overwrite: true
           name: screenshots-ios-${{ matrix.shard }}
           path: screenshots
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
+          overwrite: true
           name: test-results-ios-${{ matrix.shard }}
           path: results
           if-no-files-found: ignore
@@ -142,12 +145,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
+          overwrite: true
           name: screenshots-watch
           path: screenshots
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
+          overwrite: true
           name: test-results-watch
           path: results
           if-no-files-found: ignore
@@ -195,12 +200,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
+          overwrite: true
           name: screenshots-se
           path: screenshots
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
+          overwrite: true
           name: test-results-se
           path: results
           if-no-files-found: ignore
@@ -241,6 +248,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && steps.shots.outputs.found }}
         with:
+          overwrite: true
           name: screenshots-heart
           path: screenshots
           if-no-files-found: error
@@ -256,6 +264,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
+          overwrite: true
           name: test-results-development
           path: results
           if-no-files-found: ignore
@@ -289,6 +298,7 @@ jobs:
           python3 scripts/rename-screenshots.py screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: screenshots-store
           path: screenshots
           if-no-files-found: error
@@ -331,6 +341,7 @@ jobs:
           "$RUNNER_TEMP/preview-video" preview/raw/screen.mov preview/raw/marks.txt "$(cat preview/raw/start.txt)" preview/out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          overwrite: true
           name: app-preview
           path: preview/out
           if-no-files-found: error
@@ -338,6 +349,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !success() }}
         with:
+          overwrite: true
           name: app-preview-raw
           path: preview/raw
           if-no-files-found: ignore
@@ -388,6 +400,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
+          overwrite: true
           name: test-results-older
           path: results
           if-no-files-found: ignore
