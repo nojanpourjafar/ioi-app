@@ -33,4 +33,22 @@ shots broken failure 0 ""
 shots empty failure 0 ""
 shots empty success 1 ""
 shots missing success 1 ""
+# ci-boot.sh: the stand-in refuses to boot the first $FAILS times.
+fake sleep ':'
+fake jq 'cat > /dev/null; [ "$7" = Phone ] && echo U1'
+fake xcrun 'case $2 in
+  list) echo "{\"devices\":{\"com.apple.CoreSimulator.SimRuntime.R\":[{\"name\":\"Phone\",\"udid\":\"U1\"}]}}" ;;
+  boot) echo . >> boots; [ "$(wc -l < boots)" -gt "$FAILS" ] ;;
+esac'
+boot() { # name, failures, wanted status, wanted boots
+  : > boots; : > env
+  got=0
+  FAILS=$2 GITHUB_ENV=env bash "$here/ci-boot.sh" R "$1" > out 2>&1 || got=$?
+  [ "$got" = "$3" ] && [ "$(wc -l < boots | tr -d ' ')" = "$4" ] || die "boot $1 failing $2 times: exit $got"
+}
+boot Phone 0 0 1
+boot Phone 2 0 3
+grep -qx SIM=U1 env || die "no simulator id"
+boot Phone 3 1 3
+boot Tablet 0 1 0
 echo ok
