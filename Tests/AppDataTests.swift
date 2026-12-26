@@ -43,6 +43,21 @@ final class AppDataTests: XCTestCase {
         return IOIID(raw: "")
     }
 
+    func testAPostThatCantBeSavedIsNeverSent() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        _ = logged(model.log())
+        await model.upload()
+        phone.disk.full = true
+        let posted = await model.postDay(model.today)
+        XCTAssertFalse(posted)
+        XCTAssertFalse(model.isSharing(day: model.today))
+        phone.disk.full = false
+        await model.upload()
+        XCTAssertFalse(phone.backend.upserts.contains { $0.1.posted })
+    }
+
     func testTheEveningNoteIsOffUntilAskedForAndOnlyForADayWithAnEntry() async throws {
         let phone = Phone()
         let model = await phone.launch()

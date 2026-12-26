@@ -392,15 +392,24 @@ final class AppModel {
     }
 
     /// Shows that day's entries to friends, as they are now.
-    func postDay(_ day: Int) async {
-        guard !hidden, load() else { return }
-        change { state in
+    /// False, with nothing marked, when it can't be saved.
+    @discardableResult
+    func postDay(_ day: Int) async -> Bool {
+        guard !hidden, load() else { return false }
+        let before = state
+        let saved = change { state in
             for i in state.entries.indices where !state.entries[i].deleted && self.day(of: state.entries[i]) == day {
                 state.entries[i].posted = true
                 state.dirty.insert(state.entries[i].id)
             }
         }
+        // Left marked, the next save would send it though the app said it wasn't posted.
+        guard saved else {
+            state = before
+            return false
+        }
         await upload()
+        return true
     }
 
     /// Whether all of that day is posted. With an entry added since, there is something to post again.

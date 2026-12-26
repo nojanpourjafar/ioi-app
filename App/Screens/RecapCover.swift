@@ -126,7 +126,10 @@ struct RecapCover: View {
 
     private func post() {
         Task {
-            await model.postDay(day)
+            guard await model.postDay(day) else {
+                message = "Couldn't save that, so it isn't posted yet. Free up some space and try again."
+                return
+            }
             // Taken back while it was being sent: that has its own message.
             guard model.isSharing(day: day) else { return }
             let ids = Set(model.entries.filter { model.day(of: $0) == day }.map(\.id))
