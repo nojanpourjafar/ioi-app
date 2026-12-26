@@ -20,6 +20,8 @@ struct RecapPlayer: View {
     /// What the buttons cover, so the end card can stay above them.
     @State private var foot: CGFloat = 0
     @State private var finished = false
+    /// Just skipped: a second tap meant for the film must not land on "Post to friends".
+    @State private var skipped = false
     /// The last mark that landed during playback, for its haptic. Zero is none.
     @State private var landed = 0
     @State private var sound: RecapSound?
@@ -68,7 +70,7 @@ struct RecapPlayer: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { foot = $0 + 8 }
                     .containerRelativeFrame(.vertical, alignment: .bottom) { height, _ in height * 0.55 }
                     .opacity(actions)
-                    .allowsHitTesting(actions > 0)
+                    .allowsHitTesting(actions > 0 && !skipped)
                     .accessibilityHidden(actions == 0)
             }
             // Replay vanishes while the film runs, taking VoiceOver's focus with it.
@@ -134,6 +136,11 @@ struct RecapPlayer: View {
     private func skip() {
         if finished { return }
         finished = true
+        skipped = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.35))
+            skipped = false
+        }
         // Later than this the closing chord is already ringing.
         let chord = script.resolveTime(reduceMotion: reduceMotion)
         if let start, Date.now.timeIntervalSince(start) < chord { sound?.play(from: chord) }
