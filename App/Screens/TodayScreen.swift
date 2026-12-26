@@ -50,7 +50,7 @@ struct TodayScreen: View {
             if today.isEmpty {
                 Muted(offer == .lastWeek && day == weekStart(ofDay: day)
                     ? "Last week is ready to play."
-                    : model.checkingEarlier ? nothingYet(model) : "Your day starts at 04:00. Marks land here.")
+                    : model.checkingEarlier ? nothingYet(model) : "Nothing yet. What you log lands on this line.")
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }

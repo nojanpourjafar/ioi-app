@@ -150,7 +150,7 @@ final class AppTests: XCTestCase {
 
     func testDemoScript() {
         launch("fresh")
-        see(text("Your day starts at 04:00. Marks land here."))
+        see(text("Nothing yet. What you log lands on this line."))
         shot("today-empty")
 
         tap("Log an IOI")
@@ -718,12 +718,12 @@ final class AppTests: XCTestCase {
         tap("Done")
         see(app.buttons["Switch off"])
         tap("Close")
-        see(text("Your day starts at 04:00. Marks land here."))
+        see(text("Nothing yet. What you log lands on this line."))
     }
 
     func testATeenIsNeverOfferedWalkBy() {
         launch("teen")
-        see(text("Your day starts at 04:00. Marks land here."))
+        see(text("Nothing yet. What you log lands on this line."))
         XCTAssertFalse(app.buttons["Open walk-by"].waitForExistence(timeout: 2))
     }
     #endif
