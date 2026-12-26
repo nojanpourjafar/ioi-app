@@ -42,6 +42,8 @@ select lives_ok($$ select pg_temp.log(301, 301) $$, 'allowed again a day later')
 -- Names ------------------------------------------------------------------------------
 select throws_ok($$ update profiles set name = 'Ana' || repeat(' ', 100000) where id = pg_temp.u('1') $$,
   '23514', null, 'spaces cannot pad a name');
+select throws_ok($$ update profiles set name = repeat('fuck ', 100000) where id = pg_temp.u('1') $$,
+  '23514', null, 'a long name is refused before the word list reads it');
 
 -- What the auth API stores -------------------------------------------------------------
 reset role;
