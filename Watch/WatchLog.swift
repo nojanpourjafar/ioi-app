@@ -54,7 +54,7 @@ struct WatchLog {
         self.save = save
     }
 
-    /// A tap this soon after the Log tap is the end of a double tap, not someone asking to undo.
+    /// A tap this soon after a screen appears is the end of a double tap, not someone asking to undo or close it.
     static func isSecondTap(after shown: Duration) -> Bool {
         shown < .milliseconds(400)
     }

@@ -41,7 +41,7 @@ struct RootView: View {
                     DayLine(entries: entries)
                         .privacySensitive()
                 }
-                Button("OK", action: model.home)
+                Button("OK", action: model.close)
                     .buttonStyle(LineButtonStyle())
                     .handGestureShortcut(.primaryAction)
             }
@@ -63,7 +63,7 @@ struct RootView: View {
         Button("Try again") { model.retry(retry) }
             .buttonStyle(LineButtonStyle())
             .handGestureShortcut(.primaryAction, isEnabled: retry.isLog)
-        Button("Close", action: model.home)
+        Button("Close", action: model.close)
             .buttonStyle(LineButtonStyle())
             .handGestureShortcut(.primaryAction, isEnabled: !retry.isLog)
     }
@@ -301,7 +301,7 @@ private struct LoggedView: View {
             .accessibilityIdentifier("undo")
             .accessibilitySortPriority(1)
         // The double tap gesture only ever closes this: it never undoes.
-        Button("OK", action: model.home)
+        Button("OK", action: model.close)
             .buttonStyle(LineButtonStyle())
             .handGestureShortcut(.primaryAction)
             .accessibilityIdentifier("ok")

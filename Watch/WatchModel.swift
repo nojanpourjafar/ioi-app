@@ -33,7 +33,7 @@ final class WatchModel {
     /// Stretches timed screens in UI tests, which can take longer than a notice stays up.
     private let slowdown: Int
     private var dismissal: Task<Void, Never>?
-    private var loggedShownAt = ContinuousClock.now
+    private var shownAt = ContinuousClock.now
     private var noticeShownAt = 0
     /// A tap on the watch face, held until the link is up.
     private var faceTapWaiting = false
@@ -180,7 +180,6 @@ final class WatchModel {
             if source != .heartRate { heart?.dismiss() }
             #endif
             WKInterfaceDevice.current().play(.success)
-            loggedShownAt = .now
             show(.logged(entry, synced: transport.isReachable), for: undoWindow)
         case .alreadyLogged:
             notice("Already logged")
@@ -198,7 +197,7 @@ final class WatchModel {
 
     /// `asked` is when the undo was first asked for, if that wasn't now.
     func undo(_ entry: Entry, asked: Int? = nil) {
-        if case .logged = screen, WatchLog.isSecondTap(after: loggedShownAt.duration(to: .now)) { return }
+        if case .logged = screen, isEndOfDoubleTap { return }
         now = clock()
         if log.undo(entry.id, now: asked ?? now, window: undoWindow) {
             WKInterfaceDevice.current().play(.click)
@@ -223,6 +222,13 @@ final class WatchModel {
         show(.home)
     }
 
+    /// OK and Close. They sit where Log was, so a double tap on Log must not take the message and Undo away.
+    func close() {
+        if !isEndOfDoubleTap { home() }
+    }
+
+    private var isEndOfDoubleTap: Bool { WatchLog.isSecondTap(after: shownAt.duration(to: .now)) }
+
     private func notice(_ text: String) {
         WKInterfaceDevice.current().play(.retry)
         // A second log from Siri or the Action button must not take the first one's Undo away.
@@ -239,6 +245,7 @@ final class WatchModel {
     private func show(_ next: Screen, for seconds: Int? = nil) {
         dismissal?.cancel()
         screen = next
+        shownAt = .now
         guard let seconds else { return }
         dismissal = Task {
             try? await Task.sleep(for: .seconds(seconds * slowdown))

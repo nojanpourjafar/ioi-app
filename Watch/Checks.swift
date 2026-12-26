@@ -217,7 +217,7 @@ struct Checks {
         log.receive(PhoneStatus(count: 2, lastLoggedAt: t + 100, day: day), saved: ["f"])
         check(line() == nil, "without times: two confirmed are not certain")
 
-        check(WatchLog.isSecondTap(after: .milliseconds(200)), "double tap is not an undo")
+        check(WatchLog.isSecondTap(after: .milliseconds(200)), "double tap neither undoes nor closes")
         check(!WatchLog.isSecondTap(after: .milliseconds(400)), "a later tap is")
     }
 
