@@ -236,6 +236,9 @@ extension WalkByRadio: @preconcurrency CBCentralManagerDelegate, @preconcurrency
         let link = LinkID(id: peripheral.identifier, isCentral: true)
         // 127 means "no reading".
         guard error == nil, isOpen(link), RSSI.intValue != 127 else { return }
+        #if DEBUG
+        print("walk-by signal \(RSSI.intValue)")  // for setting Tuning.nearRSSI, see docs/walk-by.md
+        #endif
         onEvent(.rssi(link, RSSI.intValue))
     }
 
