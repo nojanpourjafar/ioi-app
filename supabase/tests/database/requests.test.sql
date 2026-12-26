@@ -81,7 +81,9 @@ select ok(redeem_invite((select code from used)), 'a block since then does not s
 reset role;
 select is_empty($$ select * from friend_requests $$, 'and nothing is asked again');
 delete from auth.users where id = pg_temp.u('1');
-select is_empty($$ select * from private.redeemed_codes $$, 'deleting the account removes it');
+select is_empty($$ select * from private.redeemed_codes where inviter = pg_temp.u('1') $$, 'deleting the account removes it');
+-- those the requests above left
+delete from private.redeemed_codes;
 insert into private.redeemed_codes (user_id, code, inviter, expires_at) values
   (pg_temp.u('2'), 'OLD', pg_temp.u('3'), now() - interval '1 second'),
   (pg_temp.u('2'), 'LIVE', pg_temp.u('3'), now() + interval '1 day');
