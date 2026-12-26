@@ -67,6 +67,7 @@ select pg_temp.login('1');
 insert into used select create_invite();
 select pg_temp.login('2');
 select ok(redeem_invite((select code from used)), 'request sent');
+select is_empty($$ select * from friend_requests $$, 'the sender cannot watch it');
 select pg_temp.login('1');
 select ok(answer_request(pg_temp.u('2'), false), 'declined');
 select pg_temp.login('2');
