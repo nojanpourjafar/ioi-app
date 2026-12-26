@@ -19,6 +19,8 @@ struct Onboarding: View {
     @State var birthDate = ""
     @State var email = ""
     @State var agreed = false
+    /// Kept here, so going back to fix the birth date doesn't lose it.
+    @State var name = ""
     /// False after "I have an account", which must not create one.
     @State var creating = true
     @State var page: LegalPage?
@@ -51,7 +53,7 @@ struct Onboarding: View {
                         // "I have an account" skipped the age and consent screens, or Back left them unanswered.
                         step = birthDate.isEmpty || !agreed ? .birth : .name
                     }
-                    case .name: NameStep(birthDate: birthDate, back: { step = .birth }, contact: { page = .contact })
+                    case .name: NameStep(birthDate: birthDate, name: $name, back: { step = .birth }, contact: { page = .contact })
                     }
                 }
             }
@@ -143,6 +145,7 @@ struct Onboarding: View {
             // Someone else may be next.
             birthDate = ""
             agreed = false
+            name = ""
             step = .intro
         }
     }
@@ -536,9 +539,9 @@ private struct CodeStep: View {
 private struct NameStep: View {
     @Environment(AppModel.self) private var model
     let birthDate: String
+    @Binding var name: String
     let back: () -> Void
     let contact: () -> Void
-    @State private var name = ""
     @State private var busy = false
     @State private var error: String?
     @FocusState private var typing: Bool
