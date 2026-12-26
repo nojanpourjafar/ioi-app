@@ -640,7 +640,12 @@ final class AppDataTests: XCTestCase {
         fresh.backend.offline = false
         phone = fresh
         model = await phone.launch()
+        phone.backend.failing = ["myEntries"]
         try await phone.signIn(model)
+        XCTAssertTrue(model.checkingEarlier, "an empty list is not yet the answer")
+        phone.backend.failing = []
+        await model.upload()
+        XCTAssertFalse(model.checkingEarlier)
         XCTAssertEqual(model.entries.map(\.id), [id])
         XCTAssertEqual(model.entries.first?.approached, .yes)
         model.delete(id)

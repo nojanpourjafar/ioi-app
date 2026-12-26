@@ -96,6 +96,9 @@ final class AppModel {
         return dayNumber(at: now, utcOffset: device.utcOffset(at: now))
     }
 
+    /// Until the server has answered once, an empty list doesn't mean there is nothing.
+    var checkingEarlier: Bool { !hidden && state.needsRestore }
+
     /// Newest first.
     var entries: [Entry] {
         if hidden { return [] }

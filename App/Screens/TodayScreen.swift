@@ -43,7 +43,7 @@ struct TodayScreen: View {
             playButton(offer, today)
             if today.isEmpty {
                 Muted(offer == .lastWeek && day == weekStart(ofDay: day)
-                    ? "Last week is ready to play." : "Nothing yet.")
+                    ? "Last week is ready to play." : nothingYet(model))
             }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(today, id: \.id.raw) { row($0, prominent: $0.id == next) }
@@ -220,3 +220,10 @@ struct TodayScreen: View {
 }
 
 let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "IOI"
+
+/// For an empty list. On a new phone the entries may still be on their way.
+@MainActor
+func nothingYet(_ model: AppModel) -> String {
+    guard model.checkingEarlier else { return "Nothing yet." }
+    return model.sync.offline ? "Entries from before show once you're online." : "Checking for earlier entries…"
+}
