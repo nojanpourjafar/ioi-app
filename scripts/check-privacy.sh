@@ -47,6 +47,7 @@ search() { # regex, paths...
 wire=Packages/IOICore/Sources/IOIWire
 [ -d "$wire" ] || { echo "FAIL: $wire is missing" >&2; exit 1; }
 report "IOIWire refers to IOIPrivate" "$(search 'IOIPrivate' "$wire")"
+report "selfies in upload code" "$(search '[Ss]elfie' "$wire" Packages/IOIBackend/Sources)"
 backend=Packages/IOIBackend
 if [ -d "$backend/Sources" ]; then
   report "IOIBackend refers to IOIPrivate" "$(search 'IOIPrivate' "$backend/Sources" "$backend/Package.swift")"
