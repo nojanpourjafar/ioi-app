@@ -226,6 +226,8 @@ private struct BirthDateStep: View {
         }
         .accessibilityLabel(value.map { "\(title), \($0)" } ?? title)
         .accessibilityIdentifier("birth\(title)")
+        // Voice Control needs the word on screen, which is the value once one is picked.
+        .accessibilityInputLabels(value.map { [$0, title] } ?? [title])
         // The complaint was about the old date.
         .onChange(of: selection.wrappedValue) { error = nil }
     }
