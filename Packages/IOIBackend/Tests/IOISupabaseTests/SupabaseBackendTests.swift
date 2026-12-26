@@ -312,6 +312,19 @@ final class SupabaseBackendTests: XCTestCase {
         }
     }
 
+    func testAClosedAccountIsToldApartFromABadCode() async throws {
+        let recorder = Recorder()
+        let backend = backend(recorder)
+        recorder.answer(status: 403, body: #"{"code":403,"error_code":"user_banned","msg":"User is banned"}"#)
+        func failure(_ body: () async throws -> Void) async -> (any Error)? {
+            do { try await body(); return nil } catch { return error }
+        }
+        let sending = await failure { try await backend.sendCode(email: "a@example.com", creating: false) }
+        XCTAssertEqual(sending as? BackendError, .accountClosed)
+        let checking = await failure { _ = try await backend.verify(email: "a@example.com", code: "123456") }
+        XCTAssertEqual(checking as? BackendError, .accountClosed)
+    }
+
     /// The server caps a response at 1000 rows.
     func testFeedAndReactionsReadEveryPage() async throws {
         let id = "22222222-2222-4222-8222-222222222222"

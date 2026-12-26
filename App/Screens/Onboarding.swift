@@ -334,6 +334,10 @@ private struct ConsentStep: View {
     }
 }
 
+private var closedAccount: String {
+    "This account was closed. If you think that was wrong, write to \(supportEmail)."
+}
+
 private struct EmailStep: View {
     @Environment(AppModel.self) private var model
     @Binding var email: String
@@ -383,6 +387,8 @@ private struct EmailStep: View {
             do {
                 try await model.sendCode(email: email, creating: creating)
                 next()
+            } catch BackendError.accountClosed {
+                self.error = closedAccount
             } catch {
                 self.error = "Couldn't send a code. Check the address and your connection, or wait a minute."
                 typing = true
@@ -458,6 +464,8 @@ private struct CodeStep: View {
                             : "If there's an account, a new code is on its way. Check your spam folder too."
                         resent = note
                         AccessibilityNotification.Announcement(note).post()
+                    } catch BackendError.accountClosed {
+                        self.error = closedAccount
                     } catch {
                         self.error = "Couldn't send a code. Check your connection, or wait a minute, then try again."
                     }
@@ -497,6 +505,8 @@ private struct CodeStep: View {
                 if code == sent { self.error = "That code didn't match. It may have expired: check it, or send a new one." }
             } catch AccountError.underAge {
                 // The stop screen takes over.
+            } catch BackendError.accountClosed {
+                self.error = closedAccount
             } catch {
                 self.error = "Couldn't check the code. Check your connection, or wait a minute, then tap Verify."
             }

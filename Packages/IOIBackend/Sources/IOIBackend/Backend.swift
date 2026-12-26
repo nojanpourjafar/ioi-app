@@ -56,6 +56,8 @@ public enum BackendError: Error, Equatable, Sendable {
     case signedOut
     /// An entry timed after the server's clock. It is accepted once that time has come.
     case notYet
+    /// We closed this account: it cannot sign in.
+    case accountClosed
 }
 
 /// Everything the app can ask of the server. Days are `dayNumber` values.

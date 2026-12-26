@@ -91,6 +91,8 @@ public struct SupabaseBackend: Backend {
     private func signingIn<T: Sendable>(_ body: () async throws -> T) async throws -> T {
         do {
             return try await body()
+        } catch let AuthError.api(_, code, _, _) where code == .userBanned {
+            throw BackendError.accountClosed
         } catch let AuthError.api(_, _, _, response) where [400, 403, 422].contains(response.statusCode) {
             throw BackendError.rejected
         }
