@@ -76,7 +76,7 @@ Prototype: `recap.html` (`?case=1|1i|3|10|quiet`, `?t=` freezes, `?rm` reduces m
 **Why it looks like this.** The night is one camera move along the day line: wide, push in, travel mark to mark, pull back. An IOI is a quiet ring in the dark. An approach floods the frame orange and says "Said hello". The end is a poster: orange when there was an approach, off-white when there was not. Both are full-strength; a day without approaches never shows a zero or mentions approaches.
 
 **Rules**
-- `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function. Only the export has a line saying what IOI is, on its end card.
+- `frame(t, day, exporting, reduceMotion)`: shapes, gradients, Text and images only. No timers, implicit animation or UIKit. The player and the export call the same function. Only the export has a line saying what IOI is, on its end card: y 570 on a day, with the noun and points line 24 higher than in the app; y 574 on a week.
 - Canvas 393 x 699 points (9:16). In the app, scale to width, place it 44 pt down, and run the background and flood to all screen edges. Export scales the canvas to 1080 x 1920, with the tune.
 - While playing: nothing on screen but the frame. Tap skips to the end card; swipe down or the VoiceOver escape closes. Post to friends, Replay, Share and Close fade in 0.4 s after the end card settles (0.25 s), bottom inset 32; on a lit card the primary is base fill, the others base outline.
 - Own selfie: in-app player only, 120 x 150 at (136, 352), with the approach words. **Export and posted recap carry no selfie, contact or heart-rate mark.** Still image = last frame.

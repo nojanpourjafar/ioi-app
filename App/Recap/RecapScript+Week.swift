@@ -134,7 +134,8 @@ extension RecapScript {
                 text(week.group ? noun + " together" : noun + " last week", 24, 244, 48,
                      ease(after(pull: 0.4), 0.4))
                 if a > 0 { text(Self.many(n, "IOI"), 24, 606, 28, ease(after(pull: 0.6), 0.4)) }
-                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4))) }
+                // The file is my seven days, whose last row ends by y 565.
+                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4), top: 574)) }
             }
             if week.group {
                 let top = Self.mix(Self.rowsTop - 24, first - 50, settle)

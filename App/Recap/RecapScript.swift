@@ -153,10 +153,10 @@ struct RecapScript: Sendable {
 
     // MARK: Picture
 
-    /// For someone who is sent the file and has never heard of IOI. It ends at y 602, clear of the
-    /// bottom 250 of 1920 pixels that story apps cover (y 608 here).
-    static func aboutLine(opacity: Double) -> RecapItem {
-        .text(RecapText(string: about, x: 24, top: 583, size: 13, ink: .base, opacity: opacity,
+    /// For someone who is sent the file and has never heard of IOI. It ends above y 608, clear of the
+    /// bottom 250 of 1920 pixels that story apps cover.
+    static func aboutLine(opacity: Double, top: Double) -> RecapItem {
+        .text(RecapText(string: about, x: 24, top: top, size: 13, ink: .base, opacity: opacity,
                         display: false, tracking: 0))
     }
 
@@ -287,10 +287,12 @@ struct RecapScript: Sendable {
                     $0.tracking = -0.03
                 }
                 let noun = a > 0 ? (a == 1 ? "approach" : "approaches") : (n == 1 ? "IOI" : "IOIs")
-                text(noun, 450, 96, ease(after(pull: 0.4), 0.4))
+                // In the file the words move up, to give the line about IOI air above the day.
+                let lift = exporting ? 24.0 : 0
+                text(noun, 450 - lift, 96, ease(after(pull: 0.4), 0.4))
                 text((a > 0 ? Self.many(n, "IOI") + " · " : "") + Self.many(n + 3 * a, "point"),
-                     556, 28, ease(after(pull: 0.6), 0.4))
-                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4))) }
+                     556 - lift, 28, ease(after(pull: 0.6), 0.4))
+                if exporting { items.append(Self.aboutLine(opacity: ease(after(pull: 0.6), 0.4), top: 570)) }
             }
             if t < Self.intro { // opening
                 let o = 1 - ease(t - 1.25, 0.35)
