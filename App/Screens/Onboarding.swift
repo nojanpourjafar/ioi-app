@@ -18,6 +18,7 @@ struct Onboarding: View {
     /// `yyyy-MM-dd`, empty until the birth date screen is passed.
     @State var birthDate = ""
     @State var email = ""
+    @State var agreed = false
     /// False after "I have an account", which must not create one.
     @State var creating = true
     @State var page: LegalPage?
@@ -35,8 +36,8 @@ struct Onboarding: View {
                 } else {
                     switch step {
                     case .intro: intro
-                    case .birth: BirthDateStep(back: { step = .intro }, leave: useAnotherEmail) { birthDate = $0; step = .consent }
-                    case .consent: ConsentStep(open: { page = $0 }, back: { step = .birth }) {
+                    case .birth: BirthDateStep(given: birthDate, back: { step = .intro }, leave: useAnotherEmail) { birthDate = $0; step = .consent }
+                    case .consent: ConsentStep(agreed: $agreed, open: { page = $0 }, back: { step = .birth }) {
                         // Someone who already verified their email only lacks a profile. Offline, that
                         // isn't known yet, and they must not be sent for a second code.
                         step = model.account == .signedOut ? .email : .name
@@ -46,8 +47,8 @@ struct Onboarding: View {
                                            contact: { page = .contact }) { step = .code }
                     case .code: CodeStep(email: email, creating: creating, changeEmail: { step = .email },
                                          setUp: setUp, contact: { page = .contact }) {
-                        // "I have an account" skipped the age and consent screens.
-                        step = birthDate.isEmpty ? .birth : .name
+                        // "I have an account" skipped the age and consent screens, or Back left them unanswered.
+                        step = birthDate.isEmpty || !agreed ? .birth : .name
                     }
                     case .name: NameStep(birthDate: birthDate, back: { step = .birth }, contact: { page = .contact })
                     }
@@ -138,6 +139,9 @@ struct Onboarding: View {
         Task {
             try? await model.signOut()
             email = ""
+            // Someone else may be next.
+            birthDate = ""
+            agreed = false
             step = .intro
         }
     }
@@ -193,6 +197,8 @@ private struct ExampleDay: View {
 
 private struct BirthDateStep: View {
     @Environment(AppModel.self) private var model
+    /// The date from before, as "yyyy-MM-dd", or empty.
+    let given: String
     let back: () -> Void
     let leave: () -> Void
     let next: (String) -> Void
@@ -228,6 +234,7 @@ private struct BirthDateStep: View {
                 Button("Use another email", action: leave).buttonStyle(.app(.quiet))
             }
         }
+        .onAppear(perform: fill)
     }
 
     private func picker(_ title: String, value: String?, selection: Binding<Int>,
@@ -254,6 +261,12 @@ private struct BirthDateStep: View {
         .onChange(of: selection.wrappedValue) { error = nil }
     }
 
+    private func fill() {
+        let parts = given.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, year == 0 else { return }
+        (year, month, day) = (parts[0], parts[1], parts[2])
+    }
+
     private func check() {
         let before = error
         let calendar = Calendar(identifier: .gregorian)
@@ -277,10 +290,10 @@ private struct BirthDateStep: View {
 }
 
 private struct ConsentStep: View {
+    @Binding var agreed: Bool
     let open: (LegalPage) -> Void
     let back: () -> Void
     let next: () -> Void
-    @State private var agreed = false
 
     var body: some View {
         Page {
@@ -372,7 +385,6 @@ private struct EmailStep: View {
                 .buttonStyle(.app())
                 .disabled(busy || !email.contains("@"))
             Button("Back", action: back).buttonStyle(.app(.quiet)).disabled(busy)
-            // A closed account and a mistyped address fail alike, so both get a way to ask.
             if error != nil { Button("Contact", action: contact).buttonStyle(.app(.quiet)) }
         }
     }

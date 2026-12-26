@@ -310,6 +310,26 @@ final class AppTests: XCTestCase {
         shot("board-alone")
     }
 
+    /// Going back from the terms unticked, then in through "I have an account", must ask again.
+    func testConsentCannotBeSkippedByGoingBack() {
+        launch("signedOut")
+        tap("Set up IOI")
+        enterBirthDate(year: "2010")
+        see(text("Before you join"))
+        tap("Back")
+        // The date is still there.
+        see(app.buttons["Year, 2010"])
+        tap("Back")
+        tap("I have an account")
+        type("new@example.com", into: "emailField")
+        tap("Send code")
+        type("123456", into: "codeField")
+        see(text("When were you born?"))
+        tap("Continue")
+        see(text("Before you join"))
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
+    }
+
     /// An account that didn't load must not let the next code through unchecked.
     func testNewCodeIsCheckedAfterAFailedLoad() {
         launch("signedOut", ["-demoFault", "profileFails"])
