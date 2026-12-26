@@ -2,6 +2,27 @@
 
 Any open box means do not submit. (lawyer) marks items for a lawyer. Nothing here is legal advice. Apple pages checked 2026-12-25.
 
+## What only you can do, in order
+
+Times are rough guesses for your own work, not waiting. "Phone" means it ends with the app on your iPhone, "Review" with it sent to Apple.
+
+**Under 18** (or under the age of majority where you live): a parent or guardian is the seller, pays Apple and accepts its agreements, and creates the Resend account for the sign-in emails ([Resend is 18+](https://resend.com/legal/terms-of-service)). Ask them before step 1.
+
+- [ ] 1. Decide who is the seller. A company is recommended: it needs to be a legal entity with a [D-U-N-S number](https://developer.apple.com/help/account/membership/program-enrollment/) (free in most places, allow days). An individual's legal name is shown on the store. 30 minutes, more to set up a company (fees vary).
+- [ ] 2. Confirm: the name "IOI" (no app has exactly this name in the US or Canadian store on 25 Dec 2026, but IOI Properties Group and IOI Corporation publish many "IOI ..." apps, and I.O.I is a music group: search the USPTO and CIPO trademark databases first), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone. 1 hour, free.
+- [ ] 3. Join the Apple Developer Program, accept the agreements ([guide, step 1](../docs/testflight.md#1-pay-apple)). 30 minutes, **99 USD a year**. Apple gives no fixed wait.
+- [ ] 4. **Phone.** Follow [the TestFlight guide, steps 2 to 7](../docs/testflight.md#2-pick-your-bundle-id-and-register-it). You get the demo build on your iPhone. 1 to 2 hours, free. Apple may take a while to grant the key and process the build.
+- [ ] 5. Buy a domain and set up a support email that you read daily. 1 hour, **about 10 to 20 USD a year** for the domain.
+- [ ] 6. Create the Supabase project and email sender: [server guide, steps 1 to 7](../supabase/README.md#1-create-the-project), then [the report alert](../supabase/README.md#set-up-the-alert-once-after-step-2) (the terms promise a look within 24 hours) and check that the `purge-old-reports` job runs. In Supabase, Authentication > Audit Logs, turn off "Write audit logs to the database", then run `delete from auth.audit_log_entries;`, or a deleted account's email stays there although the policy says it is gone. 2 to 3 hours plus DNS waiting. Free plans, which pause when idle and have no backups.
+- [ ] 7. Fill in every placeholder in the [table below](#placeholders-all-of-them), except the two review ones (step 10) and the two page addresses (step 9). 30 minutes, free.
+- [ ] 8. Have a lawyer read the privacy policy, terms, teen consent, the "Age laws" list below, and whether entries are sensitive data (lawyer). Ask for a quote and a date first.
+- [ ] 9. Publish `store/site/`. GitHub Pages can't serve that folder from this repository, so make a new public repository, **Add file > Upload files** with everything inside `store/site/`, then **Settings > Pages > Deploy from a branch**, `main`, `/ (root)`, **Save** ([GitHub's steps](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)). First remove "Not on the App Store yet" from `index.html` (the notice and the page description). Put the privacy and support addresses in `listing.md`. Afterwards, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html`, and once there is a TestFlight or App Store link, put it in the "Get IOI" button in `store/site/invite.html` and upload that file again. 1 hour, free.
+- [ ] 10. Finish "Still to build before submission" below, including the [review sign-in](../supabase/README.md#app-review-account). Then set `SERVER_URL` and `SERVER_KEY` and run a build with **For the App Store** ticked ([guide, steps 6 and 7](../docs/testflight.md#6-press-the-button)). Half a day, free.
+- [ ] 11. Test that build on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in ([device checks](../docs/device-testing.md#4-test-what-simulators-cant-prove)). Deleting the test account, check it is gone from `auth.audit_log_entries`. Half a day.
+- [ ] 12. **Review.** In [App Store Connect](https://appstoreconnect.apple.com): under **Business** declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/) (required even for US only). Paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in and your contact details, upload the images, set the price to free and the storefront to the US, pick your build under **Build**, then **Add for Review** and **Submit for Review** ([Apple's steps](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/)). 2 hours. Apple says [90% are reviewed within 48 hours](https://developer.apple.com/distribute/app-review/). A rejection means fixing and waiting again.
+- [ ] 13. Every day after launch: read reports and act within 24 hours.
+- [ ] 14. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+
 ## Done in the repository (not yet tried on a real device or hosted server)
 
 - Listing text, privacy answers, review notes, privacy policy, terms and support text (`store/`), with placeholders.
@@ -23,7 +44,6 @@ Any open box means do not submit. (lawyer) marks items for a lawyer. Nothing her
   3. From a third adult account, enter the review account's invite code and leave the request waiting.
   4. While in review, post again from all three every week. Friends shows only the last two weeks. After each round of review, put back anything the reviewer blocked, reported or deleted.
 - [ ] iPad: iPhone apps must also run there ([2.4.1](https://developer.apple.com/app-store/review/guidelines/#hardware-compatibility)). Once in iPad compatibility mode, try onboarding, the camera, the share sheet and the recap.
-- [ ] Set up the email alert for new reports: "Set up the alert" in `supabase/README.md`. The terms promise a look within 24 hours.
 
 ## How a reviewer may read the app
 
@@ -49,25 +69,6 @@ For a lawyer (from news and law firm summaries, or not read):
 - Alabama HB 161: dated 1 January 2027 and challenged in court.
 - Other states' teen social media laws, and whether this app counts as social media under any of them.
 
-## Only you can do
-
-- [ ] 1. Decide who is the seller. A company is recommended. An individual's legal name is shown on the store. A minor needs a parent, guardian or company to [enrol](https://developer.apple.com/help/account/membership/program-enrollment/).
-- [ ] 2. Confirm: the name "IOI" (no app has exactly this name in the US or Canadian store on 25 Dec 2026, but IOI Properties Group and IOI Corporation publish many "IOI ..." apps, and I.O.I is a music group: search the USPTO and CIPO trademark databases first), US only, rating 16+ with a 14+ floor in the app, selfies stay on the phone.
-- [ ] 3. Join the Apple Developer Program ($99 a year), accept the agreements, declare [trader status](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
-- [ ] 4. Choose the real bundle ID (replaces `com.example.ioi`), give the team ID, and turn on the [Declared Age Range](https://developer.apple.com/documentation/declaredagerange) capability for the App ID.
-- [ ] 5. Set up a support email.
-- [ ] 6. Fill in every placeholder in the table below, in `store/`, `store/site/` and `App/Screens/Legal.swift`. A store build stops while `Legal.swift` has any.
-- [ ] 7. Lawyer: privacy policy, terms, teen consent, the "Age laws" list above, and whether entries are sensitive data (lawyer).
-- [ ] 8. Publish `store/site/` and put the privacy and support URLs in the listing and App Store Connect. First remove "Not on the App Store yet" from `store/site/index.html` (the notice and the page description).
-- [ ] 8a. Once the site has an address, set `INVITE_PAGE` in `project.yml` to `https://…/invite.html` so shared invites link to it. Once there is a TestFlight or App Store link, put it in the `href` of the "Get IOI" button in `store/site/invite.html`.
-- [ ] 9. Create the Supabase project and an email (SMTP) provider. Apply the migrations and the `delete-account` function. Paste the code email template. Confirm the `purge-old-reports` job runs.
-- [ ] 10. Set `SERVER_URL` and `SERVER_KEY`, and make the build you submit with **For the App Store** ticked (`docs/testflight.md`).
-- [ ] 11. Test on a real iPhone and Apple Watch: sign up, age range (sandbox), log, camera, invite link, video export, report, block, delete account, review sign-in.
-- [ ] 12. In App Store Connect: paste `listing.md`, answer the privacy and age rating questions from `privacy-labels.md`, paste `review-notes.md` with the real review sign-in, upload the images, set price and US storefront, submit.
-- [ ] Before the first real sign-up: in Supabase, Authentication > Audit Logs, turn off writing audit logs to the database, then run `delete from auth.audit_log_entries;`. Otherwise a deleted account's email stays in that table, and the policy says it is gone. Delete a test account and check the table.
-- [ ] 13. Every day after launch: read reports and act within 24 hours.
-- [ ] 14. Later: before the first significant update or age rating change, check Apple's age assurance page for the update-consent steps. From April 2027 an app built with the iOS 27.1 SDK also needs [iPhone Duo screenshots](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
-
 ## Later: invite links that open the app directly
 
 Today the invite page's button uses `ioi://`, which shows an error in Safari when the app isn't installed and may do nothing inside other apps' browsers. A universal link (a normal `https` address that opens the app when installed and the page when not) needs all of these, none of which exists yet. Apple pages read 25 December 2026: [associated domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains), [universal links](https://developer.apple.com/documentation/xcode/allowing-apps-and-websites-to-link-to-your-content), [debugging them](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
@@ -92,9 +93,9 @@ The app already reads `https://…/invite.html#CODE` when iOS hands it one. This
 | [COMPANY NAME] | legal name of the seller | you, after step 1 | Legal.swift, privacy, terms, listing, site |
 | [SUPPORT EMAIL] | monitored inbox | you, step 5 | Legal.swift, privacy, terms, support, site |
 | [DATE] | date the policy and terms take effect | you, at publishing | Legal.swift, privacy, terms, site |
-| [SERVER COUNTRY] | country of the Supabase region you pick | you, step 9 | Legal.swift, privacy, site |
+| [SERVER COUNTRY] | country of the Supabase region you pick | you, step 6 | Legal.swift, privacy, site |
 | [YEAR] | copyright year | you | listing |
-| [PRIVACY URL], [SUPPORT URL] | published page addresses | you, step 8 | listing |
+| [PRIVACY URL], [SUPPORT URL] | published page addresses | you, step 9 | listing |
 | [REVIEW EMAIL], [REVIEW CODE] | review sign-in | you, "App Review account" in `supabase/README.md` | review notes |
 
 The policy says backups expire within 30 days. Check that against the Supabase plan you choose, and that the plan makes backups at all. It also says host logs last up to 7 days ([Supabase](https://supabase.com/pricing): 1 day Free, 7 Pro) and Resend keeps emails 30 days ([Resend](https://resend.com/pricing)). If you pick another plan or email sender, change those lines.
