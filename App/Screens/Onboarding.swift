@@ -394,10 +394,13 @@ private struct EmailStep: View {
         busy = true
         error = nil
         // QuickType adds a space, and the code is checked against what is kept here.
-        email = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sent = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        email = sent
         Task {
             do {
-                try await model.sendCode(email: email, creating: creating)
+                try await model.sendCode(email: sent, creating: creating)
+                // The field stays open on a slow network: the code went to the address as it was.
+                email = sent
                 next()
             } catch BackendError.accountClosed {
                 self.error = closedAccount
