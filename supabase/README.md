@@ -244,13 +244,15 @@ many are open and since when. **Until you set it up, nothing tells you about a r
 
 ### Set up the alert (once, after step 2)
 
-Make a second Resend API key that can only send. Then open the
+Use a separate Resend account for this, with a subdomain of its own such as `alerts.yourdomain.com`:
+anyone can ask for sign-in codes until the day's emails run out, and that must not stop the alert
+too. Make an API key there that can only send. Then open the
 [SQL editor](https://supabase.com/dashboard/project/_/sql/new) and run this with your own
 three values: the key, a sender on your verified domain, and the inbox you read every day.
 
 ```sql
 select vault.create_secret('paste-the-resend-key', 'report_alert_key');
-select vault.create_secret('alerts@yourdomain.com', 'report_alert_from');
+select vault.create_secret('reports@alerts.yourdomain.com', 'report_alert_from');
 select vault.create_secret('you@example.com', 'report_alert_to');
 ```
 
@@ -267,22 +269,41 @@ and look at Logs in Resend. `select * from private.report_alert;` shows the last
 1. List what is open:
 
 ```sql
-select id, created_at, reason, target, target_name, ioi_id,
+select id, created_at, reason, reporter, target, target_name, target_email, ioi_id,
        (select name from profiles where id = target) as name_now
 from reports where resolved_at is null order by created_at;
 ```
 
-2. Decide, and do what fits. Put the report's `target` in place of `TARGET`.
+   Then look at who it is about. Put the report's `target` in place of `TARGET`:
+
+```sql
+select birth_date, age_disputed from private.birthdates where user_id = 'TARGET';
+select p.id, p.name, u.email from friendships f
+  join profiles p on p.id in (f.user_low, f.user_high) and p.id <> 'TARGET'
+  join auth.users u on u.id = p.id
+  where 'TARGET' in (f.user_low, f.user_high);
+```
+
+   `age_disputed` means their iPhone's age range didn't match their birth date. Removing someone
+   erases their friend list, so if anyone may be in danger, save the second answer first.
+
+2. Decide, and do what fits.
 
 | Problem | Run |
 |---|---|
 | Offensive name | `update profiles set name = 'Someone' where id = 'TARGET';` |
 | One entry (the report has an `ioi_id`) | `delete from iois where id = 'IOI_ID' and owner = 'TARGET';` |
 | Everything they posted | `update iois set posted = false where owner = 'TARGET';` |
+| Wrong age, such as an adult among teens | Save the friend list above, then remove the person for good. Changing the date doesn't hold: a dishonest app can clear the flag. |
 | Remove the person for good | `update auth.users set banned_until = now() + interval '100 years' where id = 'TARGET';` then `delete from profiles where id = 'TARGET';` |
 
 A report is one person's word: anyone can send one, true or not. Look for evidence (the name,
 other reports from unrelated people) before removing anyone.
+
+**They deleted the account first** (`name_now` is empty): under
+[Authentication > Users](https://supabase.com/dashboard/project/_/auth/users), **Add user** with the
+report's `target_email`, then run the `banned_until` line above with that new user's id. If they
+have already signed up again with that address, use that account's id for the whole last row.
 
 The first three don't stop them doing it again. The last removes their entries, friendships,
 reactions and card ticks, and that email address can't sign in again (a different address still can). If a
