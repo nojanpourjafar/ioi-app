@@ -58,7 +58,8 @@ struct FriendsScreen: View {
                         Muted("Request sent. Friends appear here once they accept.")
                     }
                 }
-                ErrorText(text: taps.failed ? "That didn't go through. Try again." : nil)
+                // Its recap has left the list, so there is nowhere nearer to say it.
+                ErrorText(text: taps.failed && !feed.contains { $0.key == taps.failedKey } ? failure : nil)
                 if !feed.isEmpty {
                     LazyVStack(alignment: .leading, spacing: 12) {
                         ForEach(feed, id: \.key) { recap($0) }
@@ -153,6 +154,8 @@ struct FriendsScreen: View {
                     play(recap)
                 }
             }
+            // Beside the button that fell back, not at the top of a list that may be scrolled.
+            ErrorText(text: taps.failedKey == recap.key ? failure : nil)
             Rectangle().fill(Color.divider).frame(height: 1)
         }
         .padding(.vertical, 8)
@@ -160,6 +163,8 @@ struct FriendsScreen: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(recap.owner.name)'s recap, \(dayName(recap.day, today: model.today))")
     }
+
+    private var failure: String { "That didn't go through. Try again." }
 
     private func reactions(_ recap: FriendRecap) -> some View {
         ForEach(Reaction.allCases, id: \.self) { kind in
@@ -253,8 +258,9 @@ final class ReactionTaps {
         let task: Task<Void, Never>
     }
 
-    /// Whether the last finished call failed.
-    private(set) var failed = false
+    /// The recap whose call was the last to finish, if it failed.
+    private(set) var failedKey: String?
+    var failed: Bool { failedKey != nil }
     private var latest: [String: Sending] = [:]
     private var count = 0
 
@@ -269,14 +275,14 @@ final class ReactionTaps {
         count += 1
         let id = count
         // Cleared so that a second failure is shown and spoken again.
-        failed = false
+        failedKey = nil
         let task = Task {
             await before?.value
             var worked = true
             do { try await work() } catch { worked = false }
             // A later tap still has its say.
             if latest[key]?.id == id { latest[key] = nil }
-            failed = !worked
+            failedKey = worked ? nil : key
             done(worked)
         }
         latest[key] = Sending(id: id, choice: choice, task: task)
