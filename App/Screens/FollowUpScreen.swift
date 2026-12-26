@@ -366,12 +366,8 @@ private struct ContactStep: View {
 
     private func save() {
         typing = false
-        if text.trimmingCharacters(in: .whitespaces).isEmpty {
-            // Clearing the field of a saved contact removes it.
-            model.setContact(entry.id, kind, "")
-            return next()
-        }
         let before = error
+        // Clearing the field of a saved contact removes it, and that can fail too.
         switch model.setContact(entry.id, kind, text) {
         case .saved: next()
         case .invalid:
