@@ -2,7 +2,7 @@
 
 No Mac with Xcode needed. GitHub builds the app, Apple signs it, and it shows up in Apple's TestFlight app on your phone. You do the setup once. After that it's one button.
 
-Checked against Apple's and GitHub's pages on 25 December 2026. **Nobody has run this against a real Apple account yet**, so if a step looks different or breaks, fix this page.
+Checked against Apple's and GitHub's pages on 26 December 2026. **Nobody has run this against a real Apple account yet**, so if a step looks different or breaks, fix this page.
 
 You need an iPhone on iOS 18 or later and, for the watch part, watchOS 11 or later.
 
@@ -26,7 +26,7 @@ The [Apple Developer Program](https://developer.apple.com/programs/enroll/) is 9
 
 The easy way is the [Apple Developer app](https://developer.apple.com/help/account/membership/enrolling-in-the-app/) on your iPhone:
 
-1. Install or update **Apple Developer** from the App Store. Use the same phone from start to finish.
+1. Install or update **Apple Developer** from the App Store. Sign the phone in to iCloud and use the same phone from start to finish.
 2. **Account** tab, sign in, **Enroll Now**, **Continue**.
 3. Type your **legal name** (it becomes the seller name on the App Store) and photograph your ID when asked.
 4. Choose **Individual**, agree to the licence, press **Subscribe**. Bought this way it renews every year until you cancel it in Settings.
@@ -158,7 +158,7 @@ Green means Apple has it. Apple then processes it and emails you when it's done.
 
 1. In [App Store Connect](https://appstoreconnect.apple.com): **Apps >** your app **> TestFlight**, then **+** next to **Internal Testing** ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)). Name the group, tick **Enable automatic distribution**, **Create**.
 2. In the group, **Invite Testers**, tick yourself, **Add**. Internal testing doesn't wait for App Review. If the group shows no build once processing is done, add it there with **+** next to Builds.
-3. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), open the invite email, tap **View in TestFlight**, then **Install**.
+3. On your iPhone, install [TestFlight](https://apps.apple.com/app/testflight/id899247664), open the invite email, tap **View in TestFlight**, **Accept**, then **Install**.
 4. Watch: in TestFlight on the iPhone, open IOI and use the install button for the Watch app under **Information**. If it's already on your wrist, you're done. ([Apple's steps](https://testflight.apple.com/))
 5. Open IOI on both. Put the IOI widget on a watch face if you want the one-tap button. On the iPhone you can add the **Log an IOI** button to the Lock Screen or Control Center, and the **Today** widget to the Home Screen.
 
@@ -225,6 +225,7 @@ Open the red run, then the red job and its red step. If the build itself failed 
 | The upload job can't download `unsigned-archive` | You approved after 5 days. Press **Run workflow** again. |
 | Build version already used | Press **Run workflow** again for a new number. |
 | Branch is not allowed to deploy | Run it from `main`. |
+| `The job was not acquired by Runner of type hosted` | GitHub had no free Mac. Open the run and press **Re-run jobs > Re-run failed jobs**, later if it happens again. Approve the upload again if it asks. |
 | The build job fails while compiling | The code on `main` is broken. Fix that first, then run again. |
 | Upload is green but no build appears | Give it an hour and check your email. Apple mails the reason if it rejects one. |
 
