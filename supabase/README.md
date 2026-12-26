@@ -123,6 +123,11 @@ Under [Authentication > Sign In / Providers](https://supabase.com/dashboard/proj
 Under [Authentication > Rate Limits](https://supabase.com/dashboard/project/_/auth/rate-limits)
 you can raise emails per hour before a launch. Resend's 100 a day still applies.
 
+Before the first real sign-up: under **Authentication > Audit Logs**, turn off
+[writing audit logs to the database](https://supabase.com/docs/guides/auth/audit-logs), then run
+`delete from auth.audit_log_entries;` in the SQL editor. Otherwise a deleted account's email stays
+in that table, and the policy says it is gone. After step 9, delete a test account and check the table.
+
 ## 7. Send yourself a test code
 
 Get the publishable key from
