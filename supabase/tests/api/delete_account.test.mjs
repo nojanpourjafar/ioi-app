@@ -25,3 +25,11 @@ test("a refused token deletes nothing, and a deleted account is already done", a
   assert.deepEqual(await answer(401), [401, 1]);
   assert.deepEqual(await answer(403, { error_code: "user_not_found" }), [204, 1]);
 });
+
+test("a banned account loses its profile but not its ban", async () => {
+  const day = 86_400_000;
+  const until = (ms) => ({ id: "u", banned_until: new Date(Date.now() + ms).toISOString() });
+  assert.deepEqual(await answer(200, until(day)), [204, 2]);
+  assert.deepEqual(await answer(200, until(-day)), [204, 3]);
+  assert.deepEqual(await answer(200, { id: "u" }), [204, 3]);
+});

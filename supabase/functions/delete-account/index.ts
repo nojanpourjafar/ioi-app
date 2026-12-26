@@ -28,6 +28,9 @@ Deno.serve(async (req: Request) => {
   const profile = await fetch(`${url}/rest/v1/profiles?id=eq.${user.id}`, { method: "DELETE", headers: admin });
   if (!profile.ok) return reply(500);
 
+  // The ban is on this user. Deleting it would let the same address sign up again.
+  if (Date.parse(user.banned_until) > Date.now()) return reply(204);
+
   const account = await fetch(`${url}/auth/v1/admin/users/${user.id}`, { method: "DELETE", headers: admin });
   return reply(account.ok || account.status === 404 ? 204 : 500);
 });
