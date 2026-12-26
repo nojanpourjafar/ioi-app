@@ -1050,6 +1050,7 @@ final class AppModel {
             tellWatch()
         }
         var tried: [IOIID: Entry] = [:]
+        var asked = false
         var failed = false
         // Answers are written 20 at a time: a lost one only means sending that entry again.
         var unsaved = 0
@@ -1057,6 +1058,7 @@ final class AppModel {
         while !saveFailed, !switching, !isAgeHeld, me == user, await backend.currentUser() == user {
             guard let entry = Self.nextToSend(state, tried: tried), !switching, me == user else { break }
             tried[entry.id] = entry
+            asked = true
             var refused = false
             do {
                 if let shared = entry.shared {
@@ -1094,7 +1096,7 @@ final class AppModel {
             }
         }
         // With nothing to send, nothing was learnt about the connection.
-        if !tried.isEmpty { offline = failed }
+        if asked { offline = failed }
         if !failed { lastSynced = device.now() }
     }
 

@@ -824,6 +824,20 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(phone.backend.server[UserID(raw: "alice")]?.count, 3)
     }
 
+    func testAnUploadThatWorksEndsOffline() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        phone.backend.offline = true
+        _ = logged(model.log())
+        await model.upload()
+        XCTAssertTrue(model.sync.offline)
+        phone.backend.offline = false
+        await model.upload()
+        XCTAssertEqual(model.sync.pending, 0)
+        XCTAssertFalse(model.sync.offline)
+    }
+
     // The watch delivers after another account has signed in.
     func testLateWatchEntryStaysWithItsOwnAccount() async throws {
         let phone = Phone()
