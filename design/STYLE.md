@@ -62,6 +62,7 @@ Tabs: Today, Friends, Board, You.
 - **Questions** (Did you approach?, contact?): the entry's time (96) and its day line at the top, the question and its sentence directly above the answers. A small phone (under 715 pt) drops the line and keeps the time. At accessibility sizes, and on a small phone's contact question with a rating, only the progress header stays above, with the time in it.
 - **Board:** rank in title (28) muted, points in head (44). Segments underline sits on the divider.
 - Screens about the account (a deletion not confirmed, a save that failed) say it in the one notice box, with the way out under it. Nothing that failed to save is called logged.
+- An entry's own page shows its day line under the time, with that mark picked out.
 - Every day line is at least 44 pt tall, and nothing is called empty before it has loaded.
 
 ## Expected and actual

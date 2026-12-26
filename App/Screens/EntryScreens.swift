@@ -307,6 +307,10 @@ private struct DetailScreen: View {
                     .padding(.leading, -2)
                 Muted("\(dayName(model.day(of: entry), today: model.today)) · \(isLate(entry) ? "added late" : "logged at the time")")
                     .padding(.bottom, 16)
+                let day = model.day(of: entry)
+                DayLine(marks: model.entries.filter { model.day(of: $0) == day }.map(\.mark), axis: true,
+                        label: dayName(day, today: model.today), highlight: entry.mark.time)
+                    .padding(.bottom, 16)
                 row("Approached", word(entry.approached), entry.approached == .unanswered ? "Answer" : "Change",
                     editable ? { follow(.approached) } : nil)
                 if entry.approached == .yes {
