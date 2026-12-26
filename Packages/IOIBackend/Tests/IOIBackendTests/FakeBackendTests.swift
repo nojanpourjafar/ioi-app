@@ -454,6 +454,26 @@ final class FakeBackendTests: XCTestCase {
         XCTAssertEqual(reported, .rejected)
     }
 
+    func testAPostCanBeTakenBack() async throws {
+        let world = World()
+        let (a, aID) = try await world.user("Ana")
+        let (b, bID) = try await world.user("Ben")
+        try await befriend(a, b, bID)
+        try await a.upsert(ioi("a1"))
+        try await b.react(owner: aID, day: today, with: .fire)
+        try await a.upsert(ioi("a1", posted: false))
+        let feed = try await b.feed(fromDay: 0)
+        XCTAssertEqual(feed, [])
+        let again = await failure { try await b.react(owner: aID, day: today, with: .clap) }
+        XCTAssertEqual(again, .rejected)
+        // What was already said stays, and the entry can still be reported from an old screen.
+        let kept = try await a.reactions(fromDay: 0)
+        XCTAssertEqual(kept.map(\.kind), [.fire])
+        try await b.report(aID, entry: IOIID(raw: "a1"), reason: .spam)
+        let mine = try await a.myEntries(fromDay: 0)
+        XCTAssertEqual(mine.map(\.id.raw), ["a1"])
+    }
+
     func testAReportCannotNameAnotherPersonsEntry() async throws {
         let world = World()
         let (a, _) = try await world.user("Ana")
