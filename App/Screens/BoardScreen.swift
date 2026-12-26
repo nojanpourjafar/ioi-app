@@ -12,6 +12,8 @@ struct BoardScreen: View {
         let rows = allTime ? model.allTime : model.week
         // Friends that never loaded are unknown, not none.
         let alone = model.friends.isEmpty && model.socialUpdatedAt != nil
+        // Once here: asking per row would rank the whole board again each time.
+        let ranked = rows.contains { $0.rank != nil }
         Page {
             Heading("Board")
             if model.sync.offline { Muted(model.offlineNote, font: .footnote) }
@@ -42,7 +44,7 @@ struct BoardScreen: View {
                 }
             }
             VStack(spacing: 0) {
-                ForEach(rows, id: \.user.id.raw) { row($0) }
+                ForEach(rows, id: \.user.id.raw) { row($0, ranked: ranked) }
             }
             // Without the leader's figure the list would sit right under the tabs.
             .padding(.top, alone || rows.first?.points == 0 ? 16 : 0)
@@ -66,14 +68,14 @@ struct BoardScreen: View {
         .sheet(isPresented: $inviting) { InviteScreen() }
     }
 
-    private func row(_ row: LeaderboardRow) -> some View {
+    private func row(_ row: LeaderboardRow, ranked: Bool) -> some View {
         Group {
             if textSize.isAccessibilitySize {
                 stacked(row)
             } else {
                 Line {
                     // With nobody ranked, an empty column would only indent the names.
-                    if (allTime ? model.allTime : model.week).contains(where: { $0.rank != nil }) {
+                    if ranked {
                         rank(row).frame(minWidth: 32, alignment: .leading)
                     }
                     TwoLines(title: name(row), detail: detail(row), bold: true)
