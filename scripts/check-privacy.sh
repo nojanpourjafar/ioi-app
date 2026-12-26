@@ -49,14 +49,8 @@ wire=Packages/IOICore/Sources/IOIWire
 report "IOIWire refers to IOIPrivate" "$(search 'IOIPrivate' "$wire")"
 report "selfies in upload code" "$(search '[Ss]elfie' "$wire" Packages/IOIBackend/Sources)"
 backend=Packages/IOIBackend
-if [ -d "$backend/Sources" ]; then
-  report "IOIBackend refers to IOIPrivate" "$(search 'IOIPrivate' "$backend/Sources" "$backend/Package.swift")"
-elif grep -q 'IOIBackend' project.yml; then
-  echo "FAIL: project.yml uses IOIBackend but $backend/Sources is missing" >&2
-  exit 1
-else
-  echo "note: IOIBackend is not part of the project yet"
-fi
+[ -d "$backend/Sources" ] || { echo "FAIL: $backend/Sources is missing" >&2; exit 1; }
+report "IOIBackend refers to IOIPrivate" "$(search 'IOIPrivate' "$backend/Sources" "$backend/Package.swift")"
 
 # Nor do the targets and files that send, show to friends or draw outside the app.
 outside=()
