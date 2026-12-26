@@ -124,7 +124,7 @@ On a Mac you can also run `bash scripts/ci-test-xcodebuild.sh && bash scripts/te
 | Limits | [3 devices, 3 apps per device, 10 App IDs per 7 days](https://developer.apple.com/help/account/basics/about-your-developer-account) | Much higher |
 | TestFlight and App Store | No | Yes |
 
-The free account is enough for everything on this page. If you pay for the program, [TestFlight](testflight.md) can put the app on your phone without a cable. This app uses 4 App IDs (app, iPhone widget, Watch app, watch widget) and one app group. Enrolling in the paid program requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
+The free account is enough for everything on this page. If you pay for the program, [TestFlight](testflight.md) can put the app on your phone without a cable. This app uses 4 App IDs (app, iPhone widget, Watch app, watch widget) and one app group. A free account needs you to be [at least 13 in Canada and the US, and up to 16 in some countries](https://developer.apple.com/register). Enrolling in the paid program requires being [the legal age of majority](https://developer.apple.com/help/account/membership/program-enrollment/).
 
 ### Set your own bundle ID
 
