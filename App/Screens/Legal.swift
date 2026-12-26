@@ -86,7 +86,7 @@ enum LegalPage: String, Identifiable {
         case .rules:
             ["Log only what happened to you. A sign is your guess, not their consent.",
              "A no, or no reply, ends it. Never follow, pressure or pester.",
-             "Never record, photograph, name or describe the other person, including in a selfie or display name. Save a contact only if they gave it to you. It stays on your iPhone.",
+             "Never record, photograph, name or describe the other person, including in a selfie or display name. Save a contact only if they gave it to you. It stays on your iPhone. Before you share a video, check that nobody could tell who it is about.",
              "Don't approach where it isn't safe or welcome. Under 18, don't approach adults. 18 or over, don't approach anyone under 18.",
              "No bullying, sexual content, hate or fake age.",
              "See a problem? Report or block. Reporting a person, not just a recap, also blocks them. In danger, call emergency services.",
