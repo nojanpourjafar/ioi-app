@@ -333,7 +333,7 @@ do the same as above with its `id` as `TARGET`:
 
 ```sql
 select u.id, p.name, u.email from auth.users u left join profiles p on p.id = u.id
-  where u.email = 'ADDRESS' or p.name ilike 'NAME';
+  where u.email = lower('ADDRESS') or p.name ilike 'NAME';
 ```
 
 Names aren't unique, so make sure it is the right person before you act. If the child is **under 14**,
