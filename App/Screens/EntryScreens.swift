@@ -121,6 +121,7 @@ private struct LoggedScreen: View {
                         // The seconds would break the button in two at accessibility sizes; VoiceOver still has them.
                         Button(timed && !textSize.isAccessibilitySize ? "Undo · \(undoLeft) s" : "Undo") {
                             model.delete(id)
+                            if !model.sync.saveFailed { announceResult("Undone") }
                             close()
                         }
                         .buttonStyle(.app(.secondary, compact: true))
@@ -351,6 +352,7 @@ private struct DetailScreen: View {
                         Button("Delete", role: .destructive) {
                             close()
                             model.delete(id)
+                            if !model.sync.saveFailed { announceResult("Deleted") }
                         }
                         Button("Keep it", role: .cancel) {}
                     } message: {
