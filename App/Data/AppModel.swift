@@ -357,6 +357,7 @@ final class AppModel {
         guard let entry = editable(id) else { return }
         // Before the save: killed right after it, the app would leave a prompt for a deleted entry.
         device.removeNotification(id)
+        dropEveningNote(of: entry)
         update(id, upload: true) {
             $0.deleted = true
             $0.selfieFile = nil
@@ -369,7 +370,6 @@ final class AppModel {
             setAwkwardness(nil, for: id)
         }
         if openEntry == id { openEntry = nil }
-        dropEveningNote(of: entry)
         tellWatch()
     }
 
@@ -435,10 +435,10 @@ final class AppModel {
             if saved, undone, let file = before?.selfieFile { disk.remove("\(home)/selfies/\(file)") }
             return saved
         }
+        if undone, let before { dropEveningNote(of: before) }
         let saved = change(apply)
         if undone, let before {
             removeSelfie(before)
-            dropEveningNote(of: before)
             if saved {
                 setContact(nil, for: before.id)
                 setAwkwardness(nil, for: before.id)
@@ -502,10 +502,11 @@ final class AppModel {
         return change { $0.evening = on ? true : nil }
     }
 
-    /// A day with nothing left on it has no film to announce.
+    /// A day with nothing left on it has no film to announce. Called before the deletion is saved, so a
+    /// kill just after can't leave the note behind.
     private func dropEveningNote(of entry: Entry) {
         let day = day(of: entry)
-        if Self.entries(entries, on: day).isEmpty { device.eveningNote(day: day, at: nil) }
+        if Self.entries(entries.filter { $0.id != entry.id }, on: day).isEmpty { device.eveningNote(day: day, at: nil) }
     }
 
     // MARK: - Account

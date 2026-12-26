@@ -126,6 +126,21 @@ final class AppDataTests: XCTestCase {
         XCTAssertEqual(prompts, [id])
     }
 
+    func testTheEveningNoteIsGoneBeforeTheDeletionIsSaved() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        await model.setEveningNote(true)
+        let id = logged(model.log())
+        XCTAssertEqual(phone.device.evening.count, 1)
+        var notes: Int?
+        phone.disk.onWrite = { [device = phone.device] in
+            if $0.hasSuffix("/state") && notes == nil { notes = device.evening.count }
+        }
+        model.delete(id)
+        XCTAssertEqual(notes, 0)
+    }
+
     func testPastedNumbersAreCleaned() async throws {
         // As iPhone's Contacts copies them: direction marks around, no-break spaces inside.
         XCTAssertEqual(validContact(.number, "\u{202D}+1\u{A0}(604)\u{A0}555\u{2011}0142\u{202C}"), "+16045550142")
