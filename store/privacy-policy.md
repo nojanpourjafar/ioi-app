@@ -7,7 +7,7 @@ Effective [DATE]. [COMPANY NAME] runs the IOI app. Contact: [SUPPORT EMAIL]. An 
 ## What we keep on our server
 - Your email, display name and birth date, and a note if your iPhone's age range doesn't match that date. You have no password: you sign in with a code we email you.
 - For each entry: its time and time zone, when you logged it, whether you approached, and whether you posted it.
-- Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. A card tick is which week, which card and which friend.
+- Your invites, friend requests, friends, blocks, reactions, weekly card ticks and reports, and when you entered a wrong invite code. We also remember which invite code you used, for 7 days or a little longer. A card tick is which week, which card and which friend.
 - With a block: the name the person had when you blocked them. Only you see it in the app. It stays until you unblock them or either of you deletes their account.
 - With a report: who sent it, who it is about, their display name and email address at the time, the entry if one was reported, the reason, the date and when we closed it.
 - Sign-in records, which can include your IP address, device type and app version. They stay until you sign out or delete your account.
