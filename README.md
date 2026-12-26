@@ -1,8 +1,8 @@
 # IOI
 
-You know when someone looks at you for a second too long? This app is for that.
+You know when someone smiles at you and you think of hello an hour later? This app is for that.
 
-Tap your Apple Watch when it happens. Later your iPhone asks if you went and said hi. Then play your whole day back like a tiny movie, and your friends can see who actually had the nerve.
+Tap your Apple Watch when it happens. Your iPhone asks "Did you approach?", which means did you say hello. Then play your whole day back like a tiny movie, and share it with friends if you like.
 
 ![Five iPhone screens: today's count, the approach question, the recap, the friends feed and the leaderboard](docs/images/iphone.png)
 
@@ -12,13 +12,13 @@ It started as a dumb idea and then we kept building it. It isn't on the App Stor
 
 <img src="docs/images/demo.gif" alt="The iPhone app: logging an IOI, saying yes to the approach question, the recap playing and the leaderboard" width="240" align="right">
 
-- **Catch one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
-- **Own up to it.** Did you say hi? Did you get their number? A no is fine.
+- **Note one.** One tap on your wrist. An IOI is an indicator of interest: a glance, a smile, whatever you count.
+- **Say hello, or don't.** A no is fine.
 - **Watch your day.** A short recap you can post to friends or save as a video.
 - **Do the card.** Each week you and each friend get the same small kind thing to do, like thanking someone by name. Your tick shows only once you've both done it.
-- **Beat your friends.** 1 point for noticing, 3 more for walking over. The board resets every Monday, so a bad week doesn't matter.
+- **Your week, with friends.** 1 point for noticing, 3 more if you approached. The board resets every Monday, so a bad week doesn't matter.
 
-Getting turned down is worth the same points as getting a number. That's kind of the point.
+An approach scores the same if it ends in a no. A look or a smile is not an invitation, and a no, or no reply, ends it. Under 18, don't approach adults. 18 or over, never approach anyone under 18.
 
 <img src="docs/images/watch.png" alt="Two Apple Watch screens: the log button and the logged confirmation with Undo" width="320">
 
