@@ -56,8 +56,7 @@ struct FriendsScreen: View {
             } else {
                 if model.sync.offline { Muted(model.offlineNote, font: .footnote) }
                 if model.isAgeDisputed {
-                    Notice(title: "Friends are off",
-                           detail: "Your iPhone's age range doesn't match your birth date. Check Settings > your name > Personal Information > Age Range for Apps. Your own logs are safe.")
+                    FriendsOffNotice()
                 }
                 if !off { requestsButton }
                 if model.hasLastWeek(feed: feed) {
@@ -330,6 +329,13 @@ extension Reaction {
     }
 
     var spoken: String { rawValue.capitalized }
+}
+
+struct FriendsOffNotice: View {
+    var body: some View {
+        Notice(title: "Friends are off",
+               detail: "Your iPhone's age range doesn't match your birth date. Check Settings > your name > Personal Information > Age Range for Apps. Your own logs are safe.")
+    }
 }
 
 struct MoreButton: View {

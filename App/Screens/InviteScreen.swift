@@ -95,6 +95,8 @@ struct InviteScreen: View {
         Page {
             Heading(received?.isEmpty == false ? "Add your friend?" : "Enter their code")
             Muted("Only add someone you know in real life. If they accept, they see your name and counts.")
+            // A link can open this while friends are off: "can't be used" would blame the code.
+            if model.isAgeDisputed { FriendsOffNotice() }
             TextField("Code", text: $text)
                 .font(.head)
                 .textInputAutocapitalization(.characters)
@@ -123,7 +125,7 @@ struct InviteScreen: View {
             if !sent {
                 Button(busy ? "Sending…" : "Add friend", action: redeem)
                     .buttonStyle(.app())
-                    .disabled(text.isEmpty || busy)
+                    .disabled(text.isEmpty || busy || model.isAgeDisputed)
             }
             Button(sent ? "Done" : "Cancel") { dismiss() }.buttonStyle(.app(sent ? .primary : .quiet))
         }
@@ -137,7 +139,7 @@ struct InviteScreen: View {
     private var refused: String { "This invite can't be used." }
 
     private func redeem() {
-        guard !text.isEmpty && !busy && !sent else { return }
+        guard !text.isEmpty && !busy && !sent && !model.isAgeDisputed else { return }
         // A whole pasted message is fine. Anything else is caught here, before it counts as a wrong try.
         guard let code = inviteCode(text) else {
             let message = "A code is 10 letters and numbers. Check it and try again."
