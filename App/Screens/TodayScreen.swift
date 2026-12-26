@@ -180,7 +180,7 @@ struct TodayScreen: View {
     @ViewBuilder private func reactions(_ today: [Entry]) -> some View {
         let received = model.reactionsToMe(day: recapDay(today))
         if !received.isEmpty {
-            Muted(reactionLine(received), font: .footnote)
+            Muted(reactionLine(received))
                 .accessibilityLabel(received.map { "\($0.from.name): \($0.kind.spoken)" }.joined(separator: ", "))
         }
     }
