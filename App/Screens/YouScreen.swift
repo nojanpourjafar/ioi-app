@@ -33,7 +33,7 @@ struct YouScreen: View {
                                 noteRefused = on && !done
                             }
                         })) {
-                            TwoLines(title: "Evening recap", detail: "One quiet note at 8:30, only on days you logged")
+                            TwoLines(title: "Evening recap", detail: "One quiet note at 20:30, only on days you logged")
                         }
                         .tint(Color.muted)
                         .accessibilityIdentifier("eveningRecap")
