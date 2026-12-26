@@ -167,7 +167,7 @@ struct TodayScreen: View {
     @ViewBuilder private func reactions(_ today: [Entry]) -> some View {
         let received = model.reactionsToMe(day: recapDay(today))
         if !received.isEmpty {
-            Muted(received.map { "\($0.from.name) \($0.kind.emoji)" }.joined(separator: " · "), font: .footnote)
+            Muted(reactionLine(received), font: .footnote)
                 .accessibilityLabel(received.map { "\($0.from.name): \($0.kind.spoken)" }.joined(separator: ", "))
         }
     }
@@ -220,6 +220,11 @@ struct TodayScreen: View {
 }
 
 let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "IOI"
+
+/// Each name is isolated (U+2068, U+2069): two right-to-left names would otherwise swap each other's emoji.
+func reactionLine(_ received: [ReceivedReaction]) -> String {
+    received.map { "\u{2068}\($0.from.name)\u{2069} \($0.kind.emoji)" }.joined(separator: " · ")
+}
 
 /// For an empty list. On a new phone the entries may still be on their way.
 @MainActor
