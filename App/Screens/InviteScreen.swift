@@ -151,7 +151,7 @@ struct InviteScreen: View {
                 sent = true
                 error = nil
                 typing = false
-                AccessibilityNotification.Announcement("Request sent. You're friends once they accept.").post()
+                announceResult("Request sent. You're friends once they accept.")
             } catch BackendError.rejected {
                 error = refused
             } catch {
@@ -212,7 +212,7 @@ struct RequestsScreen: View {
             do {
                 try await model.answerRequest(from: user, accept: accept)
                 // Spoken, or the row just vanishes.
-                AccessibilityNotification.Announcement(accept ? "Accepted" : "Declined").post()
+                announceResult(accept ? "Accepted" : "Declined")
             } catch BackendError.rejected {
                 error = "That request can't be answered any more."
                 await model.refreshSocial()

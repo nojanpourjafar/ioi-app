@@ -4,6 +4,13 @@ import IOICore
 import IOIWire
 import SwiftUI
 
+/// For a result whose button, row or sheet goes away: the focus move that follows would cut an ordinary one off.
+func announceResult(_ text: String) {
+    var said = AttributedString(text)
+    said.accessibilitySpeechAnnouncementPriority = .high
+    AccessibilityNotification.Announcement(said).post()
+}
+
 /// Who a report, block or remove is about.
 struct Person: Identifiable {
     let user: Profile
@@ -450,7 +457,7 @@ struct SafetySheet: View {
                 do {
                     try await work()
                     // Spoken, or the sheet just closes.
-                    AccessibilityNotification.Announcement(done).post()
+                    announceResult(done)
                     dismiss()
                 } catch {
                     self.error = "That didn't go through. Try again."
