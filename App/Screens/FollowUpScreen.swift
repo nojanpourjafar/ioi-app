@@ -47,12 +47,6 @@ struct FollowUpScreen: View {
             .motion(step)
             .onGeometryChange(for: Bool.self) { $0.size.height < 715 } action: { short = $0 }
             .onChange(of: step) { AccessibilityNotification.ScreenChanged().post() }
-            .confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible,
-                                presenting: erasing) { erase in
-                // The dialog may clear `erasing` before this runs.
-                Button("Erase contact", role: .destructive) { erase() }
-                Button("Keep it", role: .cancel) {}
-            }
             .lockedAlert($locked, close: close)
         } else {
             Color.base.ignoresSafeArea().onAppear(perform: close)
@@ -61,6 +55,16 @@ struct FollowUpScreen: View {
 
     private var erasingShown: Binding<Bool> {
         Binding(get: { erasing != nil }, set: { if !$0 { erasing = nil } })
+    }
+
+    /// On the button that erases, so the question points at it. Only one of the two is on screen.
+    private func asksToErase(_ button: some View) -> some View {
+        button.confirmationDialog("This erases the saved contact.", isPresented: erasingShown, titleVisibility: .visible,
+                                  presenting: erasing) { erase in
+            // The dialog may clear `erasing` before this runs.
+            Button("Erase contact", role: .destructive) { erase() }
+            Button("Keep it", role: .cancel) {}
+        }
     }
 
     private func unlessContact(_ action: @escaping () -> Void) {
@@ -112,12 +116,12 @@ struct FollowUpScreen: View {
                 move(to: .gotContact, if: model.answer(id, approached: .yes))
             }
             .buttonStyle(.app(.flare))
-            Button("Not this time") {
+            asksToErase(Button("Not this time") {
                 unlessContact {
                     move(to: nil, if: model.answer(id, approached: .no))
                 }
             }
-            .buttonStyle(.app(.secondary))
+            .buttonStyle(.app(.secondary)))
             // Not answering now ends it. Finish on Today brings the question back.
             Button("Skip") { move(to: nil, if: model.canEdit(entry)) }.buttonStyle(.app(.secondary))
         }
@@ -142,12 +146,12 @@ struct FollowUpScreen: View {
                 move(to: .contact, if: model.answer(id, gotContact: .yes))
             }
             .buttonStyle(.app())
-            Button("No") {
+            asksToErase(Button("No") {
                 unlessContact {
                     move(to: .selfie, if: model.answer(id, gotContact: .no))
                 }
             }
-            .buttonStyle(.app(.secondary))
+            .buttonStyle(.app(.secondary)))
             Button("Skip") { move(to: .selfie, if: model.canEdit(entry)) }.buttonStyle(.app(.secondary))
         }
     }
