@@ -563,6 +563,8 @@ final class AppModel {
         guard me == user else { return false }
         // A full phone is not a refusal: the screens read false as notifications off.
         change { $0.evening = on ? true : nil }
+        // Flown across the date line or the clock changed: one set for a neighbouring day still waits.
+        if !on { for day in [today - 1, today + 1] { device.eveningNote(day: day, at: nil) } }
         return true
     }
 

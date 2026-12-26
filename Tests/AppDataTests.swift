@@ -170,6 +170,21 @@ final class AppDataTests: XCTestCase {
         XCTAssertNil(phone.device.evening[today + 1])
     }
 
+    func testTurningTheEveningNoteOffAfterFlyingWestDropsTheOneSet() async throws {
+        let phone = Phone()
+        let model = await phone.launch()
+        try await phone.signIn(model)
+        // 05:00 in a zone far east, so the day has just begun there.
+        phone.device.offset = 14 * 3600
+        phone.device.time += 3 * 3600
+        await model.setEveningNote(true)
+        _ = logged(model.log())
+        XCTAssertEqual(phone.device.evening.count, 1)
+        phone.device.offset = -10 * 3600
+        await model.setEveningNote(false)
+        XCTAssertTrue(phone.device.evening.isEmpty)
+    }
+
     func testAFullPhoneIsNotTakenForNotificationsBeingOff() async throws {
         let phone = Phone()
         let model = await phone.launch()
